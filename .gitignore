@@ -266,6 +266,7 @@ TIMLE/Extra/
 cmake-build-debug/
 .vscode/
 *.json
+!.claude/settings.json
 *.tlog
 *.vcxproj
 *.vcxproj.filters
