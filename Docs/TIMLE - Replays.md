@@ -102,6 +102,10 @@ The map files must match byte for byte, down to the line endings.
 On another platform or with new maps, use `--play` to make a new trace
 from the recorded keys. The hero can take a different route.
 
+If an older trace lacks the sprite fields below, keep the input tape.
+Run `--play RUN/input.txt` with the original scene and a new output
+directory before you use `--replay`. Replay compares entire trace lines.
+
 If a recording stops before `run.txt` contains `ticks=`, use
 `--play RUN/input.txt` with a new output directory. Replace `RUN` with
 the recording directory. If you used `--scene`, supply the same scene.
@@ -188,3 +192,18 @@ A fall can cost health with only a ground contact.
 The `actors` field uses the same format with remaining health
 in place of damage. Type numbers follow
 [`Type::ID`](../TIMLE/SourceFiles/Mechanics/data_tables.hpp).
+
+`heroPose` records the sprite position in world pixels, the signed
+horizontal scale, the local origin and the texture rectangle. Each pair
+uses x then y. Each rectangle uses left, top, width and height.
+The hero uses different texture rows for each direction.
+
+`poses` lists dwarves, dwarf archers, commanders and dark archers in view.
+Each entry uses `type@health,body,pose|`. The body is the collision
+rectangle in world pixels. The pose uses the same fields as `heroPose`.
+A negative scale faces right for dwarves and left for dark archers.
+
+`blood` lists nearby effects as `centerX,centerY,opacity|` in world
+pixels. Opacity ranges from 0 to 255. Compare the visible effect with
+the body on the tick of the fatal hit. On stopping, the actor can have
+a different body rectangle.
