@@ -15,6 +15,12 @@ class Rock : public Entity
                   const std::string& type);
     
         void fall();
+        void dropFromGolem();
+        bool isGolemDrop() const noexcept;
         void checkCollisionWithMap(const float Dx, const float Dy);
         void update(const float dt) override;
+
+    private:
+        bool _golemDrop = false;
+        int  _stepsAfterLanding = 0;
 };

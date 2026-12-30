@@ -19,6 +19,17 @@ void Rock::fall()
     mIsAttacked = true;
 }
 
+void Rock::dropFromGolem()
+{
+    _golemDrop = true;
+    fall();
+}
+
+bool Rock::isGolemDrop() const noexcept
+{
+    return _golemDrop;
+}
+
 void Rock::checkCollisionWithMap(const float, const float Dy)
 {
     for (auto& mLevelObject : mLevelObjects)
@@ -43,6 +54,16 @@ void Rock::checkCollisionWithMap(const float, const float Dy)
 
 void Rock::update(const float dt)
 {
+    if (mIsEnd && _golemDrop)
+    {
+        constexpr int lifetimeOnGround = 60;
+        if (++_stepsAfterLanding >= lifetimeOnGround)
+        {
+            mLife = false;
+        }
+        return;
+    }
+
     if (mIsAttacked)
     {
         // Not using now.

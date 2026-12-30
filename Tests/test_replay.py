@@ -61,6 +61,11 @@ def state(directory, tick):
     raise AssertionError(f"Missing tick {tick} in {directory}")
 
 
+def rocks(frame):
+    return [(float(x), float(y)) for x, y in
+            re.findall(r"(?:^|,)21@([0-9.]+),([0-9.]+):", frame["actors"])]
+
+
 def xdotool(*args):
     return subprocess.run(["xdotool", *args], check=True, stdout=subprocess.PIPE,
                           text=True, timeout=15).stdout.strip()
@@ -556,6 +561,71 @@ class ReplayTests(unittest.TestCase):
         self.assertRegex(state(run, 317)["hits"], r"(?:^|,)12@[0-9.]+,2391:0,")
         self.assertRegex(state(run, 368)["hits"], r"(?:^|,)12@[0-9.]+,2391:150,")
         self.play("repeat-golem", "--replay", run)
+
+    def test_dark_golem_rocks_expire_after_landing(self):
+        run = self.play("rocks", "--play", SCRIPTS / "dark-golem.input",
+                        "--scene", "1:at:8870,2434")
+        original = rocks(state(run, 1))
+        self.assertEqual(len(original), 10)
+
+        def heights(x, tick):
+            return [y for left, y in rocks(state(run, tick)) if left == x and y < 2448]
+
+        for x, start, spawn, landing in ((8192, 2272, 373, 422), (8464, 2160, 460, 524),
+                                         (8560, 2144, 548, 614)):
+            with self.subTest(x=x):
+                self.assertEqual(heights(x, spawn - 1), [])
+                first, = heights(x, spawn)
+                last, = heights(x, landing - 1)
+                self.assertLess(start, first)
+                self.assertLess(first, last)
+                self.assertLess(last, 2432)
+                self.assertEqual(heights(x, landing), [2432])
+                if landing + 60 <= 653:
+                    self.assertEqual(heights(x, landing + 59), [2432])
+                    self.assertEqual(heights(x, landing + 60), [])
+        falling, = heights(8336, 653)
+        self.assertTrue(2192 < falling < 2432)
+        self.assertCountEqual(rocks(state(run, 653)), original + [(8560, 2432), (8336, falling)])
+
+    def test_dark_golem_rock_kills_during_fall(self):
+        script = self.root / "fall.input"
+        script.write_text((SCRIPTS / "dark-golem.input").read_text().replace(
+            "timle.input 1 42", "timle.input 1 120000"))
+        run = self.play("fall", "--play", script, "--scene", "1:at:8870,2434")
+        self.assertEqual(state(run, 432)["hp"], "850")
+        hit = state(run, 433)
+        self.assertRegex(hit["hits"], r"(?:^|,)21@8736,2402[0-9.]*:850,")
+        self.assertEqual(hit["hp"], "0")
+
+    def test_repeated_golem_drop_and_clear_exit(self):
+        # Fire from the entrance, then cross the drop points to the exit dialog.
+        script = self.root / "exit.input"
+        intro = (SCRIPTS / "dark-golem.input").read_text().split("25 Left -")[0]
+        script.write_text(intro.replace("timle.input 1 42", "timle.input 1 80020") +
+                          "721 Space -\n479 - -\n300 Left -\n")
+        run = self.play("exit", "--play", script, "--scene", "1:at:8870,2434")
+        original = rocks(state(run, 1))
+        self.assertCountEqual(rocks(state(run, 480)), original + [(8560, 2432)])
+        repeated = rocks(state(run, 500))
+        self.assertEqual(len(repeated), len(original) + 1)
+        self.assertTrue(any(x == 8560 and 2144 < y < 2200 for x, y in repeated))
+        self.assertTrue(any(x == 8464 and 2160 < y < 2432 for x, y in rocks(state(run, 600))))
+        cleared = state(run, 1356)
+        self.assertEqual(cleared["golem"].split(",")[0], "0")
+        self.assertEqual(cleared["quests"][4], "1")
+        self.assertCountEqual(rocks(cleared), original)
+        self.assertEqual(state(run, 1656)["dialog"], "9")
+
+    def test_map_rock_remains_solid_after_landing(self):
+        run = self.play_moves("map-rock", "1:at:8496,2754",
+                              (23, "Right"), (110, "-"), (15, "Left"))
+        self.assertIn((8496, 2576), rocks(state(run, 1)))
+        self.assertIn((8496, 2768), rocks(state(run, 135)))
+        self.assertGreater(float(state(run, 135)["x"]), 8528)
+        stopped = state(run, 150)
+        self.assertIn((8496, 2768), rocks(stopped))
+        self.assertEqual((stopped["x"], stopped["y"], stopped["hp"]), ("8528", "2754", "1000"))
 
     def test_duplicate_level(self):
         self.play("duplicate", "--play", SCRIPTS / "jump.input",
