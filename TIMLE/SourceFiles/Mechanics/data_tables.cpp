@@ -89,7 +89,7 @@ std::map<Type::ID, EntityData> initializeEnemyData()
 
     enemy = EntityData();
     enemy.mHitpoints = 200;
-    enemy.mDamage = 0;
+    enemy.mDamage = 10;
     enemy.mSpeed = 50.f;
     enemy.mTexture = Textures::ID::DarkSoldier;
     enemy.mFireInterval = sf::Time::Zero;

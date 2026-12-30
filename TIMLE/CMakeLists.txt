@@ -13,6 +13,8 @@ add_library(timle_core STATIC
     "SourceFiles/Enemies/dark_archer.cpp"
     "SourceFiles/Enemies/dark_soldier.hpp"
     "SourceFiles/Enemies/dark_soldier.cpp"
+    "SourceFiles/Enemies/teleport.hpp"
+    "SourceFiles/Enemies/teleport.cpp"
     "SourceFiles/Enemies/dwarf.hpp"
     "SourceFiles/Enemies/dwarf.cpp"
     "SourceFiles/Enemies/enemy.hpp"

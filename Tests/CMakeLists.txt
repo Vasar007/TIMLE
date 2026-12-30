@@ -6,6 +6,7 @@ FetchContent_Declare(Catch2
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(timle_tests player_progress.cpp level_exits.cpp steps.cpp window_layout.cpp loading.cpp tile_bounds.cpp texts.cpp)
+target_sources(timle_tests PRIVATE teleport.cpp)
 target_link_libraries(timle_tests PRIVATE timle_core timle_warnings Catch2::Catch2WithMain)
 target_compile_definitions(timle_tests PRIVATE
     TIMLE_LEVELS_DIR="${PROJECT_SOURCE_DIR}/TIMLE/Levels"

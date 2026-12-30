@@ -89,33 +89,15 @@ void DarkSoldier::update(const float dt)
         {
             mCurrentFrame -= 5.f;
         }
+        mIsHitted = _charge.advance(mIsAttacked);
         if (mIsAttacked)
         {
-            mCurrentAttack += 0.005f * dt;
-            if (mCurrentAttack > 4.f)
-            {
-                mCurrentAttack = 0.f;
-                mIsAttacked = false;
-                mIsHitted = true;
-                mIsBack = false;
-            }
-            else
-            {
-                mIsAttacked = false;
-                mIsHitted = false;
-            }
-            if (dx > 0.f)
-            {
-                mSprite.setTextureRect(sf::IntRect(0 + 14, 3, 40, 60));
-            }
-            else if (dx < 0.f)
-            {
-                mSprite.setTextureRect(sf::IntRect(0 + 14, 3, 40, 60));
-            }
+            mIsAttacked = false;
+            mSprite.setTextureRect(sf::IntRect(14, 3, 40, 60));
         }
         else
         {
-            mCurrentAttack = 0.f;
+            mIsBack = false;
             if (dx > 0.f)
             {
                 mSprite.setTextureRect(sf::IntRect(64 * (mIsTurned ? 0 : static_cast<int>(mCurrentFrame)) + 14, (mIsTurned ? 3 : 131), 40, 60));

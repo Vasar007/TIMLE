@@ -81,6 +81,8 @@ class World final : private sf::NonCopyable
 
         void          handleCollisions(const float dt);
 
+        void          teleportPlayer(const Entity& soldier);
+
         void          buildScene();
 
         void          addObjects();

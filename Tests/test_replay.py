@@ -891,6 +891,114 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(question["choices"], "0,0,")
             self.assertEqual(question["question"], text_id("Хотите ли вы обыскать тела?"))
 
+    def assert_soldier_contact(self, frame, damage=None):
+        hits = re.findall(r"(?:^|,)5@[^,]+,[^:]+:([^,]+)", frame["hits"])
+        self.assertEqual(hits, [] if damage is None else [str(damage)], frame["tick"])
+
+    def test_soldier_teleports_once_per_charge(self):
+        # Floor 2692 spans [1599, 1696]. Floor 2604 spans [1312, 1376] above a pit.
+        for x, y, contact, landing, next_contact, next_landing, floor in (
+            (1660, 1473, 2, 1676, 53, 1599, 2692),
+            (1605, 1473, 111, 1676, 247, 1599, 2692),
+            (1355, 2225, 3, 1312, 90, 1356, 2604),
+        ):
+            with self.subTest(x=x):
+                strike = contact + 30
+                next_strike = next_contact + 30
+                last = next_strike + 35
+                run = self.play_moves(f"soldier-{x}", f"2:at:{x},{y}", (last - 2, "-"))
+                rows = (run / "trace.txt").read_text().splitlines()
+                self.assertEqual(len(rows), last)
+                expected = x
+                for tick, row in enumerate(rows, 1):
+                    frame = parse_state(row)
+                    touching = contact <= tick <= strike or next_contact <= tick <= next_strike
+                    self.assert_soldier_contact(frame, 0 if touching else None)
+                    if tick == strike:
+                        expected = landing
+                    elif tick == next_strike:
+                        expected = next_landing
+                    self.assertEqual(float(frame["x"]), expected, tick)
+                    self.assertEqual(float(frame["y"]), y, tick)
+                    self.assertEqual(frame["hp"], "1000", tick)
+                    if tick > strike:
+                        self.assertEqual(frame["ground"], "1", tick)
+                        self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_jumping_clear_restarts_the_soldier_attack(self):
+        run = self.play_moves("escape", "2:at:1660,1473", (12, "-"), (1, "Up"), (65, "-"))
+        frames = [parse_state(row) for row in (run / "trace.txt").read_text().splitlines()]
+        self.assertRegex(frames[1]["hits"], r"(?:^|,)5@")
+        self.assertLess(float(frames[14]["dy"]), 0)
+        self.assertNotRegex(frames[29]["hits"], r"(?:^|,)5@")
+        contact = next(i for i in range(30, len(frames))
+                       if re.search(r"(?:^|,)5@", frames[i]["hits"]))
+        for frame in frames[contact:contact + 31]:
+            self.assertRegex(frame["hits"], r"(?:^|,)5@")
+        for frame in frames[:contact + 30]:
+            self.assertEqual(float(frame["x"]), 1660, frame["tick"])
+        for frame in frames:
+            self.assertEqual(frame["hp"], "1000", frame["tick"])
+        self.assertEqual(float(frames[contact + 30]["x"]), 1676)
+        self.assertEqual(float(frames[contact + 30]["y"]), 1473)
+
+    def test_soldier_moves_an_overhanging_hero_inward(self):
+        run = self.play_moves("overhang", "2:at:1355,2225", (1, "Up"), (36, "-"),
+                              (1, "Right"), (65, "-"))
+        frames = [parse_state(row) for row in (run / "trace.txt").read_text().splitlines()]
+        self.assertEqual(len(frames), 105)
+        edge = float(frames[51]["x"])
+        self.assertGreater(edge + 20, 1376)
+        for tick, frame in enumerate(frames, 1):
+            self.assertEqual(frame["hp"], "1000", tick)
+            if 25 <= tick <= 57:
+                self.assert_soldier_contact(frame, 0 if 26 <= tick <= 56 else None)
+            if tick >= 35:
+                self.assertEqual((frame["y"], frame["ground"]), ("2225", "1"), tick)
+            if 52 <= tick < 56:
+                self.assertEqual(float(frame["x"]), edge, tick)
+            elif tick >= 56:
+                self.assertEqual(float(frame["x"]), 1312, tick)
+
+    def test_soldier_on_a_short_ledge(self):
+        # Approach the 32-pixel ledge on foot and the 48-pixel ledge with a jump.
+        for start, moves, contact, floor, y in (
+            ("1887,1953", ((23, "Left"),), 20, 2588, 1969),
+            ("2918,673", ((1, "Left,Up"), (33, "Left")), 18, 2732, 657),
+        ):
+            with self.subTest(start=start):
+                run = self.play_moves(start, "2:at:" + start, *moves, (110, "-"))
+                strike = contact + 30
+                landing = state(run, strike - 1)["x"]
+                with (run / "trace.txt").open() as trace:
+                    frames = [parse_state(row) for row in trace]
+                self.assertGreater(len(frames), strike + 60)
+                for tick, frame in enumerate(frames, 1):
+                    damage = 10 if tick == strike else 0
+                    self.assert_soldier_contact(frame, damage if tick >= contact else None)
+                    self.assertEqual(frame["hp"], "1000" if tick < strike else "990", tick)
+                    if tick >= strike:
+                        self.assertEqual(frame["x"], landing, tick)
+                        self.assertEqual((frame["y"], frame["ground"]), (str(y), "1"), tick)
+                        self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_blocked_soldier_strike_deals_damage_once(self):
+        # Land near the left edge. The returning soldier blocks the right landing.
+        run = self.play_moves("blocked", "2:at:1355,2225", (1, "Left,Up"), (14, "Left"),
+                              (120, "-"))
+        frames = [parse_state(row) for row in (run / "trace.txt").read_text().splitlines()]
+        self.assertEqual(len(frames), 137)
+        x = float(frames[45]["x"])
+        self.assertTrue(1312 <= x < 1328)
+        for tick, frame in enumerate(frames, 1):
+            self.assertEqual(frame["hp"], "1000" if tick < 77 else "990", tick)
+            touching = 3 <= tick <= 8 or tick >= 47
+            damage = 10 if tick == 77 else 0
+            self.assert_soldier_contact(frame, damage if touching else None)
+            if tick >= 47:
+                self.assertEqual(float(frame["x"]), x, tick)
+                self.assertEqual((frame["y"], frame["ground"]), ("2225", "1"), tick)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

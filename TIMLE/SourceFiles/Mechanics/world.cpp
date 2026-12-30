@@ -875,6 +875,10 @@ sf::FloatRect World::getBattlefieldBounds() const
 void World::handleCollisions(const float dt)
 {
     _playerHero->mOnPlatform = 0.f;
+    const Entity* teleportingSoldier = nullptr;
+#ifdef TIMLE_DEVELOPER
+    std::size_t soldierContact = 0;
+#endif
 
     auto playerRect = _playerHero->getRect();
     auto battleRect = getBattlefieldBounds();
@@ -1254,7 +1258,7 @@ void World::handleCollisions(const float dt)
             /// If faced with DarkSoldier...
             if ((*it)->mTypeID == Type::ID::DarkSoldier)
             {
-                if (_playerHero->mHitpoints > 0)
+                if (_playerHero->mHitpoints > 0 && (*it)->mHitpoints > 0)
                 {
                     if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
                         (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
@@ -1268,16 +1272,8 @@ void World::handleCollisions(const float dt)
 
                     if ((*it)->mIsHitted)
                     {
-                        // Soldier teleports the player.
-                        _playerHero->x = ((*it)->dx > 0 ? 1.2f : 0.8f) * (*it)->x;
-                        // The player bounces off the enemy.
-                        _playerHero->y = 0.9f * (*it)->y;
-                        _playerHero->dy = -0.25f;
-                        (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
+                        teleportingSoldier = it->get();
                     }
-                    //p.x = 0.97f * ((*it)->dx > 0? (*it)->x + 60.f : (*it)->x);
-                    //p.dy = -0.5f;    // The player bounces off the enemy.
                 }
             }
 
@@ -1589,6 +1585,10 @@ void World::handleCollisions(const float dt)
 #ifdef TIMLE_DEVELOPER
         if (playerRect.intersects((*it)->getRect()))
         {
+            if (it->get() == teleportingSoldier)
+            {
+                soldierContact = _playerInfo.actorContacts.size();
+            }
             _playerInfo.noteContact(**it, healthBefore - _playerHero->mHitpoints);
         }
 #endif
@@ -1864,6 +1864,59 @@ void World::handleCollisions(const float dt)
             _playerHero->mHitpoints -= missile->mDamage;
             missile->mLife = false;
         }
+    }
+
+    // Resolve damage and gate collisions before moving the hero.
+    if (teleportingSoldier)
+    {
+#ifdef TIMLE_DEVELOPER
+        const int healthBefore = _playerHero->mHitpoints;
+#endif
+        teleportPlayer(*teleportingSoldier);
+#ifdef TIMLE_DEVELOPER
+        _playerInfo.actorContacts.at(soldierContact).damage = healthBefore - _playerHero->mHitpoints;
+#endif
+    }
+}
+
+void World::teleportPlayer(const Entity& soldier)
+{
+    const auto body = _playerHero->getRect();
+    if (soldier.mHitpoints <= 0 || _playerHero->mHitpoints <= 0 ||
+        !_playerHero->mOnGround || _playerHero->dy < 0.f || _playerHero->mOnPlatform != 0.f ||
+        !body.intersects(soldier.getRect()))
+    {
+        return;
+    }
+
+    std::vector<sf::FloatRect> barriers;
+    std::vector<sf::FloatRect> enemies;
+    for (const auto& actor : _entities)
+    {
+        const auto id = actor->mTypeID;
+        if (id == Type::ID::OpeningGate || id == Type::ID::ClosingGate ||
+            id == Type::ID::OpenClosingGate || id == Type::ID::Rock ||
+            id == Type::ID::MovingPlatform)
+        {
+            barriers.push_back(actor->getRect());
+        }
+        else if (actor.get() != &soldier && actor->mHitpoints > 0 &&
+                 dynamic_cast<const Enemy*>(actor.get()))
+        {
+            enemies.push_back(actor->getRect());
+        }
+    }
+
+    const float x = teleport::destination(body, soldier.getRect(), _level->pixelSize(),
+                                          _playerHero->mLevelObjects, barriers, enemies);
+    if (x != body.left)
+    {
+        _playerHero->mSprite.move(x - body.left, 0.f);
+        _playerHero->x = x;
+    }
+    else
+    {
+        _playerHero->mHitpoints -= static_cast<int>(soldier.mDamage);
     }
 }
 

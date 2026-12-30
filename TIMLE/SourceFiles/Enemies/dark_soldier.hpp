@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Enemies/enemy.hpp"
+#include "Enemies/teleport.hpp"
 
 
 /**
@@ -39,4 +40,7 @@ class DarkSoldier final : public Enemy
          * \param[in] dt Delta time parameter.
          */
         void update(const float dt) override;
+
+    private:
+        teleport::Charge _charge;
 };
