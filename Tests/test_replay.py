@@ -884,6 +884,64 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(float(top["y"]), top_y)
                 self.assertEqual(top["ground"], "1")
 
+    def assert_standing_on(self, run, tick, y, floor):
+        frame = state(run, tick)
+        self.assertEqual((float(frame["y"]), frame["ground"]), (y, "1"), tick)
+        self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_walk_up_and_back_down_the_castle_door_steps(self):
+        for x, y, middle, top, bottom in ((4807, 1825, 3751, 2872, 2868),
+                                          (5287, 2273, 3741, 2889, 2890)):
+            with self.subTest(x=x):
+                run = self.play_moves(f"castle-{x}", f"2:at:{x},{y}",
+                                      (14, "Right"), (14, "-"), (36, "Right"),
+                                      (50, "Left"), (14, "-"))
+                self.assert_standing_on(run, 30, y - 24, middle)
+                self.assertEqual(state(run, 28)["x"], state(run, 30)["x"])
+                self.assert_standing_on(run, 66, y - 48, top)
+                self.assert_standing_on(run, 130, y, bottom)
+                self.assertAlmostEqual(float(state(run, 130)["x"]), x, delta=0.1)
+
+    def test_walk_between_both_cellar_doors(self):
+        run = self.play_moves("cellar", "2:at:4353,4801", (155, "Left"), (155, "Right"),
+                              (155, "Left"), (155, "Right,Down"))
+        for tick, y, floor in ((115, 4717, 3285), (157, 4689, 3264), (194, 4641, 3956),
+                               (215, 4613, 3925), (312, 4577, 3252), (438, 4653, 4310),
+                               (467, 4689, 3264), (510, 4717, 3285), (622, 4801, 3265)):
+            self.assert_standing_on(run, tick, y, floor)
+        self.assertEqual(state(run, 312)["door"], "3997")
+        self.assertEqual(state(run, 622)["door"], "3998")
+        self.assertEqual(state(run, 622)["hp"], "1000")
+
+    def test_stop_and_reverse_on_the_cellar_steps(self):
+        run = self.play_moves("cellar-turn", "2:at:4130,4689", (20, "Right"), (14, "-"),
+                              (8, "Left"), (136, "Right"), (14, "-"))
+        self.assert_standing_on(run, 36, 4661, 4308)
+        self.assertEqual(state(run, 34)["x"], state(run, 36)["x"])
+        self.assertEqual(state(run, 44)["ground"], "0")
+        self.assert_standing_on(run, 45, 4673, 4305)
+        self.assert_standing_on(run, 194, 4577, 3252)
+        self.assertEqual(state(run, 194)["door"], "3997")
+
+    def test_castle_ghost_patrols_its_floor_during_the_tower_climb(self):
+        run = self.play_moves("castle-ghost", "2:at:2300,1121",
+                              (175, "Right"), (149, "Left"), (149, "Right"))
+        turns = []
+        with (run / "trace.txt").open() as trace:
+            next(trace)  # Ghost 3347 starts one pixel above its floor.
+            for row in trace:
+                frame = parse_state(row)
+                ghosts = re.findall(r"(?:^|,)3@([0-9.]+),([0-9.]+):", frame["actors"])
+                passage = [(float(x), float(y)) for x, y in ghosts if float(x) > 5000]
+                self.assertEqual(len(passage), 1, frame["tick"])
+                x, y = passage[0]
+                self.assertEqual(y, 2395, frame["tick"])
+                self.assertTrue(5696 <= x <= 5741, (frame["tick"], x))
+                if x in (5696, 5741) and (not turns or turns[-1] != x):
+                    turns.append(x)
+        self.assertEqual(frame["tick"], "475")
+        self.assertEqual(turns[:3], [5741, 5696, 5741])
+
     def test_walk_up_the_tower_switchbacks(self):
         run = self.play_moves("tower", "2:at:2300,1121", (175, "Right"), (149, "Left"),
                               (149, "Right"), (149, "Left"), (174, "Right"), (14, "-"))
@@ -992,7 +1050,6 @@ class ReplayTests(unittest.TestCase):
         for obstacle, scene, direction, x, y in (
             ("wall", "2:at:2748,4683", "Left", 2736, 4683),
             ("gap-9", "2:at:2068,5235", "Right", 2072, 5235),
-            ("gap-14", "2:at:4848,1825", "Right", 4858, 1825),
             ("low-ceiling", "2:at:3267,5074", "Right", 3280, 5073),
             ("covered-ledge", "1:at:3030,1154", "Right", 3036, 1154),
         ):
@@ -1164,7 +1221,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 88)["scenes"], "/Game")
 
     def test_lower_platform_reverses_at_both_stops(self):
-        run = self.play_moves("platforms", "2:at:5316,2273", (458, "-"))
+        run = self.play_moves("platforms", "2:at:5287,2273", (458, "-"))
         positions = []
         with (run / "trace.txt").open() as trace:
             for row in trace:
