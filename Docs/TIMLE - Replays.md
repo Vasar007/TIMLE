@@ -101,6 +101,12 @@ The recording takes the second cellar route, collects the other rune
 and clears the fire hall. The last scene is the mountain entrance.
 The visit to Heinrich in the first cellar is optional.
 
+To take the dark golem route, find the consecutive lines
+`12 - Return` and `138 Right -` in a copy of the first level input.
+Replace both lines with the [detour](../Tests/Replays/golem-detour.moves).
+Then append the castle moves. The hero now carries the first rune
+into the castle, so the second rune bearer does not appear.
+
 ## Record keys and watch a run
 
 The first command opens the title with seed 42. Play with the

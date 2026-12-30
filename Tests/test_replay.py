@@ -1416,6 +1416,7 @@ class ReplayTests(unittest.TestCase):
                 row = parse_state(line)
                 if row["level"] != "2":
                     continue
+                self.assertEqual(row["lives"], "3", row["tick"])
                 door = row.get("door", "0")
                 if door != "0" and door != last_door and row["scenes"] == "/Game/Transit":
                     doors.append(door)
@@ -1485,18 +1486,23 @@ class ReplayTests(unittest.TestCase):
         script = self.root / "retry.input"
         script.write_text("timle.input 1 42\n2 - -\n101 Right -\n1 - Down,Return\n40 - -\n"
                           "49 Right -\n420 Space -\n55 Right -\n420 Space -\n55 Right -\n420 Space -\n"
-                          "43 Right -\n450 - -\n140 Right -\n1 - Down,Return\n50 - -\n")
-        run = self.play("retry", "--play", script, "--scene", "2:at:2470,561")
+                          "43 Right -\n450 - -\n140 Right -\n51 - -\n")
+        run = self.play("retry", "--play", script, "--scene", "2:object:4094")
+        self.assertEqual(state(run, 1)["x"], "2475")
         self.assertEqual(state(run, 90)["dialog"], "21")
         fall = state(run, 1700)
         self.assertIn("2951", fall["contacts"].split(","))
         self.assertEqual((fall["hp"], fall["quests"][9:11]), ("0", "10"))
+        closed = re.search(r"23@2560,(527[.0-9]*):", fall["actors"])
+        self.assertIsNotNone(closed)
         retry = state(run, 1900)
+        self.assertIn("23@2560,463:", retry["actors"])
         self.assertEqual((retry["x"], retry["y"], retry["lives"]), ("2470", "561", "2"))
         self.assertEqual((retry["hp"], retry["quests"][9:11]), ("1000", "00"))
         entrance = state(run, 2200)
         self.assertGreater(float(entrance["x"]), 2616)
         self.assertEqual((entrance["quests"][9:11], entrance["lives"]), ("10", "2"))
+        self.assertIn(closed[0], state(run, 2247)["actors"])
 
     def test_the_castle_rune_requires_defeating_its_archer(self):
         scene = "2:at:5580,2881"
