@@ -41,9 +41,6 @@ PauseState::PauseState(StateStack& stack, Context context)
     backToMenuButton->setText(texts::ui("pause.menu"));
     backToMenuButton->setCallback([this] ()
     {
-        _playerInfo.mDialogNumber = 0;
-        _playerInfo.mChoosingNumber = 0;
-        _playerInfo.mShowedDialogs.clear();
         _playerInfo.resetData();
         requestStateClear();
         requestStackPush(States::ID::Menu);

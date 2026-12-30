@@ -358,6 +358,31 @@ TEST_CASE("Each campaign map message leads to the right level and dialog", "[tex
     }
 }
 
+TEST_CASE("Heinrich remembers the valley and only a freed knight speaks at the hall", "[texts]")
+{
+    PlayerInfo player;
+    player.setLevelNumber(2);
+    CHECK(shipped().select(player, 16) == 16);
+    player.mQuests.at(PlayerInfo::Quest::TalkWithHeinrich) = true;
+    CHECK(shipped().select(player, 16) == 28);
+
+    texts::Conversation alone(shipped().dialog(2, 24));
+    REQUIRE(alone.advance(player, false) == Result::Line);
+    CHECK(alone.line().speaker == "arantir");
+    REQUIRE(alone.advance(player, false) == Result::Line);
+    CHECK(utf8(alone.line().text).find("лучника") != std::string::npos);
+
+    player.visitTrigger(16);
+    player.defeatCastleGuard(4076);
+    texts::Conversation rescued(shipped().dialog(2, 24));
+    REQUIRE(rescued.advance(player, false) == Result::Line);
+    CHECK(rescued.line().speaker == "heinrich");
+    REQUIRE(rescued.advance(player, false) == Result::Line);
+    REQUIRE(rescued.advance(player, false) == Result::Line);
+    CHECK(utf8(rescued.line().text).find("лучника") == std::string::npos);
+    CHECK(rescued.advance(player, true) == Result::End);
+}
+
 TEST_CASE("The castle starts with the narrator and Arantir", "[texts]")
 {
     PlayerInfo player;

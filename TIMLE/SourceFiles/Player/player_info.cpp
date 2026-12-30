@@ -4,6 +4,12 @@
 #include "player_info.hpp"
 
 
+namespace
+{
+    constexpr int towerGuards[] = {3362, 3363, 3364, 3365, 3366, 3367, 4075};
+    constexpr int fireGuard = 4077;
+}
+
 const std::map<PlayerInfo::Quest, bool> PlayerInfo::_defaultQuestValues{
     { Quest::TalkWithOswald,        false },
     { Quest::KillDwarvenCommanderM, false },
@@ -11,7 +17,13 @@ const std::map<PlayerInfo::Quest, bool> PlayerInfo::_defaultQuestValues{
     { Quest::FightGolemDark,        false },
     { Quest::KillGolemDark,         false },
     { Quest::FightShadow,           false },
-    { Quest::KillShadow,            false }
+    { Quest::KillShadow,            false },
+    { Quest::GolemRune,             false },
+    { Quest::FreedHeinrich,         false },
+    { Quest::FightTower,            false },
+    { Quest::TowerRune,             false },
+    { Quest::FightFireHall,         false },
+    { Quest::ClearedFireHall,       false }
 };
 const std::map<PlayerInfo::Solution, std::size_t> PlayerInfo::_defaultSolutionValues{
     { Solution::LootKnightAndDwarven, 0 },
@@ -164,10 +176,111 @@ void PlayerInfo::resetData()
     mQuests = _defaultQuestValues;
     mChosenSolution = _defaultSolutionValues;
 
-    mLivesCount = 3;
+    _currentLevelNumber = 1;
+    _currentGameStatus = GameStatus::GameRunning;
+    resetLevel();
+}
 
-    mLastSavePoint.x = 0.f;
-    mLastSavePoint.y = 0.f;
+void PlayerInfo::advanceLevel()
+{
+    ++_currentLevelNumber;
+    resetLevel();
+}
+
+void PlayerInfo::resetLevel()
+{
+    setPlayer(nullptr);
+    mLivesCount = 3;
+    mLastSavePoint = {0.f, 0.f};
+    mNumberOfDoor = {};
+    mTransitPos = {};
+    mCanRessurect = false;
+    mDialogNumber = 0;
+    mChoosingNumber = 0;
+    mShowedDialogs.clear();
+    _defeatedGuards.clear();
+}
+
+void PlayerInfo::visitTrigger(std::size_t trigger)
+{
+    if (_currentLevelNumber == 1 && trigger == 9 && mQuests.at(Quest::KillGolemDark))
+    {
+        mQuests.at(Quest::GolemRune) = true;
+    }
+    if (_currentLevelNumber != 2)
+    {
+        return;
+    }
+
+    switch (trigger)
+    {
+        case 16: mQuests.at(Quest::FreedHeinrich) = true; break;
+        case 21: mQuests.at(Quest::FightTower) = true; break;
+        case 26: mQuests.at(Quest::FightFireHall) = canOpenCastleGate(FireHallEntrance); break;
+        default: return;
+    }
+    updateCastleFights();
+}
+
+void PlayerInfo::defeatCastleGuard(int id)
+{
+    if (_currentLevelNumber != 2)
+    {
+        return;
+    }
+    if (id == RuneBearer)
+    {
+        mQuests.at(Quest::GolemRune) = true;
+    }
+    else if (id == fireGuard ||
+             std::find(std::begin(towerGuards), std::end(towerGuards), id) != std::end(towerGuards))
+    {
+        _defeatedGuards.insert(id);
+        updateCastleFights();
+    }
+}
+
+void PlayerInfo::updateCastleFights()
+{
+    if (mQuests.at(Quest::FightTower) &&
+        std::all_of(std::begin(towerGuards), std::end(towerGuards),
+                    [this](int guard) { return _defeatedGuards.count(guard) != 0; }))
+    {
+        mQuests.at(Quest::TowerRune) = true;
+    }
+    if (mQuests.at(Quest::FightFireHall) && _defeatedGuards.count(fireGuard))
+    {
+        mQuests.at(Quest::ClearedFireHall) = true;
+    }
+}
+
+bool PlayerInfo::canUseDoor(int id) const
+{
+    return _currentLevelNumber != 2 || (id != 3991 && id != 3992 && id != 3994) ||
+           mQuests.at(Quest::TowerRune);
+}
+
+bool PlayerInfo::canOpenCastleGate(int id) const
+{
+    switch (id)
+    {
+        case 3708: return mQuests.at(Quest::FreedHeinrich);
+        case 3709: return mQuests.at(Quest::TowerRune);
+        case FireHallEntrance: return mQuests.at(Quest::GolemRune) && mQuests.at(Quest::TowerRune);
+        case FireHallExit: return canOpenCastleGate(FireHallEntrance) && mQuests.at(Quest::ClearedFireHall);
+        default: return false;
+    }
+}
+
+bool PlayerInfo::castleGateClosed(int id) const
+{
+    return (id == 3710 && mQuests.at(Quest::FightTower) && !mQuests.at(Quest::TowerRune)) ||
+           (id == 3712 && mQuests.at(Quest::FightFireHall) && !mQuests.at(Quest::ClearedFireHall));
+}
+
+bool PlayerInfo::canLeaveLevel() const
+{
+    return _currentLevelNumber != 2 || canOpenCastleGate(FireHallExit);
 }
 
 const PlayerInfo::SavePoint PlayerInfo::AfterHeinrich{5056.f, 1264.f};
@@ -184,6 +297,13 @@ void PlayerInfo::ressurectPlayer()
     --mLivesCount;
     mCanRessurect = true;
 
+    if (_currentLevelNumber != 1)
+    {
+        mQuests.at(Quest::FightTower) = false;
+        mQuests.at(Quest::FightFireHall) = false;
+        return;
+    }
+
     // Save after finishing first quest with knights.
     if (mQuests.at(Quest::TalkWithHeinrich))
     {
@@ -198,6 +318,11 @@ void PlayerInfo::ressurectPlayer()
 
 bool PlayerInfo::isFigthWithBoss() const
 {
+    if (_currentLevelNumber != 1)
+    {
+        return false;
+    }
+
     const bool first_mini_boss = mQuests.at(Quest::FightGolemDark) &
                                  !mQuests.at(Quest::KillGolemDark);
 

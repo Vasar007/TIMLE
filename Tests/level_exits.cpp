@@ -71,8 +71,13 @@ TEST_CASE("Level 1 has an exit rectangle inside the map")
     CHECK(exitPresent);
 }
 
-TEST_CASE("Known gap in #25: Level 2 has no end trigger")
+TEST_CASE("The castle exit lies inside level 2")
 {
     const bool exitPresent = hasExit(TIMLE_LEVELS_DIR "/Level2.tmx");
-    CHECK_FALSE(exitPresent);
+    CHECK(exitPresent);
+}
+
+TEST_CASE("The original third map still has no ending")
+{
+    CHECK_FALSE(hasExit(TIMLE_LEVELS_DIR "/Level3.tmx"));
 }

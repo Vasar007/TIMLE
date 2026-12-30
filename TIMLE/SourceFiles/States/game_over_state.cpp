@@ -64,10 +64,9 @@ bool GameOverState::update(const sf::Time dt)
 
     if (_elapsedTime > sf::seconds(5))
     {
-        _playerInfo.mShowedDialogs.clear();
         if (_playerInfo.getGameStatus() == PlayerInfo::GameStatus::LevelComplete)
         {
-            _playerInfo.setLevelNumber(_playerInfo.getLevelNumber() + 1);
+            _playerInfo.advanceLevel();
 
             requestStackPop();
             requestStackPop();
@@ -75,6 +74,7 @@ bool GameOverState::update(const sf::Time dt)
         }
         else
         {
+            _playerInfo.resetData();
             requestStateClear();
             requestStackPush(States::ID::Menu);
         }

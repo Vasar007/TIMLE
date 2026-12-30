@@ -14,7 +14,11 @@ namespace texts
 {
     struct Condition
     {
-        enum class Flag { Always, CommanderKey, Loot, Golem };
+        enum class Flag
+        {
+            Always, CommanderKey, Loot, Golem, MetHeinrich, FreedHeinrich,
+            GolemRune, MissingGolemRune, TowerRune, FireHallOpen
+        };
         Flag flag = Flag::Always;
         std::size_t value = 0;
 
