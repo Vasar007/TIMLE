@@ -831,6 +831,17 @@ class ReplayTests(unittest.TestCase):
                     self.assertCountEqual(health, ["75", "75" if tick < impact else "50"])
                 self.assertNotIn("15@", state(run, impact + 1)["actors"])
 
+    def test_arrow_hits_the_summoned_archer_from_the_left(self):
+        run = self.play_moves("right", "1:at:8729,1202", (50, "Right"), (1, "Right,Space"),
+                              (37, "Right"), (40, "-"))
+        # The shot leaves the bow six ticks before the commander calls the squad.
+        shot = state(run, 85)["actors"]
+        self.assertIn("15@", shot)
+        self.assertNotIn("9@8855,1237:", shot)
+        self.assertIn("9@8855,1237:75,", state(run, 91)["actors"])
+        self.assertIn("9@8855,1237:50,", state(run, 96)["actors"])
+        self.assertNotIn("15@", state(run, 97)["actors"])
+
     def test_one_arrow_hits_only_one_member_of_an_overlapping_patrol(self):
         run = self.play_moves("patrol", "3:at:2850,2818", (373, "-"), (1, "Right,Space"), (65, "-"))
         # The two dwarves and their commander share a patrol on the mountain.
