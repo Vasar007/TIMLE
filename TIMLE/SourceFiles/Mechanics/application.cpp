@@ -271,6 +271,13 @@ void Application::advance(const GameInput& input)
             doorDown = event.type == sf::Event::KeyPressed;
         }
         _stateStack.handleEvent(event);
+#ifdef TIMLE_DEVELOPER
+        // Another event in this update can start a new game from this menu.
+        if (_stateStack.top() == States::ID::Menu)
+        {
+            _selectedScene.clear();
+        }
+#endif
     }
 
     if (_currentSettings.mApplyWindow)

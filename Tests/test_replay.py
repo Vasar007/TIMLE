@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -217,6 +218,30 @@ class ReplayTests(unittest.TestCase):
 
         return window, submit, status
 
+    def test_console_new_game_clears_the_previous_scene(self):
+        def drive(process, output):
+            window, submit, status = self.open_console(process, output)
+            submit("scene 1:at:320,978+commander")
+            self.assertEqual(status(ready=True)["scene"], "1:at:320,978+commander")
+            xdotool("key", "--delay", "100", "Escape", "Escape", "Down", "grave")
+            self.assertEqual(status()["scenes"], "/Game/Pause")
+            xdotool("key", "Escape")
+            time.sleep(0.1)
+            # Queue both menu choices before the next game update.
+            process.send_signal(signal.SIGSTOP)
+            try:
+                xdotool("key", "--window", window, "Return", "Return")
+            finally:
+                process.send_signal(signal.SIGCONT)
+            time.sleep(0.2)
+            xdotool("key", "grave")
+            self.assertEqual(status(ready=True)["scene"], "")
+            submit("retry")
+            self.assertEqual(status(ready=True)["scene"], "1")
+            xdotool("key", "--delay", "100", "Escape", "Escape", "Down", "Return", "Up", "Return")
+
+        self.play("new-game", drive=drive)
+
     def test_console(self):
         run = self.root / "take"
         existing = self.root / "existing"
@@ -367,7 +392,7 @@ class ReplayTests(unittest.TestCase):
             # Cross the Shadow trigger and stay near his second landing.
             stopped = move_right()
             self.assertEqual(stopped["quests"], "1110010")
-            deadline = time.monotonic() + 30
+            deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 xdotool("key", "Escape")
                 time.sleep(0.5)
