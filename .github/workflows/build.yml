@@ -27,7 +27,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxrandr-dev libxcursor-dev libgl-dev \
+          sudo apt-get install -y clang-tidy libx11-dev libxrandr-dev libxcursor-dev libgl-dev \
             libudev-dev libfreetype-dev libopenal-dev libflac-dev libvorbis-dev \
             xvfb xauth xdotool x11-utils libgl1-mesa-dri python3-pil
 
@@ -104,7 +104,9 @@ jobs:
           if-no-files-found: error
 
       - name: Configure the developer client
-        run: cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
+        run: >-
+          cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
+          -DTIMLE_CLANG_TIDY=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
 
       - name: Build the developer client
         run: cmake --build out/build --config Release --parallel 2
