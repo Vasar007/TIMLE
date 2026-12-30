@@ -70,8 +70,8 @@ TIMLE reads `Levels` and `Media` beside the executable unless the working
 directory contains either one. In that case, TIMLE reads both from the
 working directory and does not replace missing files with installed copies.
 The developer build uses the working directory for relative input and
-output paths and for console captures. Keep the names `Levels` and
-`Media` for game data. On Windows, use an installation path that
+output paths and for console captures. Do not name a recording `Levels`
+or `Media`. On Windows, use an installation path that
 the system code page can represent.
 
 Press Space or click the title screen to open the menu. Use the arrow

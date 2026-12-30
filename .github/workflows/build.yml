@@ -124,6 +124,7 @@ jobs:
           mkdir out/empty
           cd out/empty
           status=0
+          # The client reads the maps before it parses the seed.
           message=$("$client" --record invalid live 2>&1) || status=$?
           printf '%s\n' "$message"
           test "$status" -eq 1

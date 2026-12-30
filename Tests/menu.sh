@@ -60,17 +60,14 @@ click_at() {
     timeout 5s xdotool mousemove --window "$window" "$1" "$2" click 1
 }
 
-empty=$(mktemp -d)
-trap 'rmdir "$empty"' EXIT
-(
-    cd "$empty"
-    echo "Start the installed game from an empty directory and choose Quit."
-    start_game
-    timeout 5s xdotool key --window "$window" space Up Return
-    wait_for_quit "the keyboard shortcut"
-)
-rmdir "$empty"
-trap - EXIT
+install_dir=$PWD
+mkdir "$test_home/empty"
+cd "$test_home/empty"
+echo "Start the installed game from an empty directory and choose Quit."
+start_game
+timeout 5s xdotool key --window "$window" space Up Return
+wait_for_quit "the keyboard shortcut"
+cd "$install_dir"
 
 start_game
 echo "In the regular build the grave key leaves the title like any other key."
