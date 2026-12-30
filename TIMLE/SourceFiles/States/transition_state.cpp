@@ -34,7 +34,7 @@ void TransitionState::draw()
 
 bool TransitionState::update(const sf::Time dt)
 {
-    // Show state for 5 seconds, after move hero to transit position.
+    // The world below this state still moves the hero once per fixed update.
     _elapsedTime += dt;
     if (!_appearence && _opacity < 255)
     {
@@ -50,8 +50,6 @@ bool TransitionState::update(const sf::Time dt)
         _appearence = true;
         _playerInfo.getPlayer()->x = _playerInfo.mTransitPos.first;
         _playerInfo.getPlayer()->y = _playerInfo.mTransitPos.second;
-        _playerInfo.getPlayer()->update(static_cast<float>(_elapsedTime.asMilliseconds()));
-
     }
     else if (_appearence)
     {

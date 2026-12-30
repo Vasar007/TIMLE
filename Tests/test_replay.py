@@ -534,6 +534,29 @@ class ReplayTests(unittest.TestCase):
                 self.assertIn(door, row["contacts"].split(","), tick)
             self.assertIsNone(next(trace, None))
 
+    def test_held_direction_moves_one_step_on_door_arrival(self):
+        for source, key, x, y in (
+            (3987, "Up", 1121, 5017),
+            (3987, "Left", 1121, 5017),
+            (3988, "Up", 3185, 3209),
+            (3991, "Right", 2689, 1529),
+        ):
+            with self.subTest(source=source, key=key):
+                name = f"arrival-{source}-{key}"
+                script = self.root / f"{name}.input"
+                script.write_text(f"timle.input 1 42\n4 - -\n1 - E\n55 - -\n12 {key} -\n200 - -\n")
+                run = self.play(name, "--play", script, "--scene", f"2:object:{source}")
+                landing = state(run, 67)
+                self.assertEqual(landing["scenes"], "/Game/Transit")
+                self.assertAlmostEqual(float(landing["x"]), x, delta=1.5)
+                self.assertAlmostEqual(float(landing["y"]), y, delta=6)
+                self.assertEqual(state(run, 68)["scenes"], "/Game")
+                settled = state(run, 205)
+                self.assertEqual(settled["lives"], "3")
+                self.assertGreater(int(settled["hp"]), 0)
+                self.assertEqual(settled["ground"], "1")
+                self.assertAlmostEqual(float(settled["y"]), y + 8, delta=1)
+
     def test_door_presses(self):
         scene = ("--scene", "2:object:3987")
         for name, return_press in (("held", None), ("during", None), ("return", 70)):
