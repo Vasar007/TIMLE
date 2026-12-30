@@ -1,10 +1,127 @@
-﻿#include <iostream>
+﻿#include <charconv>
+#include <cstdlib>
+#include <iostream>
+#include <map>
 #include <stdexcept>
-
-#include "Utils/utility.hpp"
+#include <utility>
 
 #include "Interface/level.hpp"
 
+
+namespace
+{
+    [[noreturn]] void fail(const TiXmlNode& node, const std::string& reason)
+    {
+        throw std::runtime_error(std::string("Failed to build ") + node.GetDocument()->Value() +
+                                 ". " + reason + ". Line " + std::to_string(node.Row()) + ".");
+    }
+
+    const char* required(const TiXmlElement& element, const char* name)
+    {
+        const auto* value = element.Attribute(name);
+        if (!value || !*value)
+        {
+            fail(element, std::string("Missing ") + element.Value() + " " + name);
+        }
+        return value;
+    }
+
+    int positive(const TiXmlElement& element, const char* name)
+    {
+        const std::string_view text = required(element, name);
+        const auto end = text.data() + text.size();
+        int value;
+        const auto parsed = std::from_chars(text.data(), end, value);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || value <= 0)
+        {
+            fail(element, std::string("Invalid ") + element.Value() + " " + name +
+                          ". Use a positive integer");
+        }
+        return value;
+    }
+
+    int pixels(const TiXmlElement& element, const char* name)
+    {
+        // Keep the original integer part of fractional Tiled coordinates and sizes.
+        const std::string_view text = required(element, name);
+        const auto end = text.data() + text.size();
+        int value;
+        const auto parsed = std::from_chars(text.data(), end, value);
+        const std::string_view suffix(parsed.ptr, end - parsed.ptr);
+        const bool fraction = suffix.size() > 1 && suffix.front() == '.' &&
+                              suffix.find_first_not_of("0123456789", 1) == std::string_view::npos;
+        if (parsed.ec != std::errc{} || (!suffix.empty() && !fraction))
+        {
+            fail(element, std::string("Invalid object ") + name);
+        }
+        return value;
+    }
+
+    const sf::IntRect* tileRect(const TiXmlElement& element, unsigned first,
+                                const std::vector<sf::IntRect>& sheet)
+    {
+        const auto* attribute = element.Attribute("gid");
+        if (!attribute)
+        {
+            return nullptr;
+        }
+        const std::string_view text = attribute;
+        const auto end = text.data() + text.size();
+        unsigned id;
+        const auto parsed = std::from_chars(text.data(), end, id);
+        if (parsed.ec != std::errc{} || parsed.ptr != end)
+        {
+            fail(element, "Invalid tile ID");
+        }
+        if (id == 0)
+        {
+            return nullptr;
+        }
+        if (id & 0xf0000000u)
+        {
+            fail(element, "Unsupported tile flags in ID " + std::to_string(id));
+        }
+        if (id < first || id - first >= sheet.size())
+        {
+            fail(element, "Unknown tile ID " + std::to_string(id));
+        }
+        return &sheet[id - first];
+    }
+
+    const TiXmlElement& layerData(const TiXmlElement& layer, unsigned width, unsigned height)
+    {
+        const unsigned columns = positive(layer, "width");
+        const unsigned rows = positive(layer, "height");
+        if (columns != width || rows != height)
+        {
+            fail(layer, "Layer dimensions must match the map");
+        }
+        const auto* data = layer.FirstChildElement("data");
+        if (!data || data->Attribute("encoding"))
+        {
+            fail(layer, "Expected XML tile data");
+        }
+
+        // Count before allocating the layer so a wrong grid size cannot drive the allocation.
+        const auto expected = static_cast<std::size_t>(width) * height;
+        std::size_t count = 0;
+        for (auto* tile = data->FirstChildElement(); tile; tile = tile->NextSiblingElement())
+        {
+            if (std::string_view(tile->Value()) != "tile")
+            {
+                fail(*tile, "Expected an XML tile");
+            }
+            ++count;
+        }
+        if (count != expected)
+        {
+            fail(layer, std::string(count < expected ? "Too few tiles" : "Too many tiles") +
+                        " in the layer. Expected " + std::to_string(expected) +
+                        " and found " + std::to_string(count));
+        }
+        return *data;
+    }
+}
 
 level::level()
 : _width(0)
@@ -18,39 +135,50 @@ level::level()
 
 bool level::load_from_document(const TiXmlDocument& level_file, const std::string& tile_sheet_path)
 {
-    const TiXmlElement* const map = level_file.FirstChildElement("map");
-
-    // Пример карты: <map version="1.0" orientation="orthogonal"
-    // width="10" height="10" tilewidth="34" tileheight="34">
-
-    // Извлекаем из нашей карты ее свойства, которые задавали при работе в Тайлмап редакторе
-    _width = utils::stou(map->Attribute("width"));
-    _height = utils::stou(map->Attribute("height"));
-    _tile_width = utils::stou(map->Attribute("tilewidth"));
-    _tile_height = utils::stou(map->Attribute("tileheight"));
+    const auto* map = level_file.RootElement();
+    if (!map || std::string_view(map->Value()) != "map" || map->NextSiblingElement())
+    {
+        fail(level_file, "Expected a map root element");
+    }
+    _width = positive(*map, "width");
+    _height = positive(*map, "height");
+    _tile_width = positive(*map, "tilewidth");
+    _tile_height = positive(*map, "tileheight");
 
     // Берем описание тайлсета и идентификатор первого тайла
     const TiXmlElement* const tileset_element = map->FirstChildElement("tileset");
-    _first_tile_id = std::stoi(tileset_element->Attribute("firstgid"));
+    if (!tileset_element)
+    {
+        fail(*map, "Missing tileset");
+    }
+    if (tileset_element->NextSiblingElement("tileset"))
+    {
+        fail(*map, "Use one embedded tileset");
+    }
+    _first_tile_id = positive(*tileset_element, "firstgid");
 
     // source - путь до картинки в контейнере image
     const TiXmlElement* const image = tileset_element->FirstChildElement("image");
 
-    const std::string imagepath = tile_sheet_path + image->Attribute("source");
+    if (!image)
+    {
+        fail(*tileset_element, "Missing image in the tileset");
+    }
+    const std::string imagepath = tile_sheet_path + required(*image, "source");
 
     // Пытаемся загрузить тайлсет
     sf::Image img;
 
     if (!img.loadFromFile(imagepath))
     {
-        throw std::runtime_error("Failed to load " + imagepath);
+        fail(*image, "Failed to load " + imagepath);
     }
 
     // Для маски цвета
     img.createMaskFromColor(sf::Color(152, 172, 226));
     if (!_tileset.loadFromImage(img))
     {
-        throw std::runtime_error("Failed to upload " + imagepath);
+        fail(*image, "Failed to upload " + imagepath);
     }
     //Сглаживание
     _tileset.setSmooth(false);
@@ -58,6 +186,10 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
     // Получаем количество столбцов и строк тайлсета
     const int columns = _tileset.getSize().x / _tile_width;
     const int rows = _tileset.getSize().y / _tile_height;
+    if (!columns || !rows)
+    {
+        fail(*image, "The image cannot fit one tile");
+    }
 
     // Вектор из прямоугольников изображений (TextureRect)
     std::vector<sf::IntRect> sub_rects;
@@ -75,8 +207,13 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
 
     // Работа со слоями
     const TiXmlElement* layer_element = map->FirstChildElement("layer");
-    while (layer_element) 
+    if (!layer_element)
     {
+        fail(*map, "Missing tile layer");
+    }
+    while (layer_element)
+    {
+        const auto& data = layerData(*layer_element, _width, _height);
         layer one_layer(_tileset, tile_size, _width, _height);
 
         // Если присутствует opacity, то задаем прозрачность слоя, иначе он полностью непрозрачен
@@ -91,54 +228,21 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
             one_layer.opacity = 255;
         }
 
-        // Контейнер <data>
-        const TiXmlElement* const layer_data_element = layer_element->FirstChildElement("data");
-
-        if (layer_data_element == nullptr)
-        {
-            std::cerr << "Bad map. No layer information found.\n";
-            return false;
-        }
-
-        // Контейнер <tile> - описание тайлов каждого слоя
-        const TiXmlElement* tile_element = layer_data_element->FirstChildElement("tile");
-
-        if (tile_element == nullptr)
-        {
-            std::cerr << "Bad map. No tile information found.\n";
-            return false;
-        }
-
         unsigned int x = 0;
         unsigned int y = 0;
 
-        while (tile_element)
+        for (auto* tile = data.FirstChildElement(); tile; tile = tile->NextSiblingElement())
         {
-            int tileGID = 0;
-            if (const char* const attribute = tile_element->Attribute("gid"); attribute != nullptr)
-            {
-                tileGID = std::stoi(attribute);
-            }
-            
-            // Устанавливаем TextureRect каждого тайла
-            if (const int sub_rect_to_use = tileGID - _first_tile_id; sub_rect_to_use >= 0)
+            if (const auto* rect = tileRect(*tile, _first_tile_id, sub_rects))
             {
                 const sf::Color color(255, 255, 255, static_cast<sf::Uint8>(one_layer.opacity));
-                // Закидываем в слой спрайты тайлов
-                one_layer.tiles.add_tile(sub_rects.at(sub_rect_to_use), x, y, color);
+                one_layer.tiles.add_tile(*rect, x, y, color);
             }
-
-            tile_element = tile_element->NextSiblingElement("tile");
-
             ++x;
             if (x >= _width)
             {
                 x = 0;
                 ++y;
-                if (y >= _height)
-                {
-                    y = 0;
-                }
             }
         }
 
@@ -148,7 +252,7 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
     }
 
 
-    // Если есть слои объектов
+    std::map<std::string, std::vector<int>> doorIds;
     if (map->FirstChildElement("objectgroup") != nullptr)
     {
         // Работа с объектами
@@ -171,9 +275,17 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
                 {
                     objectName = object_element->Attribute("name");
                 }
-                const int object_id = std::stoi(object_element->Attribute("id"));
-                const int x = std::stoi(object_element->Attribute("x"));
-                const int y = std::stoi(object_element->Attribute("y"));
+                const int object_id = positive(*object_element, "id");
+                const int x = pixels(*object_element, "x");
+                const int y = pixels(*object_element, "y");
+                if (objectName == "door")
+                {
+                    if (objectType.empty())
+                    {
+                        fail(*object_element, "Missing type for door " + std::to_string(object_id));
+                    }
+                    doorIds[objectType].push_back(object_id);
+                }
 
                 sf::Sprite sprite; // TOOD: check if we need this sprite in object section.
                 sprite.setTexture(_tileset);
@@ -182,16 +294,22 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
 
                 int width;
                 int height;
-                if (object_element->Attribute("width") != nullptr)
+                const auto* tile = tileRect(*object_element, _first_tile_id, sub_rects);
+                if (object_element->Attribute("width") || object_element->Attribute("height"))
                 {
-                    width = std::stoi(object_element->Attribute("width"));
-                    height = std::stoi(object_element->Attribute("height"));
+                    width = pixels(*object_element, "width");
+                    height = pixels(*object_element, "height");
+                }
+                else if (tile)
+                {
+                    width = tile->width;
+                    height = tile->height;
+                    sprite.setTextureRect(*tile);
                 }
                 else
                 {
-                    width = sub_rects.at(std::stoi(object_element->Attribute("gid")) - _first_tile_id).width;
-                    height = sub_rects.at(std::stoi(object_element->Attribute("gid")) - _first_tile_id).height;
-                    sprite.setTextureRect(sub_rects.at(std::stoi(object_element->Attribute("gid")) - _first_tile_id));
+                    fail(*object_element, "Object " + std::to_string(object_id) +
+                                          " needs width and height or a tile ID");
                 }
 
                 // Экземпляр объекта [
@@ -219,16 +337,16 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
                 const TiXmlElement* const properties = object_element->FirstChildElement("properties");
                 if (properties != nullptr)
                 {
-                    const TiXmlElement* prop = properties->FirstChildElement("property");
-                    if (prop != nullptr)
+                    for (auto* prop = properties->FirstChildElement("property"); prop;
+                         prop = prop->NextSiblingElement("property"))
                     {
-                        while (prop)
+                        const auto* name = required(*prop, "name");
+                        const auto* value = prop->Attribute("value");
+                        if (!value)
                         {
-                            const std::string property_name = prop->Attribute("name");
-                            object.properties.at(property_name) = prop->Attribute("value");
-
-                            prop = prop->NextSiblingElement("property");
+                            fail(*prop, std::string("Missing value for property ") + name);
                         }
+                        object.properties[name] = value;
                     }
                 }
 
@@ -243,6 +361,18 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
         std::cerr << "No object layers found...\n";
     }
 
+    for (const auto& [type, ids] : doorIds)
+    {
+        if (ids.size() != 2)
+        {
+            fail(*map, "Door type " + type + " has " + std::to_string(ids.size()) +
+                       (ids.size() == 1 ? " door" : " doors") + ". Each type needs exactly two doors");
+        }
+        if (ids.front() == ids.back())
+        {
+            fail(*map, "Door type " + type + " needs two distinct IDs");
+        }
+    }
     return true;
 }
 

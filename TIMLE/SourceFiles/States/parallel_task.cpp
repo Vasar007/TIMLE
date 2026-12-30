@@ -79,32 +79,39 @@ namespace
 
     ParallelTask::Job mapJob(std::size_t number, std::unique_ptr<level>& destination)
     {
-        const auto path = mapPath(number);
+        const auto path = utils::dataPath(mapPath(number));
         auto data = std::make_shared<std::string>();
         return {
             [data, path]
             {
-                std::ifstream input(utils::dataPath(path), std::ios::binary | std::ios::ate);
+                std::ifstream input(path, std::ios::binary | std::ios::ate);
                 const auto size = input.tellg();
-                if (size <= 0)
+                if (size < 0)
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(path));
+                    throw std::runtime_error(std::string("Failed to load ") + path);
+                }
+                if (size == 0)
+                {
+                    throw std::runtime_error(std::string("Failed to load ") + path + ". The file is empty.");
                 }
                 data->resize(static_cast<std::size_t>(size));
                 if (!input.seekg(0).read(data->data(), size))
                 {
-                    throw std::runtime_error(std::string("Failed to read ") + utils::dataPath(path));
+                    throw std::runtime_error(std::string("Failed to read ") + path);
                 }
             },
             [data, path, number, &destination]
             {
-                TiXmlDocument document(path);
+                TiXmlDocument document(path.c_str());
                 document.Parse(data->c_str());
                 // TinyXML owns its values now. Release the file before building the layers.
                 std::string{}.swap(*data);
+                if (document.Error())
+                {
+                    throw std::runtime_error(std::string("Failed to build ") + path + ". " + document.ErrorDesc());
+                }
                 auto result = std::make_unique<level>();
-                if (document.Error() || !document.FirstChildElement("map") ||
-                    !result->load_from_document(document, utils::dataPath("Levels/")))
+                if (!result->load_from_document(document, utils::dataPath("Levels/")))
                 {
                     throw std::runtime_error(std::string("Failed to build ") + path);
                 }
