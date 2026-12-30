@@ -1,4 +1,5 @@
 ﻿#include <cassert>
+#include <SFML/Window/Event.hpp>
 
 #include "States/state_stack.hpp"
 
@@ -33,6 +34,24 @@ void StateStack::draw()
 
 void StateStack::handleEvent(const sf::Event& event)
 {
+    // A button acts on release. The press must belong to this screen, even after Resume.
+    if (top() == States::ID::Pause || top() == States::ID::Dialog || top() == States::ID::Choosing)
+    {
+        if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
+        {
+            const auto key = event.key.code;
+            if (key < 0 || key >= sf::Keyboard::KeyCount)
+            {
+                return;
+            }
+            if (event.type == sf::Event::KeyReleased && !_pressedHere.test(key))
+            {
+                return;
+            }
+            _pressedHere.set(key, event.type == sf::Event::KeyPressed);
+        }
+    }
+
     // Iterate from top to bottom, stop as soon as handleEvent() returns false.
     for (auto itr = _stack.rbegin(); itr != _stack.rend(); ++itr)
     {
@@ -77,6 +96,7 @@ void StateStack::applyPendingChanges()
 {
     for (const auto& change : _pendingList)
     {
+        _pressedHere.reset();
 #ifdef TIMLE_DEVELOPER
         if (_changes)
         {

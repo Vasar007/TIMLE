@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include <bitset>
 #include <functional>
 #include <map>
 #include <optional>
@@ -7,6 +8,7 @@
 
 #include <SFML/System/NonCopyable.hpp>
 #include <SFML/System/Time.hpp>
+#include <SFML/Window/Keyboard.hpp>
 
 #include "States/state.hpp"
 #include "States/state_identifiers.hpp"
@@ -45,6 +47,7 @@ class StateStack : private sf::NonCopyable
         };
 
         std::vector<Entry>                                  _stack;
+        std::bitset<sf::Keyboard::KeyCount>                 _pressedHere;
         std::vector<PendingChange>                          _pendingList;
 #ifdef TIMLE_DEVELOPER
         std::optional<std::vector<PendingChange>>           _changes;

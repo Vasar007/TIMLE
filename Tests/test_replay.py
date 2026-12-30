@@ -386,7 +386,8 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 70)["line"], state(run, 67)["line"])
         playing = state(run, 86)
         self.assertEqual(playing["scenes"], "/Game")
-        self.assertGreater(float(playing["x"]), float(opening["x"]))
+        self.assertEqual(playing["input"], "1 Right -")
+        self.assertGreater(float(playing["x"]), float(state(run, 85)["x"]))
         self.play("repeat", "--replay", run)
 
     def test_pause_during_a_dialog_choice(self):
@@ -415,6 +416,16 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 8)["changes"], "-Pause,")
         self.assertEqual(state(run, 9)["scenes"], "/Game/Dialog")
 
+    def test_release_after_resume_keeps_the_selected_answer(self):
+        script = self.root / "held-choice.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n1 - Down\n1 - Escape\n"
+                          "1 Down -\n1 Down Return\n1 - -\n1 - Return\n")
+        run = self.play("held-choice", "--play", script, "--scene", "1:object:746")
+        self.assertEqual(state(run, 5)["scenes"], "/Game/Dialog/Choosing/Pause")
+        self.assertEqual(state(run, 6)["scenes"], "/Game/Dialog/Choosing")
+        self.assertIn("-Down", state(run, 7)["input"])
+        self.assertEqual(state(run, 8)["choices"], "2,0,")
+
     def test_leave_paused_dialog_for_menu(self):
         script = self.root / "menu.input"
         start = "1 - Return\n8 - -\n42 Right -\n"
@@ -427,6 +438,8 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(menu["dialog"], "0")
         fresh = state(run, 106)
         self.assertEqual(fresh["scenes"], "/Game/Dialog")
+        self.assertEqual(fresh["changes"], "+Dialog,")
+        self.assertEqual(fresh["x"], state(run, 53)["x"])
         self.assertEqual((fresh["dialog"], fresh["line"]), ("1", "0"))
 
 
