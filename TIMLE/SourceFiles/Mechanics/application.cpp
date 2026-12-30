@@ -3,6 +3,7 @@
 #include <SFML/Graphics/RectangleShape.hpp>
 
 #include "Interface/layout.hpp"
+#include "Mechanics/texts.hpp"
 #include "States/changing_state.hpp"
 #include "States/choosing_state.hpp"
 #include "States/dialog_state.hpp"
@@ -28,7 +29,7 @@ const std::vector<sf::Color> Application::mColorConstants{ sf::Color(85, 170, 25
                                                            sf::Color(86, 97, 104)   };
 
 Application::Application()
-: _window(sf::VideoMode(1280, 720), "TIMLE", sf::Style::Default)
+: _window(sf::VideoMode(1280, 720), texts::ui("window.title"), sf::Style::Default)
 , _currentSettings(_window.getSize(), State::WindowStyle::Default, 100.f,
                    Fonts::ID::Main, State::ActualLanguage::Russian, State::DebugMode::DebugOff)
 , _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo,
@@ -123,14 +124,14 @@ void Application::applyWindowSettings()
                 _windowedSize = current;
                 _windowedPosition = _window.getPosition();
             }
-            _window.create(*mode, "TIMLE", sf::Style::Fullscreen);
+            _window.create(*mode, texts::ui("window.title"), sf::Style::Fullscreen);
             configureWindow();
         }
     }
     else if (!fullscreen && (_windowedSize || (settings.mSizeSelected && settings.mWindowSize != current)))
     {
         const auto size = settings.mSizeSelected ? settings.mWindowSize : _windowedSize.value();
-        _window.create(sf::VideoMode(size.x, size.y), "TIMLE", sf::Style::Default);
+        _window.create(sf::VideoMode(size.x, size.y), texts::ui("window.title"), sf::Style::Default);
         if (_windowedSize && size == *_windowedSize)
         {
             _window.setPosition(_windowedPosition);
@@ -288,7 +289,7 @@ void Application::updateStatistics(const sf::Time dt)
     _statisticsNumFrames += 1;
     if (_statisticsUpdateTime >= sf::seconds(1.0f))
     {
-        _statisticsText.setString("FPS: " + utils::toString(_statisticsNumFrames));
+        _statisticsText.setString(texts::ui("fps") + " " + utils::toString(_statisticsNumFrames));
 
         _statisticsUpdateTime -= sf::seconds(1.0f);
         _statisticsNumFrames = 0;

@@ -8,7 +8,7 @@ start_game() {
     timeout -k 2s 30s ./TIMLE &
     game=$!
     trap 'kill "$game" 2>/dev/null || true; wait "$game" 2>/dev/null || true' EXIT
-    window=$(timeout 15s xdotool search --sync --onlyvisible --name '^TIMLE$')
+    window=$(timeout 15s xdotool search --sync --onlyvisible --classname '^TIMLE$')
     timeout 5s xdotool windowfocus --sync "$window"
 }
 
@@ -31,7 +31,7 @@ wait_for_replacement() {
             echo "TIMLE exited before it opened a new window." >&2
             return 1
         fi
-        if candidate=$(timeout 2s xdotool search --onlyvisible --name '^TIMLE$') &&
+        if candidate=$(timeout 2s xdotool search --onlyvisible --classname '^TIMLE$') &&
            [[ $candidate != "$window" ]] &&
            [[ $(timeout 2s xdotool getwindowfocus -f) == "$candidate" ]] &&
            geometry=$(timeout 2s xdotool getwindowgeometry --shell "$candidate") &&

@@ -2,6 +2,7 @@
 
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/titre_state.hpp"
@@ -15,7 +16,10 @@ TitreState::TitreState(StateStack& stack, Context context)
     _backgroundSprite.setTexture(context.mTextures->get(Textures::ID::TitleScreen));
 
     _text.setFont(context.mFonts->get(Fonts::ID::Main));
-    _text.setString(L"\t\t\t\t\t\t\t\t\tSoftForAll\nАвторы:\nВасильев Василий\nЗыков Артём\nГусев Данила\n\n\n\n\n\n\nНажмите любую кнопку для продолжения");
+    _text.setString(sf::String("\t\t\t\t\t\t\t\t\t") + texts::ui("credits.studio") + "\n" +
+                    texts::ui("credits.authors") + "\n" + texts::ui("credits.first") + "\n" +
+                    texts::ui("credits.second") + "\n" + texts::ui("credits.third") +
+                    "\n\n\n\n\n\n\n" + texts::ui("continue"));
     setText();
     utils::centerOrigin(_text);
     _text.setPosition(GUI::logicalCenter + sf::Vector2f(0.f, 350.f));

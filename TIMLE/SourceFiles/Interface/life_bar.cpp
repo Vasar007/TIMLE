@@ -1,4 +1,5 @@
 ﻿#include "Interface/layout.hpp"
+#include "Mechanics/texts.hpp"
 #include "Interface/life_bar.hpp"
 
 
@@ -10,7 +11,7 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
 {
     if (id == Type::ID::ShadowBossBar)
     {
-        _bossName.setString(L"Страж крепости");
+        _bossName.setString(texts::ui("boss.shadow"));
         _texture = textures.get(Textures::ID::BossBar);
         _sprite.setTexture(_texture);
         _spriteEmpty.setTexture(_texture);
@@ -19,7 +20,7 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
     }
     else if (id == Type::ID::GolemDarkBossBar)
     {
-        _bossName.setString(L"Хранитель руны");
+        _bossName.setString(texts::ui("boss.golem"));
         _texture = textures.get(Textures::ID::BossBar);
         _sprite.setTexture(_texture);
         _spriteEmpty.setTexture(_texture);

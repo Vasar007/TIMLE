@@ -79,8 +79,8 @@ campaign progress.
 ./TIMLE --play ../../Tests/Replays/dark-golem.input golem --scene 1:at:8870,2434 --capture 237
 ```
 
-Level 2 lacks the text for dialog 10. The captured frame
-`first/frame-14392.png` shows `Invalid dialog type.` even on a successful run.
+In `first/frame-14392.png`, dialog 10 shows the narrator (`Повествование`).
+The first line starts with “Вы входите в замок у перевала.”
 
 ## Record keys and watch a run
 

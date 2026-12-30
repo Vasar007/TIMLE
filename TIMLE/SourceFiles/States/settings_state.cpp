@@ -1,6 +1,7 @@
 ﻿#include <SFML/Graphics/RenderWindow.hpp>
 
 #include "Interface/layout.hpp"
+#include "Mechanics/texts.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -21,20 +22,20 @@ SettingsState::SettingsState(StateStack& stack, Context context)
     const float border = windowCenter.y - (windowSize.y / 2.f);
     
     // Build key binding buttons and labels.
-    addButtonLabel(PlayerInfo::Action::MoveLeft,      border + 100.f, L"Двигаться влево", context);
-    addButtonLabel(PlayerInfo::Action::MoveRight,     border + 150.f, L"Двигаться вправо", context);
-    addButtonLabel(PlayerInfo::Action::MoveUp,        border + 200.f, L"Прыжок", context);
-    addButtonLabel(PlayerInfo::Action::MoveDown,      border + 250.f, L"Спуститься", context);
-    addButtonLabel(PlayerInfo::Action::Fire,          border + 300.f, L"Атака", context);
-    addButtonLabel(PlayerInfo::Action::LaunchMissile, border + 350.f, L"Особая атака", context);
-    addButtonLabel(PlayerInfo::Action::UseDoor,       border + 400.f, L"Взаимодействовать", context);
+    addButtonLabel(PlayerInfo::Action::MoveLeft,      border + 100.f, texts::ui("controls.left"), context);
+    addButtonLabel(PlayerInfo::Action::MoveRight,     border + 150.f, texts::ui("controls.right"), context);
+    addButtonLabel(PlayerInfo::Action::MoveUp,        border + 200.f, texts::ui("controls.jump"), context);
+    addButtonLabel(PlayerInfo::Action::MoveDown,      border + 250.f, texts::ui("controls.down"), context);
+    addButtonLabel(PlayerInfo::Action::Fire,          border + 300.f, texts::ui("controls.attack"), context);
+    addButtonLabel(PlayerInfo::Action::LaunchMissile, border + 350.f, texts::ui("controls.special"), context);
+    addButtonLabel(PlayerInfo::Action::UseDoor,       border + 400.f, texts::ui("controls.interact"), context);
 
-    addButtonLabel(SettingsState::Setting::WindowSize,  border + 100.f, L"Разрешение экрана", context);
-    addButtonLabel(SettingsState::Setting::WindowStyle, border + 150.f, L"Режим окна", context);
-    addButtonLabel(SettingsState::Setting::MusicVolume, border + 200.f, L"Громкость музыки", context);
-    addButtonLabel(SettingsState::Setting::FontType,    border + 250.f, L"Шрифт", context);
-    addButtonLabel(SettingsState::Setting::Language,    border + 300.f, L"Язык", context);
-    addButtonLabel(SettingsState::Setting::DebugMode,   border + 350.f, L"Отладочный режим", context);
+    addButtonLabel(SettingsState::Setting::WindowSize,  border + 100.f, texts::ui("settings.size"), context);
+    addButtonLabel(SettingsState::Setting::WindowStyle, border + 150.f, texts::ui("settings.mode"), context);
+    addButtonLabel(SettingsState::Setting::MusicVolume, border + 200.f, texts::ui("settings.volume"), context);
+    addButtonLabel(SettingsState::Setting::FontType,    border + 250.f, texts::ui("settings.font"), context);
+    addButtonLabel(SettingsState::Setting::Language,    border + 300.f, texts::ui("settings.language"), context);
+    addButtonLabel(SettingsState::Setting::DebugMode,   border + 350.f, texts::ui("settings.debug"), context);
 
     updateLabels();
 
@@ -43,7 +44,7 @@ SettingsState::SettingsState(StateStack& stack, Context context)
                                                           *context.mSounds);
     changeWindowSize->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                                   windowCenter.y + (windowSize.y / 2.f) - 150.f);
-    changeWindowSize->setText(L"Применить");
+    changeWindowSize->setText(texts::ui("settings.apply"));
     changeWindowSize->setCallback([this]()
     {
         if (_currentSettings->mHasAnyChanges || _currentSettings->mSizeSelected ||
@@ -62,7 +63,7 @@ SettingsState::SettingsState(StateStack& stack, Context context)
                                                     *context.mSounds);
     backButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                             windowCenter.y + (windowSize.y / 2.f) - 100.f);
-    backButton->setText(L"Вернуться в меню");
+    backButton->setText(texts::ui("settings.back"));
     backButton->setCallback([this]()
     {
         if (!_currentSettings->mApplyWindow)
@@ -146,15 +147,16 @@ void SettingsState::updateLabels()
     _shownSize = _currentSettings->mWindowSize;
     _shownStyle = _currentSettings->mWindowStyle;
     _settingLabels[Setting::WindowSize]->setText(
-        utils::toString(_shownSize.x) + " x " + utils::toString(_shownSize.y));
+        sf::String(utils::toString(_shownSize.x)) + " " + texts::ui("value.by") + " " +
+        utils::toString(_shownSize.y));
     _settingLabels[Setting::WindowStyle]->setText(
-        _shownStyle == State::WindowStyle::Fullscreen ? "Fullscreen" : "Window Mode");
+        _shownStyle == State::WindowStyle::Fullscreen ? texts::ui("value.fullscreen") : texts::ui("value.window"));
     _settingLabels[Setting::MusicVolume]->setText(utils::toString(_currentSettings->mMusicVolume));
-    _settingLabels[Setting::FontType]->setText("Noto Serif");
+    _settingLabels[Setting::FontType]->setText(texts::ui("value.font"));
     _settingLabels[Setting::Language]->setText(
-        _currentSettings->mLanguage == State::ActualLanguage::Russian ? "Russian" : "English");
+        _currentSettings->mLanguage == State::ActualLanguage::Russian ? texts::ui("value.russian") : texts::ui("value.english"));
     _settingLabels[Setting::DebugMode]->setText(
-        _currentSettings->mDebugMode == State::DebugMode::DebugOn ? L"Включён" : L"Выключен");
+        _currentSettings->mDebugMode == State::DebugMode::DebugOn ? texts::ui("value.enabled") : texts::ui("value.disabled"));
 
     auto& player = *getContext().mPlayerInfo;
 
@@ -162,7 +164,7 @@ void SettingsState::updateLabels()
     for (std::size_t i = 0; i < actionCount; ++i)
     {
         const sf::Keyboard::Key key = player.getAssignedKey(static_cast<PlayerInfo::Action>(i));
-        _bindingLabels.at(i)->setText(utils::toString(key));
+        _bindingLabels.at(i)->setText(texts::ui("key." + utils::toString(key)));
     }
 }
 
