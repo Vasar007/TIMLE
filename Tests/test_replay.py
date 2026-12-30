@@ -394,6 +394,8 @@ class ReplayTests(unittest.TestCase):
             xdotool("key", "--delay", "100", "Escape", "Up", "Return")
 
         self.play("bad-map", drive=drive, cwd=root)
+        self.assertIn("Failed to build Levels/Level2.tmx. Unknown tile ID 7566",
+                      (self.root / "bad-map.stderr").read_text())
 
     def test_console_retry_after_game_over(self):
         run = self.root / "defaults"

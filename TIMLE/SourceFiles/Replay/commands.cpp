@@ -175,8 +175,9 @@ void Application::command(const std::string& line)
         scene.emplace(spec);
         World::validateScene(*scene);
     }
-    catch (const std::runtime_error&)
+    catch (const std::runtime_error& error)
     {
+        std::cerr << "Cannot start the scene. " << error.what() << '\n';
         return _console.reply(L"Не удалось загрузить карту. Проверьте файлы игры.", true);
     }
     catch (const std::out_of_range&)

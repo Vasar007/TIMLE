@@ -30,7 +30,7 @@ namespace
     {
         const std::string_view text = required(element, name);
         const auto end = text.data() + text.size();
-        int value;
+        int value = 0;
         const auto parsed = std::from_chars(text.data(), end, value);
         if (parsed.ec != std::errc{} || parsed.ptr != end || value <= 0)
         {
@@ -45,7 +45,7 @@ namespace
         // Keep the original integer part of fractional Tiled coordinates and sizes.
         const std::string_view text = required(element, name);
         const auto end = text.data() + text.size();
-        int value;
+        int value = 0;
         const auto parsed = std::from_chars(text.data(), end, value);
         const std::string_view suffix(parsed.ptr, end - parsed.ptr);
         const bool fraction = suffix.size() > 1 && suffix.front() == '.' &&
@@ -67,7 +67,7 @@ namespace
         }
         const std::string_view text = attribute;
         const auto end = text.data() + text.size();
-        unsigned id;
+        unsigned id = 0;
         const auto parsed = std::from_chars(text.data(), end, id);
         if (parsed.ec != std::errc{} || parsed.ptr != end)
         {
@@ -366,11 +366,12 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
         if (ids.size() != 2)
         {
             fail(*map, "Door type " + type + " has " + std::to_string(ids.size()) +
-                       (ids.size() == 1 ? " door" : " doors") + ". Each type needs exactly two doors");
+                       (ids.size() == 1 ? " door" : " doors") + ". First door ID " +
+                       std::to_string(ids.front()) + ". Each type needs exactly two doors");
         }
         if (ids.front() == ids.back())
         {
-            fail(*map, "Door type " + type + " needs two distinct IDs");
+            fail(*map, "Door type " + type + " needs two distinct IDs. Both use " + std::to_string(ids.front()));
         }
     }
     return true;
