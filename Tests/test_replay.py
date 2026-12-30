@@ -943,7 +943,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(turns[:3], [5741, 5696, 5741])
 
     def test_guards_stay_on_their_own_patrol_floors(self):
-        # The player is far from each guard. Observe a full patrol without combat.
+        # The player is far from each guard. Observe one patrol without contact with that guard.
         for guard, scene, kind, low, high, y, hp in (
             (3352, "2:at:2300,1121", 5, 4576, 4604, 2001, 200),
             (3337, "2:at:2300,1121", 14, 4877, 4994, 1757, 100),
