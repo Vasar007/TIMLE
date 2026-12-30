@@ -874,6 +874,14 @@ sf::FloatRect World::getBattlefieldBounds() const
 
 void World::handleCollisions(const float dt)
 {
+    const auto addDwarfBlood = [this](const sf::FloatRect& body)
+    {
+        // Bloodsplat::update draws the center of its 48 x 24 frame at (x + 14, y + 7).
+        _effects.emplace_back(std::make_unique<Bloodsplat>(
+            Type::ID::Bloodsplat, _textures.get(Textures::ID::Bloodsplat),
+            body.left + body.width / 2.f - 14.f, body.top + body.height / 2.f - 7.f, 48, 24));
+    };
+
     _playerHero->mOnPlatform = 0.f;
     const Entity* teleportingSoldier = nullptr;
 #ifdef TIMLE_DEVELOPER
@@ -1777,11 +1785,7 @@ void World::handleCollisions(const float dt)
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)
                     {
-                        _effects.emplace_back(
-                            std::make_unique<Bloodsplat>(Type::ID::Bloodsplat,
-                                                         _textures.get(Textures::ID::Bloodsplat),
-                                                         (*it)->x + 7.f, (*it)->y, 48, 24)
-                        );
+                        addDwarfBlood(entityBodyRect);
                     }
 
                     (*it2)->mLife = false;
@@ -1796,11 +1800,7 @@ void World::handleCollisions(const float dt)
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)
                     {
-                        _effects.emplace_back(
-                            std::make_unique<Bloodsplat>(Type::ID::Bloodsplat,
-                                                         _textures.get(Textures::ID::Bloodsplat),
-                                                         (*it)->x, (*it)->y, 48, 24)
-                        );
+                        addDwarfBlood(entityBodyRect);
                     }
 
                     (*it2)->mLife = false;
@@ -1815,11 +1815,7 @@ void World::handleCollisions(const float dt)
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)
                     {
-                        _effects.emplace_back(
-                            std::make_unique<Bloodsplat>(Type::ID::Bloodsplat,
-                                                         _textures.get(Textures::ID::Bloodsplat),
-                                                         (*it)->x, (*it)->y, 48, 24)
-                        );
+                        addDwarfBlood(entityBodyRect);
                     }
 
                     (*it2)->mLife = false;

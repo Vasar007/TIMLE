@@ -113,6 +113,11 @@ void Dwarf::update(const float dt)
         return;
     }
 
+    if (mIsTurned && mHitpoints <= 0)
+    {
+        mIsTurned = false;
+        mMoveTimer = 0.f;
+    }
     if (mIsTurned)
     {
         mMoveTimer += dt;
