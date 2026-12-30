@@ -1,6 +1,6 @@
 """
 Run this script with the installed developer client on a private Xvfb display
-with xdotool, OpenGL and audio. Discovery skips the suite without a client.
+with xdotool, OpenGL, audio and Pillow. Discovery skips the suite without a client.
 """
 
 import argparse
@@ -345,7 +345,7 @@ class ReplayTests(unittest.TestCase):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
 
-    def assert_floor_visible(self, capture, center):
+    def floor_pixels(self, capture, center):
         from PIL import Image
 
         # Inspect the same 48 by 16 world pixels below floor 751 in both views.
@@ -355,17 +355,20 @@ class ReplayTests(unittest.TestCase):
             floor = picture.crop((left, 444, left + 96, 476)).convert("RGB")
             self.assertTrue(any(low != high for low, high in floor.getextrema()),
                             f"No floor texture at camera x={center} in {capture}")
+            return floor.tobytes()
 
     def test_left_camera_limit(self):
         script = self.root / "edge.input"
         script.write_text("timle.input 1 42\n5 - -\n")
+        strips = []
         for x, center in ((300, 320), (364, 364)):
             run = self.play(f"edge-{x}", "--play", script, "--scene", f"2:at:{x},3105",
                             "--capture", "4")
             frame = state(run, 4)
             self.assertIn("751", frame["contacts"].split(","))
             self.assertEqual(frame["camera"], f"{center},3105")
-            self.assert_floor_visible(run / "frame-4.png", center)
+            strips.append(self.floor_pixels(run / "frame-4.png", center))
+        self.assertEqual(strips[0], strips[1], "Moving the view changed the same floor tiles")
 
     def test_third_level_stairs_work_in_both_directions(self):
         for start, direction, ticks, top_x, top_y, steps in (

@@ -119,8 +119,9 @@ class CampaignMaps(unittest.TestCase):
                     self.assertTrue(any(left + w <= x for left, w in stops), "missing left stop")
                     self.assertTrue(any(left >= x + width for left, _ in stops), "missing right stop")
 
-    def test_last_tile_of_the_campaign_sheet(self):
-        root = ET.fromstring("""
+    @staticmethod
+    def small_map():
+        return ET.fromstring("""
             <map width="2" height="1" tilewidth="16" tileheight="16">
               <tileset firstgid="1">
                 <image source="tileset.png" width="1360" height="1424"/>
@@ -129,21 +130,24 @@ class CampaignMaps(unittest.TestCase):
                 <data><tile gid="1"/><tile gid="7565"/></data>
               </layer>
             </map>""")
+
+    def test_last_tile_of_the_campaign_sheet(self):
+        root = self.small_map()
         validate_map(root, LEVELS)
         root.find("layer/data")[1].set("gid", "7566")
         with self.assertRaisesRegex(ValueError, "invalid tile"):
             validate_map(root, LEVELS)
 
     def test_only_solid_rectangles_can_make_a_half_turn(self):
-        root = ET.Element("map")
+        root = self.small_map()
         group = ET.SubElement(root, "objectgroup")
         obj = ET.SubElement(group, "object", name="solid", id="1", rotation="180")
-        validate_rotations(root)
+        validate_map(root, LEVELS)
         for name, angle in (("solid", "90"), ("death", "180")):
             obj.set("name", name)
             obj.set("rotation", angle)
             with self.assertRaisesRegex(ValueError, "unsupported rotation"):
-                validate_rotations(root)
+                validate_map(root, LEVELS)
 
     def test_damaged_layers_are_rejected(self):
         layer = ET.fromstring("""
