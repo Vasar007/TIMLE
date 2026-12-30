@@ -1379,6 +1379,29 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(bottom["hp"], "1000")
                 self.assertIn(door, bottom["contacts"].split(","))
 
+    def test_the_valley_rune_replaces_the_castle_rune_bearer(self):
+        # After dialog 7, descend to the golem instead of walking past the shaft.
+        route = (SCRIPTS / "level-one.input").read_text()
+        past_shaft = "12 - Return\n138 Right -\n"
+        self.assertEqual(route.count(past_shaft), 1)
+        detour = (SCRIPTS / "golem-detour.moves").read_text()
+        script = self.root / "rune.input"
+        script.write_text(route.replace(past_shaft, detour) + (SCRIPTS / "castle.moves").read_text())
+        run = self.play("rune", "--play", script, "--expect-level", "3")
+        self.assertEqual(state(run, 1)["scenes"], "/Title")
+        fight = state(run, 10434)
+        self.assertEqual((fight["dialog"], fight["quests"][7]), ("8", "0"))
+        pedestal = state(run, 11355)
+        self.assertEqual((pedestal["dialog"], pedestal["quests"][4], pedestal["quests"][7]),
+                         ("9", "1", "1"))
+        castle = state(run, 16632)
+        self.assertEqual((castle["level"], castle["dialog"], castle["choices"]), ("2", "10", "1,1,"))
+        self.assertEqual(castle["quests"][7], "1")
+        self.assertNotRegex(castle["actors"], r"14@5[678][\d.]+,286[01][\d.]*:")
+        mountain = state(run, 38028)
+        self.assertEqual((mountain["level"], mountain["scenes"], mountain["choices"]), ("3", "/Game", "1,1,"))
+        self.assertEqual(mountain["quests"][:13], "1111111101111")
+
     def test_title_through_both_cellars_to_the_mountain(self):
         script = self.root / "castle.input"
         script.write_text((SCRIPTS / "level-one.input").read_text() +
