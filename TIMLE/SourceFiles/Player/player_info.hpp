@@ -193,6 +193,9 @@ class PlayerInfo final
          */
         bool                            mCanTransit;
 
+        /**
+         * \brief A new door key press that reached gameplay on this update.
+         */
         bool                            mDoorPressed = false;
 
         /**

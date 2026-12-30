@@ -221,26 +221,6 @@ void PlayerInfo::pollKeys(GameInput& input) const
 
 void PlayerInfo::applyInput(const GameInput& input)
 {
-    // Sample before the world updates, including the tick that pops the transition.
-    mDoorPressed = false;
-    const auto doorKey = getAssignedKey(Action::UseDoor);
-    if (!mNeedTransit && !mDoTransit && doorKey != sf::Keyboard::Unknown)
-    {
-        bool down = _heldKeys.test(doorKey);
-        for (const auto& event : input.events)
-        {
-            if (event.type == sf::Event::KeyReleased && event.key.code == doorKey)
-            {
-                down = false;
-            }
-            else if (event.type == sf::Event::KeyPressed && event.key.code == doorKey && !down)
-            {
-                mDoorPressed = true;
-                break;
-            }
-        }
-        mDoorPressed = mDoorPressed || (!down && input.held.test(doorKey));
-    }
     _heldKeys = input.held;
 #ifdef TIMLE_DEVELOPER
     contacts.clear();

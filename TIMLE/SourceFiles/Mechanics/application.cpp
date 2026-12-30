@@ -90,6 +90,11 @@ GameInput Application::readInput()
 
 void Application::advance(const GameInput& input)
 {
+    const auto doorKey = _playerInfo.getAssignedKey(PlayerInfo::Action::UseDoor);
+    bool doorDown = _playerInfo.isPressed(PlayerInfo::Action::UseDoor);
+    const bool playing = _stateStack.top() == States::ID::Game;
+    bool doorEvent = false;
+    bool pressedInGame = false;
     _playerInfo.applyInput(input);
     for (const auto& event : input.events)
     {
@@ -98,9 +103,26 @@ void Application::advance(const GameInput& input)
             _window.close();
             return;
         }
+        // A single update can resume the game and then receive another key.
+        if (doorKey != sf::Keyboard::Unknown &&
+            (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased) &&
+            event.key.code == doorKey)
+        {
+            doorEvent = true;
+            if (!doorDown && event.type == sf::Event::KeyPressed &&
+                _stateStack.top() == States::ID::Game)
+            {
+                pressedInGame = true;
+            }
+            doorDown = event.type == sf::Event::KeyPressed;
+        }
         _stateStack.handleEvent(event);
     }
 
+    const bool polledPress = playing && !doorEvent && !doorDown &&
+                             _playerInfo.isPressed(PlayerInfo::Action::UseDoor);
+    _playerInfo.mDoorPressed = !_playerInfo.mNeedTransit && !_playerInfo.mDoTransit &&
+                                (pressedInGame || polledPress);
     update(TimePerFrame);
     if (_stateStack.isEmpty())
     {
