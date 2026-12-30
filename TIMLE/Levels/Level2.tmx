@@ -824553,7 +824553,7 @@
   <object id="4098" name="checkpoint" x="4353" y="4577" width="30" height="30"/>
   <object id="4099" name="checkpoint" x="4353" y="4801" width="30" height="30"/>
   <object id="4103" name="checkpoint" x="4900" y="2241" width="30" height="30"/>
-  <object id="4100" name="checkpoint" x="5316" y="2273" width="30" height="30"/>
+  <object id="4100" name="checkpoint" x="5287" y="2273" width="30" height="30"/>
   <object id="4101" name="checkpoint" x="5416" y="2753" width="30" height="30"/>
   <object id="4102" name="checkpoint" type="runes" x="5944" y="2881" width="30" height="30"/>
  </objectgroup>

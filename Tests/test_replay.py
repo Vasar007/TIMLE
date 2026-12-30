@@ -1457,6 +1457,24 @@ class ReplayTests(unittest.TestCase):
         self.assertIn("22@3376,527:", row["actors"])
         self.assertEqual(row["quests"][10], "0")
 
+    def test_tower_retry_reopens_the_gate_for_a_second_attempt(self):
+        # Clear the first three ledges and walk off the fourth into the pit.
+        script = self.root / "retry.input"
+        script.write_text("timle.input 1 42\n2 - -\n101 Right -\n1 - Down,Return\n40 - -\n"
+                          "49 Right -\n420 Space -\n55 Right -\n420 Space -\n55 Right -\n420 Space -\n"
+                          "43 Right -\n450 - -\n140 Right -\n1 - Down,Return\n50 - -\n")
+        run = self.play("retry", "--play", script, "--scene", "2:at:2470,561")
+        self.assertEqual(state(run, 90)["dialog"], "21")
+        fall = state(run, 1700)
+        self.assertIn("2951", fall["contacts"].split(","))
+        self.assertEqual((fall["hp"], fall["quests"][9:11]), ("0", "10"))
+        retry = state(run, 1900)
+        self.assertEqual((retry["x"], retry["y"], retry["lives"]), ("2470", "561", "2"))
+        self.assertEqual((retry["hp"], retry["quests"][9:11]), ("1000", "00"))
+        entrance = state(run, 2200)
+        self.assertGreater(float(entrance["x"]), 2616)
+        self.assertEqual((entrance["quests"][9:11], entrance["lives"]), ("10", "2"))
+
     def test_the_castle_rune_requires_defeating_its_archer(self):
         scene = "2:at:5580,2881"
         idle = self.play_moves("idle", scene, (280, "-"))

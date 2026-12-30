@@ -136,7 +136,7 @@ arguments in both layouts.
 | `scene 2:object:3987` | `сцена` | Start a new game at a [scene location](#start-near-a-fault). |
 | `checkpoint heinrich` or `checkpoint golem` | `точка` | Start at a level 1 checkpoint. |
 | `teleport 1121 5025` | `перенос` | Move the hero on level 2. Use the top left corner in pixels on the current map. |
-| `retry` | `повтор` | Restart at the last earned checkpoint, the selected scene on this map or the map start, in that order. |
+| `retry` | `повтор` | Use the last earned checkpoint in level 1. Otherwise, use the selected scene on this map or the map start. |
 | `pause` | `пауза` | Keep the game still after the panel closes. |
 | `step` | `шаг` | Run one update with no keys held and stay paused. |
 | `resume` | `продолжить` | Resume play after you close the panel. |
