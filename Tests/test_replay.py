@@ -942,6 +942,31 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(frame["tick"], "475")
         self.assertEqual(turns[:3], [5741, 5696, 5741])
 
+    def test_guards_stay_on_their_own_patrol_floors(self):
+        # The player is far from each guard. Observe a full patrol without combat.
+        for guard, scene, kind, low, high, y, hp in (
+            (3352, "2:at:2300,1121", 5, 4576, 4604, 2001, 200),
+            (3337, "2:at:2300,1121", 14, 4877, 4994, 1757, 100),
+            (6040, "3:at:6012,2258", 5, 11168, 11196, 1954, 200),
+        ):
+            with self.subTest(guard=guard):
+                run = self.play_moves(str(guard), scene, (400, "-"))
+                turns = []
+                with (run / "trace.txt").open() as trace:
+                    next(trace)  # Soldier 3352 starts one pixel above its floor.
+                    for line in trace:
+                        row = parse_state(line)
+                        actors = re.findall(rf"(?:^|,){kind}@([0-9.]+),([0-9.]+):([0-9]+)", row["actors"])
+                        patrol = [(float(x), int(health)) for x, top, health in actors
+                                  if abs(float(top) - y) <= (2 if kind == 14 else 0)
+                                  and low <= float(x) <= high]
+                        self.assertEqual(len(patrol), 1, row["tick"])
+                        x, health = patrol[0]
+                        self.assertEqual(health, hp)
+                        if x in (low, high) and (not turns or turns[-1] != x):
+                            turns.append(x)
+                self.assertEqual(turns[:3], [high, low, high])
+
     def test_walk_up_the_tower_switchbacks(self):
         run = self.play_moves("tower", "2:at:2300,1121", (175, "Right"), (149, "Left"),
                               (149, "Right"), (149, "Left"), (174, "Right"), (14, "-"))
