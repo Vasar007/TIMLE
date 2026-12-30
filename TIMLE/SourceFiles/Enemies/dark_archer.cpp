@@ -63,6 +63,11 @@ void DarkArcher::update(const float dt)
     y += dy * dt;
     checkCollisionWithMap(0.f, dy);
 
+    if (mIsTurned && mHitpoints <= 0)
+    {
+        mIsTurned = false;
+        mMoveTimer = 0.f;
+    }
     if (mIsTurned)
     {
         mMoveTimer += dt;
@@ -208,7 +213,7 @@ void DarkArcher::update(const float dt)
                 mLife = false;
             }
         }
-        mSprite.setPosition(x + mWidth / 2.f + (dx > 0.f ? -10.f : 10.f), y + mHeight / 2.f - 13.f);
+        mSprite.setPosition(mSprite.getPosition().x, y + mHeight / 2.f - 13.f);
         mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentDeath), 152, 76, 76));
     }
 }

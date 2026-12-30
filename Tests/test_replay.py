@@ -4,6 +4,7 @@ with xdotool, OpenGL, audio and Pillow. Discovery skips the suite without a clie
 """
 
 import argparse
+from collections import namedtuple
 import csv
 import filecmp
 import os
@@ -19,6 +20,8 @@ import xml.etree.ElementTree as ET
 
 
 SCRIPTS = Path(__file__).resolve().parent / "Replays"
+Pose = namedtuple("Pose", "x y scale origin_x origin_y left top width height")
+Enemy = namedtuple("Enemy", "hp x y width height pose")
 
 
 def parse_state(row):
@@ -32,6 +35,21 @@ def text_id(value):
     for byte in value.encode("utf-8"):
         result = ((result ^ byte) * 1099511628211) & ((1 << 64) - 1)
     return str(result)
+
+def enemy_on_floor(row, kind, floor, min_x):
+    matches = []
+    for entry in row["poses"].split("|"):
+        actor, _, values = entry.partition("@")
+        if actor == str(kind):
+            hp, x, y, width, height, *sprite = map(float, values.split(","))
+            # The dark archer moves just over one pixel above its floor during patrol.
+            on_floor = abs(y + height - floor) <= (2 if kind == 14 else 0)
+            if on_floor and x >= min_x:
+                matches.append(Enemy(hp, x, y, width, height, Pose(*sprite)))
+    if len(matches) != 1:
+        raise AssertionError(f"Tick {row['tick']}: expected one actor of type {kind} "
+                             f"on floor {floor}, found {matches}")
+    return matches[0]
 
 
 def state(directory, tick):
@@ -427,6 +445,110 @@ class ReplayTests(unittest.TestCase):
                                         if token)
                 self.assertTrue(steps.issubset(contacts), steps - contacts)
                 self.play(direction + "-repeat", "--replay", run)
+
+    def test_enemy_death(self):
+        # The dwarf sheet faces left. The dark archer sheet faces right.
+        for name, scene, kind, floor, aim, scale, last_frame in (
+            ("dwarf-left", "2:at:590,1777", 8, 1808, "Right", 0.5, (1500, 0)),
+            ("dwarf-right", "2:at:690,1777", 8, 1808, "Left", -0.5, (1500, 0)),
+            ("archer-left", "2:at:1090,2065", 9, 2095, "Right", 0.5, (1500, 80)),
+            ("archer-right", "2:at:1200,2065", 9, 2095, "Left", -0.5, (1500, 80)),
+            ("commander-left", "2:at:3380,5025", 10, 5055, "Right", 0.5, (1500, 160)),
+            ("commander-right", "2:at:3450,5025", 10, 5055, "Left", -0.5, (1500, 160)),
+            ("dark-left", "2:at:2385,2593", 14, 2623, "Right", -0.75, (76, 152)),
+            ("dark-right", "2:at:2465,2593", 14, 2623, "Left", 0.75, (76, 152)),
+            ("dwarf-border", "2:at:2050,4753", 8, 4783, "Right", -0.5, (1500, 0)),
+        ):
+            with self.subTest(scene=name):
+                run = self.play_moves(name, scene, (1, f"{aim},Space"),
+                                      (144, "Space"), (110, "-"))
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace][2:]
+                # At the border two other dwarves approach from behind the hero.
+                min_x = 2050 if name == "dwarf-border" else 0
+                enemies = [enemy_on_floor(row, kind, floor, min_x) for row in rows]
+                hit = next((i for i, enemy in enumerate(enemies) if enemy.hp <= 0), None)
+                self.assertIsNotNone(hit, "The arrows did not kill the target")
+                self.assertGreater(hit, 0)
+                self.assertGreater(len(enemies), hit + 40)
+                before, impact = enemies[hit - 1], enemies[hit]
+                self.assertEqual(before.hp, 25)
+                self.assertEqual(before.pose.scale, scale)
+                self.assertEqual(impact.pose.scale, scale)
+                if name == "dwarf-border":
+                    self.assertEqual(impact.x + impact.width, 2287)
+
+                with self.subTest(effect="blood"):
+                    # The first visible splash extends five pixels on either side.
+                    blood = rows[hit + 40]["blood"].rstrip("|").split("|")
+                    self.assertEqual(len(blood), 1)
+                    self.assertTrue(blood[0], "Missing blood after the fatal hit")
+                    x, y, opacity = map(float, blood[0].split(","))
+                    self.assertGreater(opacity, 0)
+                    self.assertLessEqual(impact.x + 5, x)
+                    self.assertLessEqual(x, impact.x + impact.width - 5)
+                    self.assertTrue(impact.y <= y <= impact.y + impact.height, (y, impact))
+                    if kind in (8, 9, 10):
+                        self.assertAlmostEqual(x, impact.x + impact.width / 2, delta=0.01)
+                        self.assertAlmostEqual(y, impact.y + impact.height / 2, delta=0.01)
+
+                with self.subTest(effect="pose"):
+                    # A moving enemy can take one last 1.2-pixel step before impact.
+                    self.assertAlmostEqual(impact.pose.x, before.pose.x, delta=1.21)
+                    self.assertEqual(impact.pose.y, before.pose.y)
+                    for i in range(hit + 1, hit + 41):
+                        pose = enemies[i].pose
+                        self.assertEqual(pose[:5], impact.pose[:5], rows[i]["tick"])
+                    self.assertEqual((pose.left, pose.top), last_frame)
+
+    def test_mage_holds_the_last_position_on_death(self):
+        for start, approach, attack, scale, hit in (
+            (4734, ((2, "Right"), (8, "Left")), "Right,Space", -0.5, 290),
+            (4807, (), "Left,Space", 0.5, 282),
+        ):
+            with self.subTest(start=start):
+                run = self.play_moves(f"mage-{start}", f"2:at:{start},1825", *approach,
+                                      (1, attack), (310, "Space"), (60, "-"))
+                before = enemy_on_floor(state(run, hit - 1), 7, 1855, 0)
+                self.assertEqual(before.hp, 25)
+                self.assertEqual(before.pose.scale, scale)
+                with (run / "trace.txt").open() as trace:
+                    frames = [parse_state(row) for row in trace]
+                self.assertGreater(len(frames), hit + 40)
+                for row in frames[hit - 1:hit + 40]:
+                    mage = enemy_on_floor(row, 7, 1855, 0)
+                    self.assertEqual(mage.hp, 0)
+                    self.assertEqual(mage.pose[:5], before.pose[:5], row["tick"])
+                self.assertNotEqual(mage.pose.top, before.pose.top)
+
+    def test_hero_death(self):
+        for direction, facing, live_row, dead_row in (
+            ("Left", "0", 77, 1869), ("Right", "1", 1104, 848),
+        ):
+            with self.subTest(direction=direction):
+                run = self.play_moves(f"fall-{direction}", "2:at:2294,2593",
+                                      (20, direction), (80, "-"))
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace]
+                hit = next((i for i, row in enumerate(rows) if int(row["hp"]) <= 0), None)
+                self.assertIsNotNone(hit, "The hero missed the death zone")
+                self.assertGreater(hit, 0)
+                self.assertGreater(len(rows), hit + 45)
+                before = rows[hit - 1]
+                live = Pose(*map(float, before["heroPose"].split(",")))
+                self.assertEqual(live.top, live_row)
+                self.assertEqual(before["facing"], facing)
+                for row in rows[hit:hit + 46]:
+                    pose = Pose(*map(float, row["heroPose"].split(",")))
+                    self.assertEqual(row["facing"], facing)
+                    self.assertEqual(pose[2:5], live[2:5])
+                    self.assertIn(pose.top, (live_row, dead_row))
+                    # The hero falls to the floor while the death frames play.
+                    self.assertAlmostEqual(pose.x, live.x, delta=1)
+                    self.assertAlmostEqual(pose.y - float(row["y"]),
+                                           live.y - float(before["y"]), delta=0.01)
+                self.assertEqual((pose.left, pose.top), (1869, dead_row))
+                self.assertEqual(float(row["y"]), 2659)
 
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (

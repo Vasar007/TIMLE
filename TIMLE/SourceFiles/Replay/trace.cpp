@@ -8,6 +8,19 @@
 #include "States/state_stack.hpp"
 
 
+namespace
+{
+    void writePose(std::ostream& out, const sf::Sprite& sprite)
+    {
+        const auto position = sprite.getPosition();
+        const auto origin = sprite.getOrigin();
+        const auto frame = sprite.getTextureRect();
+        out << position.x << ',' << position.y << ',' << sprite.getScale().x
+            << ',' << origin.x << ',' << origin.y << ',' << frame.left << ',' << frame.top
+            << ',' << frame.width << ',' << frame.height;
+    }
+}
+
 void PlayerInfo::noteContact(const Entity& actor, int damage)
 {
     actorContacts.push_back({actor.mTypeID, actor.x, actor.y, damage});
@@ -109,6 +122,36 @@ void World::writeTrace(std::ostream& out) const
             << ':' << entity->mHitpoints << ',';
     }
     _worldContext.writeTrace(out);
+
+    out << " heroPose=";
+    writePose(out, hero.mSprite);
+    const auto view = getViewBounds();
+    out << " poses=";
+    for (const auto& actor : _entities)
+    {
+        const auto type = actor->mTypeID;
+        if ((type == Type::ID::Dwarf || type == Type::ID::DwarfArcher ||
+             type == Type::ID::DwarvenCommander || type == Type::ID::DarkArcher ||
+             type == Type::ID::MinotaurMage) &&
+            view.intersects(actor->getRect()))
+        {
+            const auto body = actor->getBodyRect();
+            out << static_cast<int>(type) << '@' << actor->mHitpoints << ','
+                << body.left << ',' << body.top << ',' << body.width << ',' << body.height << ',';
+            writePose(out, actor->mSprite);
+            out << '|';
+        }
+    }
+    out << " blood=";
+    for (const auto& effect : _effects)
+    {
+        if (effect->type_ID == Type::ID::Bloodsplat && view.intersects(effect->get_rect()))
+        {
+            const auto bounds = effect->sprite.getGlobalBounds();
+            out << bounds.left + bounds.width / 2.f << ',' << bounds.top + bounds.height / 2.f
+                << ',' << static_cast<int>(effect->sprite.getColor().a) << '|';
+        }
+    }
 }
 
 void WorldContext::writeTrace(std::ostream& out) const
