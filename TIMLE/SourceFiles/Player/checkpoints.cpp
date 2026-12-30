@@ -103,9 +103,9 @@ namespace
         // Change the format version if the quest or choice order changes.
         for (const auto& quest : player.mQuests)
         {
-            // A retry resets these flags. The runes and the cleared hall record the wins.
+            // A castle retry resets this flag. The tower rune records the win.
             if (fields == ProgressFields::Persistent &&
-                (quest.first == Quest::FightTower || quest.first == Quest::FightFireHall))
+                quest.first == Quest::FightTower)
             {
                 continue;
             }

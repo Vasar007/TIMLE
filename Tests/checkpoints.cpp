@@ -2,11 +2,13 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
 
 #include <catch2/catch_test_macros.hpp>
 
 #include "Player/checkpoints.hpp"
 #include "Player/player_info.hpp"
+#include "TinyXML/tinyxml.h"
 
 namespace
 {
@@ -37,7 +39,7 @@ namespace
         return player;
     }
 
-    PlayerInfo mountains()
+    PlayerInfo castleWithRunes()
     {
         auto player = castle();
         player.defeatCastleGuard(4076);
@@ -47,10 +49,58 @@ namespace
             player.defeatCastleGuard(id);
         }
         player.defeatCastleGuard(4075);
+        return player;
+    }
+
+    PlayerInfo mountains()
+    {
+        auto player = castleWithRunes();
         player.visitTrigger(26);
         player.defeatCastleGuard(4077);
         player.advanceLevel();
         return player;
+    }
+}
+
+TEST_CASE("Every earned campaign checkpoint can be saved outside the boss arenas")
+{
+    Slot slot;
+    for (int level : {2, 3})
+    {
+        auto player = level == 2 ? castleWithRunes() : mountains();
+        if (level == 3)
+        {
+            player.mQuests.at(Quest::PulledLever) = true;
+            player.visitTrigger(29);
+            player.defeatCastleGuard(PlayerInfo::RuneGuard);
+        }
+        TiXmlDocument map;
+        const auto path = std::string(TIMLE_LEVELS_DIR) + "/Level" + std::to_string(level) + ".tmx";
+        REQUIRE(map.LoadFile(path.c_str()));
+        REQUIRE(map.RootElement());
+        int count = 0;
+        for (auto* group = map.RootElement()->FirstChildElement("objectgroup"); group;
+             group = group->NextSiblingElement("objectgroup"))
+        {
+            for (auto* object = group->FirstChildElement("object"); object;
+                 object = object->NextSiblingElement("object"))
+            {
+                const char* name = object->Attribute("name");
+                if (!name || std::string(name) != "checkpoint")
+                {
+                    continue;
+                }
+                int id = 0;
+                REQUIRE(object->QueryIntAttribute("id", &id) == TIXML_SUCCESS);
+                CAPTURE(level, id);
+                REQUIRE(checkpoints::save(slot.file, player, id));
+                PlayerInfo restart;
+                REQUIRE(checkpoints::load(slot.file, restart));
+                CHECK(restart.mCheckpoint == id);
+                ++count;
+            }
+        }
+        CHECK(count > 0);
     }
 }
 
@@ -215,11 +265,13 @@ TEST_CASE("A retry after a castle fight keeps the saved lives until the hero ear
     {
         player.visitTrigger(26);
         REQUIRE(player.mQuests.at(Quest::FightFireHall));
+        REQUIRE(player.castleGateClosed(3712));
         CHECK_FALSE(checkpoints::save(slot.file, player, marker));
     }
     player.ressurectPlayer();
     player.mCanRessurect = false;
     REQUIRE(player.mLivesCount == 2);
+    CHECK_FALSE(player.castleGateClosed(3712));
     visits.respawn();
     visits.update(marker);
     visits.update(0);

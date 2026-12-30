@@ -720,9 +720,6 @@ void World::buildScene()
             {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
         _playerHero->x = position.x;
         _playerHero->y = position.y;
-        // A paused scene must show the landing before the first update.
-        _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
-        setPlayerCoordinateForView(position.x, position.y);
         _playerInfo.scene.reset();
     }
 #else
@@ -746,6 +743,10 @@ void World::buildScene()
         }
     }
 #endif
+    // A pause can arrive before the first world update, including on Continue.
+    _playerHero->mSprite.setPosition(_playerHero->x + HeroWidth / 2.f - 13.f,
+                                     _playerHero->y + HeroHeight / 2.f - 10.f);
+    setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
     _worldContext.applyScene(_playerInfo);
     _playerInfo.setPlayer(_playerHero.get());
 
