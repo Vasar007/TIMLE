@@ -174,7 +174,7 @@ class CampaignMaps(unittest.TestCase):
         self.assertTrue(any(l <= x and r >= x + 16 and t == feet for l, t, r, _ in solids))
         self.assertLess(x, int(by_id[5335].get("x")))
         seals = {obj.get("type"): bounds(obj) for obj in objects if obj.get("name") == "seal"}
-        for gate in ("rune", "throne"):
+        for gate in ("rune", "throne", "west"):
             left, top, right, bottom = seals[gate]
             self.assertTrue(any(l <= left and r >= right and b == top for l, _, r, b in solids))
             self.assertTrue(any(l <= left and r >= right and t == bottom for l, t, r, _ in solids))

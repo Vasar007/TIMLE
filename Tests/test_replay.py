@@ -1336,6 +1336,31 @@ class ReplayTests(unittest.TestCase):
                 self.assertLessEqual(float(after["x"]), 9292)
                 self.assertEqual(after["end"], "0")
 
+    def test_king_rear_hit_uses_the_same_rule_as_the_dark_golem(self):
+        impacts = []
+        for face, direction, damage in (("Left", "0", 150), ("Right", "1", 225)):
+            other = "Right" if face == "Left" else "Left"
+            script = self.root / f"king-{face}.input"
+            script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n236 - -\n"
+                              f"1 {other} -\n1 {face} -\n")
+            run = self.play(f"king-{face}", "--play", script, "--scene", "3:at:12864,1490")
+            impact = state(run, 241)
+            self.assertEqual(impact["facing"], direction)
+            self.assertEqual(int(state(run, 240)["hp"]) - int(impact["hp"]), damage)
+            self.assertRegex(impact["hits"], rf"^12@[0-9.]+,1460:{damage},$")
+            impacts.append((impact["x"], impact["y"], impact["golem"]))
+        self.assertEqual(impacts[0], impacts[1])
+
+    def test_west_steps_do_not_put_the_hero_beyond_the_kings_reach(self):
+        script = self.root / "west.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n164 Left -\n"
+                          "1 Left,Up -\n25 Left -\n12 - -\n1 Right -\n1250 Space -\n")
+        run = self.play("west", "--play", script, "--scene", "3:at:12864,1490")
+        ledge = state(run, 225)
+        self.assertGreaterEqual(float(ledge["x"]), 12624)
+        self.assertEqual(ledge["kingDefeated"], "0")
+        self.assertLess(int(state(run, 1390)["hp"]), int(ledge["hp"]))
+
     def test_king_can_hit_the_hero_at_the_closed_throne_seal(self):
         script = self.root / "retreat.input"
         script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n110 Right -\n320 - -\n")

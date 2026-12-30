@@ -313,7 +313,7 @@ bool PlayerInfo::sealClosed(const std::string& type) const
     {
         return mQuests.at(Quest::FightKing) || mQuests.at(Quest::DefeatedKing);
     }
-    return type == "throne" && !mQuests.at(Quest::DefeatedKing);
+    return (type == "throne" || type == "west") && !mQuests.at(Quest::DefeatedKing);
 }
 
 bool PlayerInfo::canSaveAt(const std::string& type) const

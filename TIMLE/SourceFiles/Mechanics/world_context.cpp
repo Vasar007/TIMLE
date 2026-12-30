@@ -565,14 +565,7 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                     king.dx = -king.dx;
                 }
                 king.mIsAttacked = true;
-#ifdef TIMLE_DEVELOPER
-                playerInfo.noteContact(king, king.mIsHitted ? static_cast<int>(king.mDamage) : 0);
-#endif
-                if (king.mIsHitted)
-                {
-                    playerHero->mHitpoints -= static_cast<int>(king.mDamage);
-                    king.mIsHitted = false;
-                }
+                applyMeleeHit(king);
             }
             break;
         }
