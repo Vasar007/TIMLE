@@ -6,13 +6,13 @@ a working OpenGL driver and a new output directory.
 
 - [Download the Windows developer client](#download-the-windows-developer-client)
 - [Build the developer client](#build-the-developer-client)
-- [Try one castle door](#start-near-a-fault)
-- [Play both routes from the title to victory and restart](#finish-and-restart)
 - [Follow the campaign](#follow-the-campaign)
-- [Play through the castle or take the golem detour](#play-through-the-castle)
+- [Play through the castle](#play-through-the-castle)
+- [Finish and restart](#finish-and-restart)
 - [Record keys and watch a run](#record-keys-and-watch-a-run)
 - [Use the developer console](#use-the-developer-console)
 - [Rebuild an input tape](#rebuild-an-input-tape)
+- [Start near a fault](#start-near-a-fault)
 - [Walk up the stairs in level 3](#walk-up-the-stairs-in-level-3)
 - [Read a difference](#read-a-difference)
 
@@ -28,11 +28,12 @@ archive into a separate folder. Open PowerShell in the folder that contains
 `TIMLE.exe` and run `.\TIMLE.exe`. Press the key left of 1 to open the
 [developer console](#use-the-developer-console).
 
-The archive omits the input scripts. For the examples, copy the entire
-[Tests/Replays](../Tests/Replays) folder from the same commit beside
-`TIMLE.exe`. Open Git Bash in that folder for the shell examples.
-Replace `../../Tests/Replays` with `./Replays` in the commands. You can
-record your own input without these scripts.
+For the input examples, open the commit link in the workflow run.
+Browse the files at that revision and download the source ZIP.
+Extract the [Tests/Replays](../Tests/Replays) folder beside `TIMLE.exe`.
+Open Git Bash in the folder that contains `TIMLE.exe`. Replace
+`../../Tests/Replays` with `./Replays` in the commands.
+You can record your own input without the example files.
 
 ## Build the developer client
 
@@ -134,6 +135,9 @@ the valley, so the archer who carries it near the fire hall is absent.
 
 ## Finish and restart
 
+Both routes passed on Linux. For another platform, see the
+[replay limits](#rebuild-an-input-tape).
+
 Run these commands in `out/developer-game` or the
 [download folder](#download-the-windows-developer-client) with its scripts.
 Both runs use the original level 1 and castle scripts without the
@@ -169,7 +173,7 @@ In each run folder, look for these signs in order.
    `status=3`, `rune=1` and `kingDefeated=1`. Look for `lever=0` on the
    direct route and `lever=1` on the lever route.
 3. After `scenes=/Menu`, the last row shows `level=1`, `scenes=/Game`,
-   `status=0`, `lives=3`, `hp=1000` and all quest flags clear.
+   `status=0`, `lives=3`, `hp=1000` and only zeros in `quests=`.
 
 ## Record keys and watch a run
 
@@ -252,7 +256,7 @@ For example, retry the input from `live` and compare the new run.
 
 ```sh
 ./TIMLE --play live/input.txt retry
-./TIMLE --replay retry repeat
+./TIMLE --replay retry retry-repeat
 ```
 
 To replace a section of the campaign, record the route from the title

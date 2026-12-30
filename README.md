@@ -65,6 +65,10 @@ ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 cmake --install out/build --config Release --prefix out/game
 ```
 
+To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
+to the CMake configuration command. Make its runtime libraries
+available on your system. To build without tests, add `-DBUILD_TESTING=OFF`.
+
 The game in `out/game` rejects replay commands. The [developer build][build]
 uses separate folders for the build and the installed game.
 
@@ -133,10 +137,6 @@ The Windows build needs the Microsoft Visual C++ Redistributable
 for the target architecture. The Linux build uses the system libraries
 for X11, Xrandr, Xcursor, OpenGL, udev, FreeType, OpenAL, FLAC,
 Ogg and Vorbis. The Ubuntu command above installs them.
-
-To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
-to the first command. Make its runtime libraries available on your
-system. To build without tests, add `-DBUILD_TESTING=OFF`.
 
 On Ubuntu 24.04, run the installed game on a virtual display from the
 repository root. Use a private display without a window manager. The test
