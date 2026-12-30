@@ -56,8 +56,8 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
 
     audioManager.setMusic(Music::ID::FirstMainMusic);
 
-    buildScene();
     _worldView.zoom(0.5f);
+    buildScene();
 }
 
 namespace
@@ -87,6 +87,10 @@ void World::update(sf::Time dt)
     _debugRectsToDraw.clear();
     // Pass the coordinates of the player in the camera control feature.
     setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
+    if (_currentLevelNumber == 1)
+    {
+        _worldContext.processGolemDarkEvents(_worldView, _entities);
+    }
 
     for (auto it = _entities.begin(); it != _entities.end();)
     {
@@ -510,11 +514,6 @@ void World::setPlayerCoordinateForView(const float x, const float y)
     }
 
     _worldView.setCenter(tempX, tempY);
-
-    if (_currentLevelNumber == 1)
-    {
-        _worldContext.processGolemDarkEvents(_worldView, _entities);
-    }
 }
 
 void World::buildScene()
@@ -551,7 +550,7 @@ void World::buildScene()
         _playerHero->y = position.y;
         // A paused scene must show the landing before the first update.
         _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
-        _worldView.setCenter(position);
+        setPlayerCoordinateForView(position.x, position.y);
         _worldContext.applyScene(_playerInfo);
         _playerInfo.scene.reset();
     }

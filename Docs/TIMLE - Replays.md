@@ -104,27 +104,41 @@ Enter to run a command. Press Esc or the same key to close the panel.
 Up and Down recall commands from this process. Left, Right, Home and End
 move the cursor. Backspace removes one character. Delete clears the line.
 The panel stays open across focus changes. Press a movement key again
-after you close it.
+after you close it. To use F11, turn off the console pause and close
+the panel. If you used `pause` or `step`, enter `resume` before you
+close the panel.
 
-| Command | Result |
-| --- | --- |
-| `help` | List commands in the panel. |
-| `status` | Show the map, hero, quests, tick and seed. Print the state to standard output. |
-| `scene 2:object:3987` | Start a new game at a [scene location](#start-near-a-fault). |
-| `checkpoint heinrich` or `checkpoint golem` | Start at a level 1 checkpoint. |
-| `teleport 1121 5025` | Move the hero on level 2. Use the top left corner in pixels on the current map. |
-| `retry` | Restart at the last earned checkpoint, the selected scene on this map or the map start, in that order. |
-| `pause` | Keep the game still after the panel closes. |
-| `step` | Run one update with no keys held and stay paused. |
-| `resume` | Resume play after you close the panel. |
-| `capture take` | Restart the selected scene and record game input in a new folder named `take`. |
+You can type the command word in English or Russian. Use the same
+arguments in both layouts.
+
+| Command | Russian alias | Result |
+| --- | --- | --- |
+| `help` | `помощь` | List commands in the panel. |
+| `status` | `статус` | Show the map, hero, quests, tick and seed. Print the state to standard output. |
+| `scene 2:object:3987` | `сцена` | Start a new game at a [scene location](#start-near-a-fault). |
+| `checkpoint heinrich` or `checkpoint golem` | `точка` | Start at a level 1 checkpoint. |
+| `teleport 1121 5025` | `перенос` | Move the hero on level 2. Use the top left corner in pixels on the current map. |
+| `retry` | `повтор` | Restart at the last earned checkpoint, the selected scene on this map or the map start, in that order. |
+| `pause` | `пауза` | Keep the game still after the panel closes. |
+| `step` | `шаг` | Run one update with no keys held and stay paused. |
+| `resume` | `продолжить` | Resume play after you close the panel. |
+| `capture take` | `запись` | Restart the selected scene and record game input in a new folder named `take`. |
+
+`scene`, `checkpoint` and `retry` keep your key bindings and select the
+start for the next capture. You can retry from the Game Over screen.
+The main menu clears the selection and the earned checkpoint.
+
+At tick zero, some enemies can block a landing before their sprites
+appear. Use `step` to see them after the first game update.
 
 Wait for the map to load before you move the hero or start a recording.
 For example, enter `scene 2:object:3987`, then `capture take`. The recording
 uses the original seed and default keys. It starts at the selected scene,
 so it excludes earlier steps and teleports. For the folder name, use
 letters A to Z or a to z, digits, `-` or `_`.
-Press F10 to finish and exit.
+Press F10 to finish and exit. If capture fails or stops before the
+first tick, it can leave an incomplete folder. Choose a new name for
+the next recording. The game never overwrites an existing folder.
 Run `./TIMLE --replay take repeat` to compare the result.
 
 The console locks during recording and playback. A console recording

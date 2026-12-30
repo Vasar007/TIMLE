@@ -30,7 +30,7 @@ namespace
 
 TEST_CASE("The physical grave key toggles once and its text never prefixes a command")
 {
-    for (const wchar_t symbol : std::wstring(L"`~ёЁ"))
+    for (const wchar_t symbol : std::wstring(L"`~ёЁ²^"))
     {
         CAPTURE(static_cast<int>(symbol));
         replay::Console panel;
@@ -59,6 +59,7 @@ TEST_CASE("History restores the draft after editing, focus loss and reopening")
 {
     replay::Console panel;
     REQUIRE(panel.consume(press(Key::Grave)));
+    REQUIRE(panel.consume(press(Key::S)));
     type(panel, L"sene 12");
     REQUIRE(panel.consume(press(Key::Home)));
     REQUIRE(panel.consume(press(Key::Right)));

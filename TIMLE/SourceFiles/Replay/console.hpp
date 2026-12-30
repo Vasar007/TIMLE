@@ -34,6 +34,7 @@ namespace replay
 
             bool _open = false;
             bool _toggleDown = false;
+            bool _toggleTextPending = false;
             bool _locked = false;
             bool _error = false;
             std::wstring _reply;

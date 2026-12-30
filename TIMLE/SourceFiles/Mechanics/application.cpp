@@ -288,6 +288,12 @@ void Application::advance(const GameInput& input)
     _playerInfo.mDoorPressed = !_playerInfo.mNeedTransit && !_playerInfo.mDoTransit &&
                                 (pressedInGame || polledPress);
     update(TimePerFrame);
+#ifdef TIMLE_DEVELOPER
+    if (_stateStack.top() == States::ID::Menu)
+    {
+        _selectedScene.clear();
+    }
+#endif
     if (_stateStack.isEmpty())
     {
         _window.close();

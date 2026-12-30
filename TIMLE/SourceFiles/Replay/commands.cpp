@@ -2,6 +2,7 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 #include "Mechanics/application.hpp"
 #include "States/game_state.hpp"
@@ -20,21 +21,24 @@ namespace
     {
         return !value.empty() && value.find_first_not_of("0123456789") == std::string::npos;
     }
+}
 
-    std::string retryScene(const PlayerInfo& player, const std::string& selected)
+const char* GameState::checkpoint() const
+{
+    if (_playerInfo.getLevelNumber() != 1) return nullptr;
+    if (_playerInfo.mQuests.at(PlayerInfo::Quest::KillGolemDark)) return "1:golem";
+    if (_playerInfo.mQuests.at(PlayerInfo::Quest::TalkWithHeinrich)) return "1:heinrich";
+    return _checkpointAtEnd;
+}
+
+void PlayerInfo::resetForScene(bool capture)
+{
+    PlayerInfo fresh;
+    if (!capture)
     {
-        const auto level = std::to_string(player.getLevelNumber());
-        if (level == "1")
-        {
-            if (player.mQuests.at(PlayerInfo::Quest::KillGolemDark)) return "1:golem";
-            if (player.mQuests.at(PlayerInfo::Quest::TalkWithHeinrich)) return "1:heinrich";
-        }
-        if (!selected.empty() && selected.substr(0, selected.find(':')) == level)
-        {
-            return selected;
-        }
-        return level;
+        fresh._keyBinding.swap(_keyBinding);
     }
+    *this = std::move(fresh);
 }
 
 std::wstring Application::status() const
@@ -131,10 +135,21 @@ void Application::command(const std::string& line)
     {
         spec = "1:" + first;
     }
-    else if ((verb == "retry" || verb == u8"повтор") && first.empty() &&
-             (_stateStack.game() || !_selectedScene.empty()))
+    else if ((verb == "retry" || verb == u8"повтор") && first.empty() && _stateStack.game())
     {
-        spec = retryScene(_playerInfo, _selectedScene);
+        const auto level = _playerInfo.getLevelNumber();
+        if (const auto checkpoint = _stateStack.game()->checkpoint())
+        {
+            spec = checkpoint;
+        }
+        else if (!_selectedScene.empty() && std::stoul(_selectedScene) == level)
+        {
+            spec = _selectedScene;
+        }
+        else
+        {
+            spec = std::to_string(level);
+        }
     }
     else if (capture && !first.empty() && second.empty())
     {
@@ -164,6 +179,10 @@ void Application::command(const std::string& line)
     {
         return _console.reply(L"Не удалось загрузить карту. Проверьте файлы игры.", true);
     }
+    catch (const std::out_of_range&)
+    {
+        return _console.reply(L"Значение в карте вне допустимого диапазона. Проверьте файл карты.", true);
+    }
     catch (const std::invalid_argument&)
     {
         return _console.reply(L"Проверьте карту, объект и место посадки. Пример команды   scene 2:object:3987", true);
@@ -186,7 +205,7 @@ void Application::command(const std::string& line)
     {
         _stateStack.startTrace();
     }
-    _playerInfo = PlayerInfo{};
+    _playerInfo.resetForScene(capture);
     utils::seedRandom(_seed);
     _tick = 0;
     _assisted = true;
@@ -223,8 +242,10 @@ void World::teleport(const replay::Scene& point)
     }
     _playerHero->teleport(target);
     _playerInfo.setPlayer(_playerHero.get());
+    _playerInfo.contacts.clear();
+    _playerInfo.actorContacts.clear();
     updateDoorContact();
-    _worldView.setCenter(target);
+    setPlayerCoordinateForView(target.x, target.y);
 }
 
 void Player::teleport(sf::Vector2f position)

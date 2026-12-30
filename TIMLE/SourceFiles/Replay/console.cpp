@@ -18,6 +18,7 @@ namespace replay
         if (event.type == sf::Event::LostFocus || event.type == sf::Event::GainedFocus)
         {
             _toggleDown = false;
+            _toggleTextPending = false;
             return false;
         }
         if (event.type == sf::Event::Closed || event.type == sf::Event::Resized)
@@ -47,10 +48,12 @@ namespace replay
                     }
                 }
                 _toggleDown = pressed;
+                _toggleTextPending = pressed;
                 return true;
             }
             if (_open && pressed)
             {
+                _toggleTextPending = false;
                 edit(event.key.code);
                 return true;
             }
@@ -58,8 +61,9 @@ namespace replay
         if (event.type == sf::Event::TextEntered)
         {
             const auto c = event.text.unicode;
-            if (c == '`' || c == '~' || c == L'ё' || c == L'Ё')
+            if (_toggleTextPending)
             {
+                _toggleTextPending = false;
                 return true;
             }
             if (_open && c >= 32 && c != 127 && c <= 0xffff)
