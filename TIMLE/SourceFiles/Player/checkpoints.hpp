@@ -27,6 +27,7 @@ namespace checkpoints
         std::filesystem::path _file;
         PlayerInfo& _player;
         int _contact = 0;
+        int _respawnMarker;
         std::string _savedProgress;
     };
 }

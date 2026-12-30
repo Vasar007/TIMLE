@@ -90,13 +90,21 @@ namespace
                (id < 6384 || player.canSaveAt("rune"));
     }
 
-    std::string progress(const PlayerInfo& player)
+    enum class ProgressFields { All, Persistent };
+
+    std::string progress(const PlayerInfo& player, ProgressFields fields)
     {
         std::ostringstream out;
         out.imbue(std::locale::classic());
         // Change the format version if the quest or choice order changes.
         for (const auto& quest : player.mQuests)
         {
+            // A retry resets these flags. The runes and the cleared hall record the wins.
+            if (fields == ProgressFields::Persistent &&
+                (quest.first == Quest::FightTower || quest.first == Quest::FightFireHall))
+            {
+                continue;
+            }
             out << quest.second;
         }
         for (const auto& choice : player.mChosenSolution)
@@ -116,7 +124,7 @@ namespace
         std::ostringstream out;
         out.imbue(std::locale::classic());
         out << "TIMLE1 " << player.getLevelNumber() << ' ' << id << ' ' << player.mLivesCount << ' '
-            << progress(player);
+            << progress(player, ProgressFields::All);
 
         // Detect accidental changes even when the new value is a valid checkpoint.
         std::uint32_t checksum = 2166136261u;
@@ -200,14 +208,15 @@ fs::path playerFile()
 Visits::Visits(fs::path file, PlayerInfo& player)
 : _file(std::move(file))
 , _player(player)
-, _savedProgress(progress(player))
+, _respawnMarker(player.mCheckpoint)
+, _savedProgress(progress(player, ProgressFields::Persistent))
 {
 }
 
 void Visits::respawn()
 {
     // The automatic return is not a new visit, even after a dialog or a fight.
-    _contact = _player.mCheckpoint;
+    _contact = _respawnMarker;
 }
 
 void Visits::update(int contact)
@@ -218,8 +227,9 @@ void Visits::update(int contact)
         return;
     }
 
-    // Keep the save if only the number of lives changed.
-    auto current = progress(_player);
+    // A disk failure does not move the in-memory respawn back to the previous save.
+    _respawnMarker = contact;
+    auto current = progress(_player, ProgressFields::Persistent);
     if (contact == _player.mCheckpoint && current == _savedProgress)
     {
         return;

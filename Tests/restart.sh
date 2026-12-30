@@ -98,8 +98,7 @@ xdotool key Escape Down Return Up Return
 wait_for_quit "returning from a new game to the menu"
 cmp "$home/castle" "$save"
 
-# A separate fixture resumes after the pedestal. The gate must fill the gap
-# between the cave ceiling at y=2368 and the floor at y=2448.
+# Resume after the pedestal. Gate 678 must fill y=2368 to 2448.
 printf '%s\n' 'TIMLE1 1 2 3 111110010000000000 1 1 9 1 2 3 4 5 6 7 8 9 2870725429' > "$save"
 start
 xdotool key Down Return

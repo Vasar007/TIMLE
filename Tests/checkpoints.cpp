@@ -164,16 +164,16 @@ TEST_CASE("A failed write leaves the respawn available and retries on the next v
     REQUIRE(checkpoints::save(slot.file, player, 4090));
     REQUIRE(checkpoints::load(slot.file, player));
     checkpoints::Visits visits(slot.file, player);
-    player.mLastSavePoint = {3185.f, 2993.f};
     const auto previous = slot.home / "previous";
     fs::rename(slot.file, previous);
     REQUIRE(fs::create_directory(slot.file));
     visits.update(4091);
     CHECK(player.mCheckpoint == 4090);
-    CHECK(player.mLastSavePoint.x == 3185.f);
-    CHECK(player.mLastSavePoint.y == 2993.f);
     REQUIRE(fs::remove(slot.file));
     fs::rename(previous, slot.file);
+    player.ressurectPlayer();
+    visits.respawn();
+    player.mCanRessurect = false;
     visits.update(4091);
     PlayerInfo restart;
     REQUIRE(checkpoints::load(slot.file, restart));
@@ -183,6 +183,33 @@ TEST_CASE("A failed write leaves the respawn available and retries on the next v
     CHECK(player.mCheckpoint == 4091);
     REQUIRE(checkpoints::load(slot.file, restart));
     CHECK(restart.mCheckpoint == 4091);
+}
+
+TEST_CASE("A retry after the tower keeps the saved lives until the hero earns new progress")
+{
+    Slot slot;
+    auto player = castle();
+    player.visitTrigger(21);
+    for (int id = 3362; id <= 3367; ++id)
+    {
+        player.defeatCastleGuard(id);
+    }
+    player.defeatCastleGuard(4075);
+    REQUIRE(player.mQuests.at(Quest::TowerRune));
+    REQUIRE(checkpoints::save(slot.file, player, 4095));
+    REQUIRE(checkpoints::load(slot.file, player));
+    checkpoints::Visits visits(slot.file, player);
+    player.ressurectPlayer();
+    player.mCanRessurect = false;
+    REQUIRE(player.mLivesCount == 2);
+    visits.respawn();
+    visits.update(4095);
+    visits.update(0);
+    visits.update(4095);
+    PlayerInfo restart;
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mLivesCount == 3);
+    CHECK(restart.mQuests.at(Quest::TowerRune));
 }
 
 TEST_CASE("Castle saves require a known checkpoint outside an active fight")

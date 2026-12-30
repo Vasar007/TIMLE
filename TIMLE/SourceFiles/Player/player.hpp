@@ -82,6 +82,7 @@ class Player final : public Entity
                     PlayerInfo& playerInfo);
 
         void arriveAtDoor(float left, float top) noexcept;
+        bool atGolemLanding() const;
         void update(const float dt) override;
 #ifdef TIMLE_DEVELOPER
         void teleport(sf::Vector2f position);

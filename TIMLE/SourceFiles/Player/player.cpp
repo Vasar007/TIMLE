@@ -6,6 +6,8 @@
 
 namespace
 {
+    constexpr float golemLandingX = 8304.f;
+    constexpr float golemLandingY = 1168.f;
     const std::map<Type::ID, EntityData> PLAYER_TABLE = initializeHeroData();
 }
 
@@ -380,6 +382,13 @@ void Player::arriveAtDoor(float left, float top) noexcept
     mCanDoubleJump = false;
 }
 
+bool Player::atGolemLanding() const
+{
+    const sf::FloatRect landing(golemLandingX, golemLandingY,
+                                static_cast<float>(mWidth), static_cast<float>(mHeight));
+    return mHasTeleported && getRect().intersects(landing);
+}
+
 void Player::update(const float dt)
 {
     if (mPlayerInfo.getLevelNumber() == 1 && mPlayerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
@@ -389,8 +398,8 @@ void Player::update(const float dt)
 
     if (mDialogNumber == 9 && !mHasTeleported)
     {
-        x = 8304.f;
-        y = 1168.f;
+        x = golemLandingX;
+        y = golemLandingY;
         mHasTeleported = true;
     }
 

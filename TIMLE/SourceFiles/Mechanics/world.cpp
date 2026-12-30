@@ -230,7 +230,7 @@ void World::update(sf::Time dt)
     if (_currentLevelNumber == 1)
     {
         // The pedestal is inside the arena. Wait for the teleport back to the surface.
-        if (_playerHero->mHasTeleported)
+        if (_playerHero->atGolemLanding())
         {
             contact = checkpoints::Golem;
         }
