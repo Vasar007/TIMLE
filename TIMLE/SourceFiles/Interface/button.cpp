@@ -31,10 +31,14 @@ void Button::setCallback(Callback callback)
     _callback = std::move(callback);
 }
 
-void Button::setText(const sf::String& text)
+bool Button::setText(const sf::String& text)
 {
     _text.setString(text);
     utils::centerOrigin(_text);
+    const auto label = _text.getGlobalBounds();
+    const auto button = _sprite.getLocalBounds();
+    return label.left >= 0.f && label.top >= 0.f && label.left + label.width <= button.width &&
+           label.top + label.height <= button.height;
 }
 
 void Button::setToggle(const bool flag) noexcept

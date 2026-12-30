@@ -122,7 +122,7 @@ class ReplayTests(unittest.TestCase):
         return output
 
     def enter_game(self, process, run):
-        window = xdotool("search", "--sync", "--onlyvisible", "--name", "^TIMLE$")
+        window = xdotool("search", "--sync", "--onlyvisible", "--classname", "^TIMLE$")
         xdotool("windowfocus", "--sync", window)
         wait_for(process, run, "title", lambda s: s["scenes"] == "/Title")
         xdotool("key", "Caps_Lock", "Caps_Lock", "space")
@@ -715,6 +715,28 @@ class ReplayTests(unittest.TestCase):
         script.write_text("timle.input 1 42\n1 - -\n")
         self.play("long", "--play", script, "--scene", "1:object:746",
                   failure="dialogs.xml: Text does not fit in dialog 7 on level 1")
+
+        dialogs.find("dialog[@level='1'][@id='7']/line").text = "Слишком длинная строка. " * 120
+        dialogs.write(path, encoding="utf-8")
+        self.play("paragraph", "--play", script, "--scene", "1:object:746",
+                  failure="dialogs.xml: Text does not fit in dialog 7 on level 1")
+
+    def test_required_choices_must_fit_their_controls(self):
+        path = self.copy_texts() / "dialogs.xml"
+        source = path.read_bytes()
+        script = self.root / "choice.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Down,Return\n")
+        for field in ("question", "answer"):
+            with self.subTest(field=field):
+                dialogs = ET.fromstring(source)
+                choice = dialogs.find("choice[@id='1']")
+                if field == "question":
+                    choice.set("question", "Ш" * 512)
+                else:
+                    choice.find("option").text = "Ш" * 512
+                ET.ElementTree(dialogs).write(path, encoding="utf-8")
+                self.play(field, "--play", script, "--scene", "1:object:746",
+                          failure=f"dialogs.xml: Shorten the {field} in choice 1")
 
     def test_skip_requires_an_answer_before_leaving_the_bodies(self):
         script = self.root / "skip.input"

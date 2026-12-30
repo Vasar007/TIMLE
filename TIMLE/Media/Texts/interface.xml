@@ -57,8 +57,8 @@
   <text id="select.enable">Включить</text>
   <text id="select.disable">Выключить</text>
   <text id="select.error">Invalid changing type. Unknown button.</text>
-  <!-- The size and volume labels change only the text on the buttons.
-       Keep the numbers in each label consistent with its ID. -->
+  <!-- The game supplies the window sizes. The value.by label separates the dimensions.
+       Keep each volume label consistent with the number in its ID. -->
   <text id="volume.100">100</text>
   <text id="volume.75">75</text>
   <text id="volume.50">50</text>

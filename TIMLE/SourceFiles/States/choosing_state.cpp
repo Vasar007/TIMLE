@@ -1,4 +1,6 @@
-﻿#include <SFML/Graphics/RectangleShape.hpp>
+﻿#include <stdexcept>
+
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
@@ -29,12 +31,23 @@ ChoosingState::ChoosingState(StateStack& stack, Context context)
 
     const auto options = choice.available(_playerInfo);
     float y = windowCenter.y + windowSize.y / 2.f - 207.f - 50.f * static_cast<float>(options.size() - 1);
+    _text.setPosition(windowCenter.x - 200.f, windowCenter.y);
+    const auto bounds = _text.getGlobalBounds();
+    if (bounds.left + bounds.width > windowSize.x - 20.f || bounds.top + bounds.height > y)
+    {
+        throw std::runtime_error("dialogs.xml: Shorten the question in choice " +
+                                 std::to_string(_playerInfo.mChoosingNumber));
+    }
     for (const auto& option : options)
     {
         auto button = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                     *context.mSounds);
         button->setPosition(windowCenter.x + windowSize.x / 2.f - 220.f, y);
-        button->setText(option.label);
+        if (!button->setText(option.label))
+        {
+            throw std::runtime_error("dialogs.xml: Shorten the answer in choice " +
+                                     std::to_string(_playerInfo.mChoosingNumber));
+        }
         button->setCallback([this, solution = choice.solution, value = option.value]
         {
             _playerInfo.mChosenSolution.at(solution) = value;
@@ -49,11 +62,6 @@ void ChoosingState::draw()
 {
     auto& window = *getContext().mWindow;
     window.setView(GUI::uiView(window.getSize()));
-
-    const auto& center = window.getView().getCenter();
-    //const auto& size = window.getView().getSize();
-
-    _text.setPosition(center.x - 200.f, center.y - 0.f);
 
     sf::RectangleShape backgroundShape(window.getView().getSize());
     backgroundShape.setFillColor(sf::Color(0, 0, 0, 150));

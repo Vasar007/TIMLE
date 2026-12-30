@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <dialogs>
   <!-- Save as UTF-8 and restart the game. Declare speakers and choices before use.
+       Keep questions and answers short. Split long paragraphs across several line elements.
+       If a line cannot fit at 14 pixels or a choice overflows, the game stops with an error.
        The trigger defaults to the dialog ID. Put conditional dialogs before the fallback.
        The game shows each dialog ID once per level run, even if the hero dies and retries.
        The game reads steps in order. Conditions are commander_key, loot=0 through loot=2

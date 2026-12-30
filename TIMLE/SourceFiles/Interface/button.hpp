@@ -110,8 +110,9 @@ class Button final : public Component
         /**
          * \brief          Set text to this button.
          * \param[in] text Text of the button.
+         * \return         True if the full label fits on the button.
          */
-        void setText(const sf::String& text);
+        bool setText(const sf::String& text);
 
         /**
          * \brief          Change toggle flag of this button.

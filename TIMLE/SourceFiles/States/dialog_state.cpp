@@ -92,7 +92,8 @@ void DialogState::setText()
                 continue;
             }
             _text.setString(wrapped.substring(start, end - start));
-            if (space != sf::String::InvalidPos && _text.getLocalBounds().width > width)
+            const auto row = _text.getLocalBounds();
+            if (space != sf::String::InvalidPos && row.left + row.width > width)
             {
                 wrapped[space] = '\n';
                 start = space + 1;
