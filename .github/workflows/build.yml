@@ -115,14 +115,16 @@ jobs:
       - name: Install the developer client
         run: cmake --install out/build --config Release --prefix out/build/developer-game
 
-      - name: Make sure the Windows developer client rejects an invalid recording seed
+      - name: Find the installed Windows maps from an empty folder
         if: runner.os == 'Windows'
         shell: bash
-        working-directory: out/build/developer-game
         timeout-minutes: 1
         run: |
+          client="$PWD/out/build/developer-game/TIMLE.exe"
+          mkdir out/empty
+          cd out/empty
           status=0
-          message=$(./TIMLE.exe --record invalid live 2>&1) || status=$?
+          message=$("$client" --record invalid live 2>&1) || status=$?
           printf '%s\n' "$message"
           test "$status" -eq 1
           grep -F 'TIMLE: Expected an unsigned integer, got invalid' <<< "$message"

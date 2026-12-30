@@ -136,7 +136,7 @@ namespace
             std::ifstream file(utils::dataPath(path), std::ios::binary);
             if (!file)
             {
-                throw std::runtime_error(std::string("Cannot open ") + path);
+                throw std::runtime_error(std::string("Cannot open ") + utils::dataPath(path));
             }
 
             // FNV-1a identifies the raw map bytes, including line endings.

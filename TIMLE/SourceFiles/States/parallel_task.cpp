@@ -88,12 +88,12 @@ namespace
                 const auto size = input.tellg();
                 if (size <= 0)
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(path));
                 }
                 data->resize(static_cast<std::size_t>(size));
                 if (!input.seekg(0).read(data->data(), size))
                 {
-                    throw std::runtime_error(std::string("Failed to read ") + path);
+                    throw std::runtime_error(std::string("Failed to read ") + utils::dataPath(path));
                 }
             },
             [data, path, number, &destination]
@@ -122,7 +122,7 @@ namespace
             {
                 if (!image->loadFromFile(utils::dataPath(file.path)))
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + file.path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(file.path));
                 }
             },
             [image, file, &textures]
@@ -130,7 +130,7 @@ namespace
                 auto texture = std::make_unique<sf::Texture>();
                 if (!texture->loadFromImage(*image))
                 {
-                    throw std::runtime_error(std::string("Failed to upload ") + file.path);
+                    throw std::runtime_error(std::string("Failed to upload ") + utils::dataPath(file.path));
                 }
                 textures.insertResource(file.id, std::move(texture));
             }
@@ -154,14 +154,14 @@ namespace
                 sf::InputSoundFile input;
                 if (!input.openFromFile(utils::dataPath(path)) || !input.getSampleCount())
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(path));
                 }
                 data->channels = input.getChannelCount();
                 data->rate = input.getSampleRate();
                 data->samples.resize(input.getSampleCount());
                 if (input.read(data->samples.data(), data->samples.size()) != data->samples.size())
                 {
-                    throw std::runtime_error(std::string("Failed to read ") + path);
+                    throw std::runtime_error(std::string("Failed to read ") + utils::dataPath(path));
                 }
             },
             [data, &sounds]
@@ -170,7 +170,7 @@ namespace
                 if (!buffer->loadFromSamples(data->samples.data(), data->samples.size(),
                                              data->channels, data->rate))
                 {
-                    throw std::runtime_error(std::string("Failed to upload ") + path);
+                    throw std::runtime_error(std::string("Failed to upload ") + utils::dataPath(path));
                 }
                 sounds.insertResource(Sounds::ID::Bullet, std::move(buffer));
             }

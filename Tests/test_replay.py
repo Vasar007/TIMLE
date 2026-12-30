@@ -190,6 +190,7 @@ class ReplayTests(unittest.TestCase):
         shutil.copyfile(SCRIPTS / "jump.input", self.root / "jump.input")
         run = self.play("first", "--play", "jump.input", "--capture", "4", cwd=self.root)
         self.assertNotIn("Failed to open sound file", (self.root / "first.stderr").read_text())
+        self.assertNotIn("Failed to load", (self.root / "first.stderr").read_text())
         self.assertTrue((run / "frame-4.png").is_file())
         repeat = self.play("repeat", "--replay", "first", cwd=self.root)
         self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
