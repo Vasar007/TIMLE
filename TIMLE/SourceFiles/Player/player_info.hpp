@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <map>
+#include <set>
 
 #include <SFML/Window/Event.hpp>
 
@@ -62,7 +63,13 @@ class PlayerInfo final
             FightGolemDark,
             KillGolemDark,
             FightShadow,
-            KillShadow
+            KillShadow,
+            GolemRune,
+            FreedHeinrich,
+            FightTower,
+            TowerRune,
+            FightFireHall,
+            ClearedFireHall
         };
 
         /**
@@ -130,6 +137,10 @@ class PlayerInfo final
          *          someone got pointer and dereferenced it.
          */
         Player*                                _player;
+        std::set<int>                          _defeatedGuards;
+
+        void resetLevel();
+        void updateCastleFights();
 
         /**
          * \brief Default values for quests array.
@@ -319,6 +330,17 @@ class PlayerInfo final
          * \brief Reset all data about current game session.
          */
         void              resetData();
+        void              advanceLevel();
+
+        static constexpr int RuneBearer = 4076;
+        static constexpr int FireHallEntrance = 4078;
+        static constexpr int FireHallExit = 3711;
+        void              visitTrigger(std::size_t trigger);
+        void              defeatCastleGuard(int id);
+        bool              canUseDoor(int id) const;
+        bool              canOpenCastleGate(int id) const;
+        bool              castleGateClosed(int id) const;
+        bool              canLeaveLevel() const;
 
         /**
          * \brief Reset some player's data (not reset ALL data) and ressurect at last save point.

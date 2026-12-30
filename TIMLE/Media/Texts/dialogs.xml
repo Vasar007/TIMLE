@@ -6,7 +6,9 @@
        The trigger defaults to the dialog ID. Put conditional dialogs before the fallback.
        The game shows each dialog ID once per level run, even if the hero dies and retries.
        The game reads steps in order. Conditions are commander_key, loot=0 through loot=2
-       and golem=0 through golem=3. Zero means no answer yet. Keep the option values. -->
+       and golem=0 through golem=3. Zero means no answer yet. Keep the option values.
+       Castle conditions are met_heinrich, freed_heinrich, golem_rune, missing_golem_rune,
+       tower_rune and fire_hall_open. -->
   <speaker id="narrator">Повествование</speaker>
   <speaker id="arantir">Арантир</speaker>
   <speaker id="oswald">Сэр Освальд</speaker>
@@ -126,6 +128,16 @@
     <line speaker="commander">Без пропуска не положено!</line>
   </dialog>
 
+  <dialog level="2" id="28" trigger="16" if="met_heinrich">
+    <line speaker="heinrich">Господин?! Святые лики, это снова вы!</line>
+    <line speaker="arantir">Это снова вы.</line>
+    <line speaker="heinrich">Освальд ушёл за подмогой, а меня взяли. Я держался, как мог.</line>
+    <line speaker="arantir">Сколько?</line>
+    <line speaker="heinrich">...Минуты две. Слушайте, Кархаваль запер проход к горам на две руны. Одну охраняет лучник на башне.</line>
+    <line speaker="arantir" if="golem_rune">Вторую я уже забрал у голема.</line>
+    <line speaker="heinrich" if="missing_golem_rune">За второй посылали к голему. Ищите её у караула перед огненным залом.</line>
+  </dialog>
+
   <dialog level="2" id="16">
     <line speaker="heinrich">Господин! Я здесь, за решёткой! Сэр Генрих, рыцарь ордена Священного Света.</line>
     <line speaker="arantir">Как вы здесь оказались?</line>
@@ -133,7 +145,9 @@
     <line speaker="arantir">Сколько?</line>
     <line speaker="heinrich">...Минуты две. Слушайте, на башню отнесли руну для Кархаваля.</line>
     <line speaker="arantir">Для кого?</line>
-    <line speaker="heinrich">Для Кархаваля. Это теперь его замок.</line>
+    <line speaker="heinrich">Для Кархаваля. Это теперь его замок. Ход к горам заперт на две руны.</line>
+    <line speaker="arantir" if="golem_rune">Вторая у меня.</line>
+    <line speaker="heinrich" if="missing_golem_rune">За второй посылали к голему. Ищите её у караула перед огненным залом.</line>
   </dialog>
 
   <dialog level="2" id="17">
@@ -150,17 +164,19 @@
   </dialog>
 
   <dialog level="2" id="20">
-    <line speaker="narrator">Лестница уходит вверх. Откуда-то с башни доносится звон оружия.</line>
+    <line speaker="narrator">Лестница уходит вверх. На двери вырезано: «Проход по руне. За руной обращаться к начальнику башенной стражи».</line>
     <line speaker="arantir">Мне бы только через замок пройти. А тут ещё и башня.</line>
   </dialog>
 
   <dialog level="2" id="21">
     <line speaker="guard">Руна ждёт хозяина.</line>
     <line speaker="arantir">Он задерживается.</line>
+    <line speaker="narrator">За спиной падает решётка. На башне остались лучник и шесть солдат. Придётся перебить весь караул.</line>
   </dialog>
 
   <dialog level="2" id="22">
     <line speaker="narrator">С востока, из-за гор, доносится голос.</line>
+    <line speaker="narrator" if="tower_rune">Руна лучника холодит ладонь. Внизу щёлкают замки обеих дверей.</line>
     <line speaker="voice">Далеко же ты забрался.</line>
     <line speaker="arantir">Кархаваль, надо полагать.</line>
   </dialog>
@@ -171,7 +187,10 @@
 
   <dialog level="2" id="24">
     <line speaker="narrator">Из зала впереди так и пышет жаром.</line>
+    <line speaker="heinrich" if="freed_heinrich">Господин! Я нашёл обход! Длиннее, зато без огня!</line>
     <line speaker="arantir">Может, в обход? Так ведь к весне только и выйду.</line>
+    <line speaker="narrator" if="missing_golem_rune">На поясе у лучника впереди светится руна голема. Без неё дверь в зал не откроется.</line>
+    <line speaker="narrator" if="golem_rune">Руна голема теплеет. Тетива сама тянется к пальцам.</line>
   </dialog>
 
   <dialog level="2" id="25">
@@ -180,6 +199,11 @@
 
   <dialog level="2" id="26">
     <line speaker="narrator">Впереди кончается пол. От жара дрожит воздух. На другом краю зала, за решёткой, виден снег.</line>
+    <line speaker="narrator" if="fire_hall_open">Обе руны вспыхнули разом. У выхода страж натягивает тетиву. Пока он жив, решётка не поднимется.</line>
     <line speaker="arantir">Хоть согреюсь напоследок.</line>
+  </dialog>
+
+  <dialog level="2" id="27">
+    <line speaker="narrator">Вы снимаете с пояса лучника руну голема. Тетива под пальцами звенит. Теперь ваши стрелы бьют сильнее.</line>
   </dialog>
 </dialogs>

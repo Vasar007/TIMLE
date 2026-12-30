@@ -32,6 +32,7 @@ class Entity
         float               mCurrentAttack;
         float               mCurrentDeath;
 
+        int                 mMapId = 0;
         int                 mWidth;
         int                 mHeight;
 

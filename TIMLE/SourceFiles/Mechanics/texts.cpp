@@ -168,6 +168,12 @@ namespace
         {
             return {Flag::CommanderKey};
         }
+        if (term == "met_heinrich") return {Flag::MetHeinrich};
+        if (term == "freed_heinrich") return {Flag::FreedHeinrich};
+        if (term == "golem_rune") return {Flag::GolemRune};
+        if (term == "missing_golem_rune") return {Flag::MissingGolemRune};
+        if (term == "tower_rune") return {Flag::TowerRune};
+        if (term == "fire_hall_open") return {Flag::FireHallOpen};
         const auto flag = term.substr(0, term.size() - 1);
         if (flag == "loot=" && term.back() >= '0' && term.back() <= '2')
         {
@@ -420,6 +426,12 @@ bool Condition::matches(const PlayerInfo& player) const
     {
         case Flag::Always: return true;
         case Flag::CommanderKey: return player.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM);
+        case Flag::MetHeinrich: return player.mQuests.at(PlayerInfo::Quest::TalkWithHeinrich);
+        case Flag::FreedHeinrich: return player.mQuests.at(PlayerInfo::Quest::FreedHeinrich);
+        case Flag::GolemRune: return player.mQuests.at(PlayerInfo::Quest::GolemRune);
+        case Flag::MissingGolemRune: return !player.mQuests.at(PlayerInfo::Quest::GolemRune);
+        case Flag::TowerRune: return player.mQuests.at(PlayerInfo::Quest::TowerRune);
+        case Flag::FireHallOpen: return player.canOpenCastleGate(PlayerInfo::FireHallEntrance);
         case Flag::Loot: return player.mChosenSolution.at(Solution::LootKnightAndDwarven) == value;
         case Flag::Golem: return player.mChosenSolution.at(Solution::InteractWithGolem) == value;
     }

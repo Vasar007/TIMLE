@@ -511582,8 +511582,8 @@
    <tile gid="1366"/>
    <tile gid="1197"/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -511615,8 +511615,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -512052,8 +512052,8 @@
    <tile gid="1197"/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -512085,8 +512085,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -512527,8 +512527,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -512550,8 +512550,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -512997,8 +512997,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -513020,8 +513020,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -513472,8 +513472,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -513485,8 +513485,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2211"/>
+   <tile gid="2212"/>
    <tile gid="2212"/>
    <tile gid="2213"/>
    <tile/>
@@ -513942,8 +513942,8 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -513955,8 +513955,8 @@
    <tile gid="1192"/>
    <tile gid="1193"/>
    <tile/>
-   <tile/>
    <tile gid="2296"/>
+   <tile gid="2297"/>
    <tile gid="2297"/>
    <tile gid="2298"/>
    <tile/>
@@ -822585,12 +822585,12 @@
   <object id="3359" name="enemyDarkSoldier" type="43" x="2813" y="1489" width="20" height="30"/>
   <object id="3360" name="enemyDarkSoldier" type="47" x="3118" y="1489" width="20" height="30"/>
   <object id="3361" name="enemyDarkSoldier" type="45" x="2967" y="1265" width="20" height="30"/>
-  <object id="3362" name="enemyDarkSoldier" type="36" x="2701" y="593" width="20" height="30"/>
-  <object id="3363" name="enemyDarkSoldier" type="37" x="2781" y="625" width="20" height="30"/>
-  <object id="3364" name="enemyDarkSoldier" type="38" x="2862" y="657" width="20" height="30"/>
-  <object id="3365" name="enemyDarkSoldier" type="39" x="3070" y="657" width="20" height="30"/>
-  <object id="3366" name="enemyDarkSoldier" type="40" x="3148" y="625" width="20" height="30"/>
-  <object id="3367" name="enemyDarkSoldier" type="41" x="3229" y="592" width="20" height="30"/>
+  <object id="3362" name="enemyDarkSoldier" type="36" x="2708" y="593" width="20" height="30"/>
+  <object id="3363" name="enemyDarkSoldier" type="37" x="2788" y="625" width="20" height="30"/>
+  <object id="3364" name="enemyDarkSoldier" type="38" x="2868" y="657" width="20" height="30"/>
+  <object id="3365" name="enemyDarkSoldier" type="39" x="3076" y="657" width="20" height="30"/>
+  <object id="3366" name="enemyDarkSoldier" type="40" x="3156" y="625" width="20" height="30"/>
+  <object id="3367" name="enemyDarkSoldier" type="41" x="3236" y="593" width="20" height="30"/>
   <object id="3368" name="enemyDarkSoldier" type="33" x="1886" y="1680" width="20" height="30"/>
   <object id="3370" name="enemyDarkSoldier" type="32" x="1639" y="1472" width="20" height="30"/>
   <object id="3372" name="enemyDarkSoldier" type="22" x="1333" y="2225" width="20" height="30"/>
@@ -822616,7 +822616,7 @@
   <object id="3398" name="enemyDwarvenArcherA" type="49" x="3571" y="1588" width="40" height="27"/>
   <object id="3399" name="enemyDwarvenArcherA" type="46" x="3061" y="1348" width="40" height="27"/>
   <object id="3400" name="enemyDwarvenArcherA" type="44" x="2862" y="1348" width="40" height="27"/>
-  <object id="3401" name="enemyDwarfA" type="48" x="3231" y="1540" width="40" height="27"/>
+  <object id="3401" name="enemyDwarfA" type="48" x="3376" y="1588" width="40" height="27"/>
   <object id="3402" name="enemyDwarfA" type="49" x="3522" y="1588" width="40" height="27"/>
   <object id="3404" name="enemyDwarfA" type="19" x="4377" y="2884" width="40" height="27"/>
   <object id="3405" name="enemyDwarfA" type="19" x="4421" y="2884" width="40" height="27"/>
@@ -822731,24 +822731,24 @@
   <object id="3546" name="enemyBorder" type="35" x="2272" y="399" width="16" height="64"/>
   <object id="3547" name="enemyBorder" type="35" x="2576" y="399" width="16" height="64"/>
   <object id="3548" name="enemyBorder" type="35" x="2272" y="463" width="320" height="16"/>
-  <object id="3549" name="enemyBorder" type="36" x="2671" y="559" width="16" height="64"/>
+  <object id="3549" name="enemyBorder" type="36" x="2688" y="559" width="16" height="64"/>
   <object id="3550" name="enemyBorder" type="36" x="2736" y="559" width="16" height="64"/>
   <object id="3551" name="enemyBorder" type="36" x="2671" y="623" width="81" height="5"/>
-  <object id="3552" name="enemyBorder" type="37" x="2751" y="591" width="16" height="64"/>
+  <object id="3552" name="enemyBorder" type="37" x="2768" y="591" width="16" height="64"/>
   <object id="3553" name="enemyBorder" type="37" x="2816" y="591" width="16" height="64"/>
   <object id="3554" name="enemyBorder" type="37" x="2751" y="655" width="81" height="4"/>
-  <object id="3555" name="enemyBorder" type="38" x="2832" y="623" width="16" height="64"/>
+  <object id="3555" name="enemyBorder" type="38" x="2848" y="623" width="16" height="64"/>
   <object id="3556" name="enemyBorder" type="38" x="2896" y="623" width="16" height="64"/>
   <object id="3557" name="enemyBorder" type="38" x="2832" y="687" width="80" height="4"/>
-  <object id="3558" name="enemyBorder" type="39" x="3040" y="623" width="16" height="64"/>
+  <object id="3558" name="enemyBorder" type="39" x="3056" y="623" width="16" height="64"/>
   <object id="3559" name="enemyBorder" type="39" x="3104" y="623" width="16" height="64"/>
   <object id="3560" name="enemyBorder" type="39" x="3040" y="687" width="80" height="5"/>
-  <object id="3561" name="enemyBorder" type="40" x="3120" y="591" width="16" height="64"/>
+  <object id="3561" name="enemyBorder" type="40" x="3136" y="591" width="16" height="64"/>
   <object id="3562" name="enemyBorder" type="40" x="3184" y="591" width="16" height="64"/>
   <object id="3563" name="enemyBorder" type="40" x="3120" y="655" width="80" height="5"/>
   <object id="3564" name="enemyBorder" type="41" x="3264" y="559" width="16" height="64"/>
   <object id="3565" name="enemyBorder" type="41" x="3200" y="623" width="80" height="5"/>
-  <object id="3566" name="enemyBorder" type="41" x="3200" y="559" width="16" height="64"/>
+  <object id="3566" name="enemyBorder" type="41" x="3216" y="559" width="16" height="64"/>
   <object id="3567" name="enemyBorder" type="42" x="3360" y="399" width="16" height="64"/>
   <object id="3568" name="enemyBorder" type="42" x="3664" y="399" width="16" height="64"/>
   <object id="3569" name="enemyBorder" type="42" x="3360" y="463" width="320" height="13"/>
@@ -822767,9 +822767,9 @@
   <object id="3582" name="enemyBorder" type="47" x="3152" y="1455" width="16" height="64"/>
   <object id="3583" name="enemyBorder" type="47" x="3088" y="1455" width="16" height="64"/>
   <object id="3584" name="enemyBorder" type="47" x="3088" y="1519" width="80" height="14"/>
-  <object id="3585" name="enemyBorder" type="48" x="3184" y="1503" width="16" height="64"/>
-  <object id="3586" name="enemyBorder" type="48" x="3300" y="1503" width="16" height="64"/>
-  <object id="3587" name="enemyBorder" type="48" x="3184" y="1567" width="132" height="11"/>
+  <object id="3585" name="enemyBorder" type="48" x="3328" y="1551" width="16" height="64"/>
+  <object id="3586" name="enemyBorder" type="48" x="3488" y="1551" width="16" height="64"/>
+  <object id="3587" name="enemyBorder" type="48" x="3328" y="1615" width="176" height="11"/>
   <object id="3588" name="enemyBorder" type="49" x="3328" y="1551" width="16" height="64"/>
   <object id="3589" name="enemyBorder" type="49" x="3328" y="1615" width="480" height="17"/>
   <object id="3590" name="enemyBorder" type="49" x="3792" y="1552" width="16" height="64"/>
@@ -822841,6 +822841,18 @@
   <object id="4316" name="enemyBorder" type="105" x="4560" y="1967" width="16" height="64"/>
   <object id="4317" name="enemyBorder" type="105" x="4576" y="2031" width="48" height="16"/>
   <object id="4318" name="enemyBorder" type="105" x="4624" y="1967" width="16" height="64"/>
+  <object id="4075" name="enemyDarkArcher" type="101" x="2964" y="653" width="50" height="50"/>
+  <object id="4080" name="enemyBorder" type="101" x="2944" y="639" width="16" height="64"/>
+  <object id="4081" name="enemyBorder" type="101" x="3024" y="639" width="16" height="64"/>
+  <object id="4082" name="enemyBorder" type="101" x="2944" y="703" width="96" height="16"/>
+  <object id="4076" name="enemyDarkArcher" type="102" x="5776" y="2861" width="50" height="50"/>
+  <object id="4083" name="enemyBorder" type="102" x="5696" y="2847" width="16" height="64"/>
+  <object id="4084" name="enemyBorder" type="102" x="5920" y="2847" width="16" height="64"/>
+  <object id="4085" name="enemyBorder" type="102" x="5696" y="2911" width="240" height="16"/>
+  <object id="4077" name="enemyDarkArcher" type="103" x="6716" y="2814" width="50" height="50"/>
+  <object id="4086" name="enemyBorder" type="103" x="6688" y="2800" width="16" height="64"/>
+  <object id="4087" name="enemyBorder" type="103" x="6784" y="2800" width="16" height="64"/>
+  <object id="4088" name="enemyBorder" type="103" x="6688" y="2864" width="112" height="16"/>
  </objectgroup>
  <objectgroup id="7" name="Doors" visible="0">
   <object id="3987" name="door" type="1" x="3185" y="3209" width="30" height="38"/>
@@ -822850,18 +822862,19 @@
   <object id="3991" name="door" type="3" x="2305" y="1113" width="30" height="38"/>
   <object id="3992" name="door" type="4" x="3617" y="1113" width="30" height="38"/>
   <object id="3993" name="door" type="3" x="2689" y="1529" width="30" height="38"/>
-  <object id="3994" name="door" type="4" x="2689" y="1529" width="30" height="38"/>
+  <object id="3994" name="door" type="4" x="3233" y="1529" width="30" height="38"/>
   <object id="3995" name="door" type="5" x="3697" y="1577" width="30" height="38"/>
   <object id="3997" name="door" type="5" x="4353" y="4569" width="30" height="38"/>
   <object id="3998" name="door" type="6" x="4353" y="4793" width="30" height="38"/>
   <object id="3999" name="door" type="6" x="3697" y="1801" width="30" height="38"/>
  </objectgroup>
  <objectgroup id="8" name="Gates" visible="0">
-  <object id="3708" name="gateO" type="2" x="3584" y="5136" width="16" height="30"/>
+  <object id="3708" name="gateO" type="2" x="3584" y="5135" width="16" height="32"/>
   <object id="3709" name="gateO" type="4" x="3376" y="527" width="16" height="64"/>
-  <object id="3710" name="gateС" type="4" x="2560" y="591" width="16" height="64"/>
-  <object id="3711" name="gateO" type="4" x="6720" y="2799" width="16" height="64"/>
-  <object id="3712" name="gateС" type="4" x="6080" y="2736" width="16" height="64"/>
+  <object id="3710" name="gateC" type="4" x="2560" y="463" width="16" height="64"/>
+  <object id="3711" name="gateO" type="4" x="6784" y="2800" width="16" height="64"/>
+  <object id="3712" name="gateC" type="4" x="6080" y="2735" width="16" height="64"/>
+  <object id="4078" name="gateO" type="4" x="6104" y="2799" width="16" height="64"/>
  </objectgroup>
  <objectgroup id="9" name="FallingRocks" visible="0"/>
  <objectgroup id="10" name="Solids">
@@ -823717,9 +823730,9 @@
   <object id="2727" name="solid" x="2286" y="463" width="290" height="49"/>
   <object id="2728" name="solid" x="2576" y="591" width="80" height="33"/>
   <object id="2729" name="solid" x="2576" y="621" width="64" height="19"/>
-  <object id="2730" name="solid" x="2687" y="623" width="49" height="5"/>
-  <object id="2731" name="solid" x="2767" y="655" width="49" height="4"/>
-  <object id="2732" name="solid" x="2848" y="687" width="48" height="4"/>
+  <object id="2730" name="solid" x="2672" y="623" width="64" height="5"/>
+  <object id="2731" name="solid" x="2752" y="655" width="64" height="4"/>
+  <object id="2732" name="solid" x="2832" y="687" width="64" height="4"/>
   <object id="2733" name="solid" x="2928" y="703" width="96" height="33"/>
   <object id="2734" name="solid" x="2944" y="737" width="64" height="15"/>
   <object id="2735" name="solid" x="2960" y="752" width="32" height="291"/>
@@ -823733,9 +823746,9 @@
   <object id="2743" name="solid" x="3376" y="592" width="48" height="448"/>
   <object id="2744" name="solid" x="3296" y="591" width="196" height="33"/>
   <object id="2745" name="solid" x="3312" y="621" width="69" height="19"/>
-  <object id="2746" name="solid" x="3216" y="623" width="48" height="5"/>
-  <object id="2747" name="solid" x="3136" y="655" width="48" height="5"/>
-  <object id="2748" name="solid" x="3056" y="687" width="48" height="5"/>
+  <object id="2746" name="solid" x="3200" y="623" width="64" height="5"/>
+  <object id="2747" name="solid" x="3120" y="655" width="64" height="5"/>
+  <object id="2748" name="solid" x="3040" y="687" width="64" height="5"/>
   <object id="2749" name="solid" x="3376" y="509" width="48" height="19"/>
   <object id="2750" name="solid" x="3376" y="463" width="336" height="49"/>
   <object id="2751" name="solid" x="3664" y="508" width="48" height="1012"/>
@@ -824507,6 +824520,7 @@
  <objectgroup id="12" name="Players">
   <object id="3713" name="playerO" x="3764" y="1584" width="20" height="30"/>
   <object id="3233" name="player" x="828" y="3105" width="20" height="30"/>
+  <object id="4074" name="dialogPerson" type="2" x="3620" y="5135" width="29" height="32"/>
  </objectgroup>
  <objectgroup id="13" name="Events">
   <object id="4056" name="dialogMessage" type="10" x="880" y="2880" width="46" height="254.667"/>
@@ -824520,12 +824534,28 @@
   <object id="4064" name="dialogMessage" type="18" x="1807.81" y="2212" width="37.1857" height="170.667"/>
   <object id="4065" name="dialogMessage" type="19" x="496" y="1841" width="16" height="158"/>
   <object id="4067" name="dialogMessage" type="20" x="2272" y="1102" width="17" height="49"/>
-  <object id="4068" name="dialogMessage" type="21" x="2592" y="463" width="17" height="128"/>
+  <object id="4068" name="dialogMessage" type="21" x="2616" y="416" width="17" height="175"/>
   <object id="4069" name="dialogMessage" type="22" x="3440" y="512" width="17" height="79"/>
   <object id="4070" name="dialogMessage" type="23" x="5344" y="2720" width="32" height="95"/>
   <object id="4071" name="dialogMessage" type="24" x="5520" y="2752" width="17" height="159"/>
   <object id="4072" name="dialogMessage" type="25" x="3872" y="2752" width="17" height="159"/>
-  <object id="4073" name="dialogMessage" type="26" x="6128" y="2784" width="17" height="79"/>
+  <object id="4073" name="dialogMessage" type="26" x="6144" y="2768" width="17" height="95"/>
+  <object id="4079" name="end" x="7000" y="2832" width="80" height="80"/>
+  <object id="4089" name="checkpoint" x="1121" y="5025" width="30" height="30"/>
+  <object id="4090" name="checkpoint" x="1121" y="4801" width="30" height="30"/>
+  <object id="4091" name="checkpoint" x="3185" y="2993" width="30" height="30"/>
+  <object id="4092" name="checkpoint" x="1780" y="2161" width="30" height="30"/>
+  <object id="4093" name="checkpoint" x="2305" y="1121" width="30" height="30"/>
+  <object id="4094" name="checkpoint" x="2470" y="561" width="30" height="30"/>
+  <object id="4095" name="checkpoint" x="3435" y="561" width="30" height="30"/>
+  <object id="4096" name="checkpoint" x="2689" y="1537" width="30" height="30"/>
+  <object id="4097" name="checkpoint" x="3233" y="1537" width="30" height="30"/>
+  <object id="4098" name="checkpoint" x="4353" y="4577" width="30" height="30"/>
+  <object id="4099" name="checkpoint" x="4353" y="4801" width="30" height="30"/>
+  <object id="4103" name="checkpoint" x="4900" y="2241" width="30" height="30"/>
+  <object id="4100" name="checkpoint" x="5287" y="2273" width="30" height="30"/>
+  <object id="4101" name="checkpoint" x="5416" y="2753" width="30" height="30"/>
+  <object id="4102" name="checkpoint" type="runes" x="5944" y="2881" width="30" height="30"/>
  </objectgroup>
  <objectgroup id="14" name="MovPlatforms">
   <object id="748" name="movingPlatform" type="1" x="1664" y="2320" width="48" height="16"/>

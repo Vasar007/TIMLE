@@ -18,6 +18,7 @@ class Gate : public Entity
                   const std::string& type);
     
         void close();
+        void raise();
         void checkCollisionWithMap(const float Dx, const float Dy);
         void update(const float dt) override;
 };

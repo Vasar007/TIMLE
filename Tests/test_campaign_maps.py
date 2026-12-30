@@ -124,6 +124,40 @@ class CampaignMaps(unittest.TestCase):
                     self.assertTrue(any(a < center for a in sides), "Missing left patrol border")
                     self.assertTrue(any(a > center for a in sides), "Missing right patrol border")
 
+    def test_castle_door_pairs_and_checkpoints_have_clear_landings(self):
+        objects = ET.parse(LEVELS / "Level2.tmx").findall("./objectgroup/object")
+
+        def bounds(obj):
+            x, y = (int(float(obj.get(axis))) for axis in ("x", "y"))
+            w, h = dimensions(obj)
+            if abs(float(obj.get("rotation", "0"))) == 180:
+                x, y = x - w, y - h
+            return x, y, x + w, y + h
+
+        doors = {obj.get("id"): obj for obj in objects if obj.get("name") == "door"}
+        self.assertEqual({key for key, obj in doors.items() if obj.get("type") == "3"},
+                         {"3991", "3993"})
+        self.assertEqual({key for key, obj in doors.items() if obj.get("type") == "4"},
+                         {"3992", "3994"})
+        checkpoints = [obj for obj in objects if obj.get("name") == "checkpoint"]
+        self.assertTrue(checkpoints)
+        for obj in [doors["3993"], doors["3994"], *checkpoints]:
+            with self.subTest(landing=obj.get("id")):
+                x, y, _, feet = bounds(obj)
+                floor = False
+                for other in objects:
+                    name = other.get("name", "")
+                    if other is obj or not name.startswith(("solid", "death", "gate", "enemy", "door")):
+                        continue
+                    left, top, right, bottom = bounds(other)
+                    if name == "solid" and top == feet and left <= x + 10 < right:
+                        floor = True
+                    if name == "door" and obj.get("name") == "checkpoint":
+                        continue
+                    if x < right and x + 20 > left and y < bottom and feet > top:
+                        self.fail(f"Landing overlaps {name} {other.get('id')}")
+                self.assertTrue(floor, "No floor at the landing")
+
     def test_moving_platforms_have_a_stop_in_both_directions(self):
         for path in sorted(LEVELS.glob("*.tmx")):
             root = ET.parse(path).getroot()

@@ -34,7 +34,6 @@ bool GameState::update(const sf::Time dt)
 #ifdef TIMLE_DEVELOPER
             _checkpointAtEnd = checkpoint();
 #endif
-            _playerInfo.resetData();
             requestStackPush(States::ID::GameOver);
         }
         else
@@ -54,8 +53,6 @@ bool GameState::update(const sf::Time dt)
 #ifdef TIMLE_DEVELOPER
         _checkpointAtEnd = checkpoint();
 #endif
-        // TODO: make the transfer progress to the next levels.
-        _playerInfo.resetData();
         requestStackPush(States::ID::GameOver);
     }
 

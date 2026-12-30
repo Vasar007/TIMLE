@@ -330,7 +330,7 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(status(ready=True)["x"], "3247")
             submit("checkpoint heinrich")
             checkpoint = status(ready=True)
-            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "1110000"))
+            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "1110000000000"))
             submit("step")
             submit("capture take")
             wait_for(process, run, "fresh capture", lambda s: s["scenes"] == "/Game")
@@ -393,20 +393,20 @@ class ReplayTests(unittest.TestCase):
                 return status()
 
             submit("checkpoint golem")
-            self.assertEqual(status(ready=True)["quests"], "1111100")
+            self.assertEqual(status(ready=True)["quests"], "1111100000000")
             self.assertGreater(float(move_right()["x"]), 8060)
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:golem")
 
             # Meet Heinrich through the real collision and dialog.
             submit("scene 1:object:507+commander")
-            self.assertEqual(status(ready=True)["quests"], "1100000")
+            self.assertEqual(status(ready=True)["quests"], "1100000000000")
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:object:507+commander")
             submit("step")
             earned = status()
             self.assertEqual((earned["scenes"], earned["dialog"], earned["quests"]),
-                             ("/Game/Dialog", "6", "1110000"))
+                             ("/Game/Dialog", "6", "1110000000000"))
             submit("resume")
             xdotool("key", "--delay", "100", "Escape", "Down", "Return", "grave")
             self.assertEqual(status()["scenes"], "/Game")
@@ -417,7 +417,7 @@ class ReplayTests(unittest.TestCase):
 
             # Cross the Shadow trigger and stay near his second landing.
             stopped = move_right()
-            self.assertEqual(stopped["quests"], "1110010")
+            self.assertEqual(stopped["quests"], "1110010000000")
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 xdotool("key", "Escape")
@@ -430,7 +430,7 @@ class ReplayTests(unittest.TestCase):
             submit("retry")
             retry = status(ready=True)
             self.assertEqual((retry["scene"], retry["x"], retry["quests"]),
-                             ("1:heinrich", "5056", "1110000"))
+                             ("1:heinrich", "5056", "1110000000000"))
             self.assertGreater(float(move_right()["x"]), 5056)
 
             submit("capture defaults")
@@ -545,6 +545,8 @@ class ReplayTests(unittest.TestCase):
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
         self.assertEqual(arrival["dialog"], "10")
+        self.assertEqual(arrival["choices"], "1,0,")
+        self.assertEqual(arrival["quests"][:7], "1110011")
         self.assertEqual(arrival["speaker"], "narrator")
         self.assertEqual(arrival["text"], text_id(
             "Повествование|Вы входите в замок у перевала. Десять лет назад его держали семь недель. "
@@ -1377,6 +1379,144 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(bottom["hp"], "1000")
                 self.assertIn(door, bottom["contacts"].split(","))
 
+    def test_the_valley_rune_replaces_the_castle_rune_bearer(self):
+        # After dialog 7, descend to the golem instead of walking past the shaft.
+        route = (SCRIPTS / "level-one.input").read_text()
+        past_shaft = "12 - Return\n138 Right -\n"
+        self.assertEqual(route.count(past_shaft), 1)
+        detour = (SCRIPTS / "golem-detour.moves").read_text()
+        script = self.root / "rune.input"
+        script.write_text(route.replace(past_shaft, detour) + (SCRIPTS / "castle.moves").read_text())
+        run = self.play("rune", "--play", script, "--expect-level", "3")
+        self.assertEqual(state(run, 1)["scenes"], "/Title")
+        fight = state(run, 10434)
+        self.assertEqual((fight["dialog"], fight["quests"][7]), ("8", "0"))
+        pedestal = state(run, 11355)
+        self.assertEqual((pedestal["dialog"], pedestal["quests"][4], pedestal["quests"][7]),
+                         ("9", "1", "1"))
+        castle = state(run, 16632)
+        self.assertEqual((castle["level"], castle["dialog"], castle["choices"]), ("2", "10", "1,1,"))
+        self.assertEqual(castle["quests"][7], "1")
+        self.assertNotRegex(castle["actors"], r"14@5[678][\d.]+,286[01][\d.]*:")
+        mountain = state(run, 38028)
+        self.assertEqual((mountain["level"], mountain["scenes"], mountain["choices"]), ("3", "/Game", "1,1,"))
+        self.assertEqual(mountain["quests"][:13], "1111111101111")
+
+    def test_title_through_both_cellars_to_the_mountain(self):
+        script = self.root / "castle.input"
+        script.write_text((SCRIPTS / "level-one.input").read_text() +
+                          (SCRIPTS / "castle.moves").read_text())
+        run = self.play("castle", "--play", script, "--expect-level", "3")
+        self.assertIn("scene=", (run / "run.txt").read_text().splitlines())
+        doors = []
+        dialogs = []
+        last_door = last_dialog = "0"
+        with (run / "trace.txt").open() as trace:
+            for line in trace:
+                row = parse_state(line)
+                if row["level"] != "2":
+                    continue
+                self.assertEqual(row["lives"], "3", row["tick"])
+                door = row.get("door", "0")
+                if door != "0" and door != last_door and row["scenes"] == "/Game/Transit":
+                    doors.append(door)
+                last_door = door
+                if row["dialog"] != "0" and row["dialog"] != last_dialog:
+                    dialogs.append(row["dialog"])
+                    if row["dialog"] == "21":
+                        self.assertEqual(row["quests"][9:11], "10")
+                    elif row["dialog"] == "22":
+                        self.assertEqual(row["quests"][10], "1")
+                    elif row["dialog"] == "27":
+                        self.assertEqual(row["quests"][7], "1")
+                    elif row["dialog"] == "26":
+                        self.assertEqual(row["quests"][11:13], "10")
+                last_dialog = row["dialog"]
+        self.assertEqual(doors, ["3988", "3990", "3994", "3997", "3999"])
+        self.assertEqual([d for d in dialogs if d in ("10", "15", "16", "21", "22", "24", "27", "26")],
+                         ["10", "15", "21", "22", "24", "27", "26"])
+        self.assertEqual((row["level"], row["scenes"], row["lives"]), ("3", "/Game", "3"))
+        self.assertEqual((row["x"], row["y"], row["hp"]), ("780", "2866", "1000"))
+        self.assertEqual((row["choices"], row["quests"][:13]), ("1,0,", "1110011101111"))
+        repeat = self.play("repeat", "--replay", run, "--expect-level", "3")
+        for file in ("trace.txt", "input.txt"):
+            self.assertTrue(filecmp.cmp(run / file, repeat / file, shallow=False), file)
+
+    def test_castle_shortcut_and_exit_are_locked_on_arrival(self):
+        for door in (3991, 3992):
+            with self.subTest(door=door):
+                run = self.play_moves(str(door), f"2:object:{door}", (1, "E"), (75, "-"))
+                row = state(run, 78)
+                self.assertEqual(row["door"], "0")
+                self.assertIn(str(door), row["contacts"].split(","))
+                self.assertEqual(row["scenes"], "/Game")
+        rock = self.play_moves("rock", "2:at:6976,2882", (25, "Right"))
+        row = state(rock, 27)
+        self.assertIn("4079", row["contacts"].split(","))
+        self.assertEqual(row["end"], "0")
+        self.assertEqual(row["scenes"], "/Game")
+
+    def test_skipping_heinrich_opens_the_cell_but_not_the_tower(self):
+        script = self.root / "cell.input"
+        script.write_text("timle.input 1 42\n3 - -\n1 - Down,Return\n50 - -\n50 Right -\n")
+        run = self.play("cell", "--play", script, "--scene", "2:at:3540,5137")
+        opening = state(run, 3)
+        self.assertEqual(opening["speaker"], "heinrich")
+        self.assertIn("22@3584,5135:", opening["actors"])
+        after = state(run, 104)
+        self.assertGreater(float(after["x"]), 3600)
+        self.assertEqual(after["scenes"], "/Game")
+        self.assertIn("22@3376,527:", after["actors"])
+        self.assertIn("22@6784,2800:", after["actors"])
+
+    def test_tower_guard_closes_the_gate_even_if_the_hero_skips_the_dialog(self):
+        script = self.root / "tower.input"
+        script.write_text("timle.input 1 42\n2 - -\n15 Right -\n1 - Down,Return\n"
+                          "95 - -\n45 Left -\n")
+        run = self.play("tower", "--play", script, "--scene", "2:at:2590,561")
+        self.assertEqual(state(run, 17)["speaker"], "guard")
+        row = state(run, 158)
+        self.assertEqual(row["scenes"], "/Game")
+        self.assertEqual(row["x"], "2576")
+        self.assertIn("22@3376,527:", row["actors"])
+        self.assertEqual(row["quests"][10], "0")
+
+    def test_tower_retry_reopens_the_gate_for_a_second_attempt(self):
+        # Clear the first three ledges and walk off the fourth into the pit.
+        script = self.root / "retry.input"
+        script.write_text("timle.input 1 42\n2 - -\n101 Right -\n1 - Down,Return\n40 - -\n"
+                          "49 Right -\n420 Space -\n55 Right -\n420 Space -\n55 Right -\n420 Space -\n"
+                          "43 Right -\n450 - -\n140 Right -\n51 - -\n")
+        run = self.play("retry", "--play", script, "--scene", "2:object:4094")
+        self.assertEqual(state(run, 1)["x"], "2475")
+        self.assertEqual(state(run, 90)["dialog"], "21")
+        fall = state(run, 1700)
+        self.assertIn("2951", fall["contacts"].split(","))
+        self.assertEqual((fall["hp"], fall["quests"][9:11]), ("0", "10"))
+        closed = re.search(r"23@2560,(527[.0-9]*):", fall["actors"])
+        self.assertIsNotNone(closed)
+        retry = state(run, 1900)
+        self.assertIn("23@2560,463:", retry["actors"])
+        self.assertEqual((retry["x"], retry["y"], retry["lives"]), ("2470", "561", "2"))
+        self.assertEqual((retry["hp"], retry["quests"][9:11]), ("1000", "00"))
+        entrance = state(run, 2200)
+        self.assertGreater(float(entrance["x"]), 2616)
+        self.assertEqual((entrance["quests"][9:11], entrance["lives"]), ("10", "2"))
+        self.assertIn(closed[0], state(run, 2247)["actors"])
+
+    def test_the_castle_rune_requires_defeating_its_archer(self):
+        scene = "2:at:5580,2881"
+        idle = self.play_moves("idle", scene, (280, "-"))
+        waiting = state(idle, 282)
+        self.assertEqual(waiting["quests"][7], "0")
+        self.assertEqual(waiting["scenes"], "/Game")
+        fight = self.play_moves("fight", scene, (280, "Space"))
+        victory = state(fight, 282)
+        self.assertEqual(victory["dialog"], "27")
+        self.assertEqual(victory["quests"][7], "1")
+        self.assertIn("22@6104,2799:", victory["actors"])
+        self.assertEqual(victory["end"], "0")
+
     def test_return_to_the_upper_door(self):
         run = self.play_moves("return", "2:at:2672,1537",
                               (82, "Left"), (14, "-"), (106, "Right"))
@@ -1471,7 +1611,8 @@ class ReplayTests(unittest.TestCase):
             (3987, "Up", 1121, 5017),
             (3987, "Left", 1121, 5017),
             (3988, "Up", 3185, 3209),
-            (3991, "Right", 2689, 1529),
+            # The tower guard locks 3991. The return through its partner stays open.
+            (3993, "Right", 2305, 1113),
         ):
             with self.subTest(source=source, key=key):
                 name = f"arrival-{source}-{key}"
@@ -1584,6 +1725,7 @@ class ReplayTests(unittest.TestCase):
             for row in trace:
                 self.assertNotIn("+Transit,", parse_state(row)["changes"])
         self.assertEqual(state(run, 88)["scenes"], "/Game")
+        self.assertEqual(state(run, 88)["level"], "1")
 
     def test_lower_platform_reverses_at_both_stops(self):
         run = self.play_moves("platforms", "2:at:5287,2273", (458, "-"))
@@ -1910,10 +2052,10 @@ class ReplayTests(unittest.TestCase):
         # Approach the 32-pixel ledge on foot and the 48-pixel ledge with a jump.
         for start, moves, contact, floor, y in (
             ("1887,1953", ((23, "Left"),), 20, 2588, 1969),
-            ("2918,673", ((1, "Left,Up"), (33, "Left")), 18, 2732, 657),
+            ("5654,2497", ((1, "Left,Up"), (33, "Left")), 66, 2909, 2497),
         ):
             with self.subTest(start=start):
-                run = self.play_moves(start, "2:at:" + start, *moves, (110, "-"))
+                run = self.play_moves(start, "2:at:" + start, *moves, (130, "-"))
                 strike = contact + 30
                 landing = state(run, strike - 1)["x"]
                 with (run / "trace.txt").open() as trace:
@@ -1927,6 +2069,16 @@ class ReplayTests(unittest.TestCase):
                         self.assertEqual(frame["x"], landing, tick)
                         self.assertEqual((frame["y"], frame["ground"]), (str(y), "1"), tick)
                         self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_the_wider_tower_ledge_has_room_for_a_safe_landing(self):
+        run = self.play_moves("tower-ledge", "2:at:2918,673", (1, "Left,Up"), (33, "Left"), (110, "-"))
+        self.assert_soldier_contact(state(run, 26), 0)
+        self.assertAlmostEqual(float(state(run, 55)["x"]), 2862.18, delta=0.01)
+        self.assert_soldier_contact(state(run, 56), 0)
+        for tick in (56, 57, 146):
+            frame = state(run, tick)
+            self.assertEqual((frame["x"], frame["y"], frame["hp"]), ("2832", "657", "1000"))
+            self.assertIn("2732", frame["contacts"].split(","))
 
     def test_blocked_soldier_strike_deals_damage_once(self):
         # Land near the left edge. The returning soldier blocks the right landing.

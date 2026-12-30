@@ -158,6 +158,10 @@ void World::update(sf::Time dt)
             _playerHero->x + (_playerHero->mWidth / 2.f), 
             _playerHero->y + 6.f, 7, 7, static_cast<int>(_playerHero->mState))
         );
+        if (_playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
+        {
+            _entities.back()->mDamage += 10;
+        }
         // Play bullet's sound.
         _sound.play();
     }
@@ -194,8 +198,9 @@ void World::update(sf::Time dt)
     guideMissiles();
 
     _playerInfo.mDialogNumber = 0;
-    if (_playerHero->mDialogNumber != 0)
+    if (_playerHero->mDialogNumber != 0 && _playerHero->mHitpoints > 0)
     {
+        _playerInfo.visitTrigger(_playerHero->mDialogNumber);
         _playerInfo.showDialog(texts::catalog().select(_playerInfo, _playerHero->mDialogNumber));
     }
 }
@@ -554,6 +559,11 @@ void World::buildScene()
         }
     }
 
+    if (_currentLevelNumber == 2)
+    {
+        catalog.select(_playerInfo, 27);
+    }
+
     _worldContext.buildBossData();
 
     // Add player.
@@ -622,6 +632,7 @@ void World::addObjects()
                                           static_cast<int>(object.rect.width),
                                           static_cast<int>(object.rect.height), object.type)
         );
+        _entities.back()->mMapId = object.id;
     }
 
     for (const auto& object : _level->get_objects("enemyGoblin"))
@@ -743,12 +754,18 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDarkArcher"))
     {
+        if (_currentLevelNumber == 2 && object.id == PlayerInfo::RuneBearer &&
+            _playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
+        {
+            continue;
+        }
         _entities.emplace_back(
             std::make_unique<DarkArcher>(Type::ID::DarkArcher, _textures, _fonts, *_level,
                                          object.rect.left, object.rect.top,
                                          static_cast<int>(object.rect.width),
                                          static_cast<int>(object.rect.height), object.type)
         );
+        _entities.back()->mMapId = object.id;
     }
 
     // Add falling rocks, not enemy.
@@ -767,6 +784,7 @@ void World::addObjects()
             std::make_unique<Gate>(Type::ID::OpeningGate, _textures, _fonts, *_level,
                                    object.rect.left, object.rect.top, 16, object.type)
         );
+        _entities.back()->mMapId = object.id;
     }
 
     // Add closing gates, not enemy.
@@ -776,6 +794,7 @@ void World::addObjects()
             std::make_unique<Gate>(Type::ID::ClosingGate, _textures, _fonts, *_level,
                                    object.rect.left, object.rect.top, 16, object.type)
         );
+        _entities.back()->mMapId = object.id;
     }
 
     // Add open-closing gates, not enemy.
@@ -875,7 +894,7 @@ void World::updateDoorContact()
     // A level or scene can start in a doorway. Accept input on the first update.
     for (const auto& door : _doors)
     {
-        if (_playerHero->getRect().intersects(door.rect))
+        if (_playerInfo.canUseDoor(door.id) && _playerHero->getRect().intersects(door.rect))
         {
             _playerInfo.mCanTransit = true;
             _playerInfo.mNumberOfDoor = {door.id, door.type};
@@ -1043,6 +1062,23 @@ void World::handleCollisions(const float dt)
     std::vector<Enemy*> wounded;
     for (auto it = _entities.begin(); it != _entities.end(); ++it)
     {
+        if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
+        {
+            auto& gate = static_cast<Gate&>(**it);
+            // The hero can turn back under a gate before it reaches the floor.
+            if (!_playerInfo.castleGateClosed(gate.mMapId) || playerRect.left + playerRect.width <= gate.x)
+            {
+                if (gate.mIsAttacked)
+                {
+                    gate.raise();
+                }
+            }
+            else if (playerRect.left >= gate.x + gate.mWidth)
+            {
+                gate.close();
+            }
+        }
+
         if (!battleRect.intersects((*it)->getRect()))
         {
             continue;
@@ -1133,7 +1169,7 @@ void World::handleCollisions(const float dt)
         }
 
         /// Closing the gates.
-        if ((*it)->mTypeID == Type::ID::ClosingGate && !(*it)->mIsAttacked)
+        if (_currentLevelNumber != 2 && (*it)->mTypeID == Type::ID::ClosingGate && !(*it)->mIsAttacked)
         {
             sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth), 
                                      static_cast<float>((*it)->mHeight));
@@ -1156,17 +1192,19 @@ void World::handleCollisions(const float dt)
         /// Opening of the gates.
         if ((*it)->mTypeID == Type::ID::OpeningGate && !(*it)->mIsStarted)
         {
-            if ((*it)->type == "3" && _playerInfo.mQuests.at(PlayerInfo::Quest::TalkWithOswald))
+            if (_currentLevelNumber == 2)
+            {
+                (*it)->mIsStarted = _playerInfo.canOpenCastleGate((*it)->mMapId);
+            }
+            else if ((*it)->type == "3" && _playerInfo.mQuests.at(PlayerInfo::Quest::TalkWithOswald))
             {
                 (*it)->mIsStarted = true;
             }
-
-            if ((*it)->type == "4" && _playerHero->mActivatedGate)
+            else if ((*it)->type == "4" && _playerHero->mActivatedGate)
             {
                 (*it)->mIsStarted = true;
             }
-
-            if ((*it)->type == "5" && _playerInfo.mQuests.at(PlayerInfo::Quest::KillShadow))
+            else if ((*it)->type == "5" && _playerInfo.mQuests.at(PlayerInfo::Quest::KillShadow))
             {
                 (*it)->mIsStarted = true;
             }
@@ -1500,7 +1538,8 @@ void World::handleCollisions(const float dt)
         }
 #endif
         /// If faced two objects: Player and DialogPerson...
-        if (playerRect.intersects((*it)->getRect()) && ((*it)->mTypeID == Type::ID::Oswald ||
+        if (_currentLevelNumber == 1 && playerRect.intersects((*it)->getRect()) &&
+            ((*it)->mTypeID == Type::ID::Oswald ||
             (*it)->mTypeID == Type::ID::Heinrich) && !(*it)->mIsEnd &&
             _playerHero->mHitpoints > 0)
         {
@@ -1542,7 +1581,8 @@ void World::handleCollisions(const float dt)
         }
 
         /// Add the closed gate in the solid objects to check collisions.
-        if ((*it)->mTypeID == Type::ID::ClosingGate && (*it)->mIsEnd && !(*it)->mIsSpawn &&
+        if (_currentLevelNumber != 2 && (*it)->mTypeID == Type::ID::ClosingGate &&
+            (*it)->mIsEnd && !(*it)->mIsSpawn &&
             _playerHero->mHitpoints > 0)
         {
             (*it)->mIsSpawn = true;
@@ -1628,6 +1668,10 @@ void World::handleCollisions(const float dt)
                     (*it2)->mTypeID == Type::ID::AlliedBullet && (*it)->mHitpoints > 0)
                 {
                     (*it)->mHitpoints -= (*it2)->mDamage;
+                    if ((*it)->mHitpoints <= 0)
+                    {
+                        _playerInfo.defeatCastleGuard((*it)->mMapId);
+                    }
                     (*it2)->mLife = false;
                 }
 
@@ -1736,6 +1780,11 @@ void World::handleCollisions(const float dt)
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)
                     {
+                        _playerInfo.defeatCastleGuard((*it)->mMapId);
+                        if (_currentLevelNumber == 2 && (*it)->mMapId == PlayerInfo::RuneBearer)
+                        {
+                            _playerHero->mDialogNumber = 27;
+                        }
                         _effects.emplace_back(
                             std::make_unique<Bloodsplat>(Type::ID::Bloodsplat,
                                                          _textures.get(Textures::ID::Bloodsplat),

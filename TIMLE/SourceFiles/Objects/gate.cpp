@@ -39,6 +39,15 @@ void Gate::close()
     mIsAttacked = true;
 }
 
+void Gate::raise()
+{
+    mIsAttacked = false;
+    mIsEnd = false;
+    y = mWaySizeUp;
+    dy = 0.05f;
+    mSprite.setPosition(x + mWidth / 2.f, y + mHeight / 2.f);
+}
+
 void Gate::checkCollisionWithMap(const float, const float Dy)
 {
     for (auto& mLevelObject : mLevelObjects)

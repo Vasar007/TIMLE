@@ -277,6 +277,12 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                 mHitpoints = 0;
             }
 
+            if (object.name == "checkpoint" && mHitpoints > 0 && mPlayerInfo.getLevelNumber() == 2 &&
+                (object.type != "runes" || mPlayerInfo.canOpenCastleGate(PlayerInfo::FireHallEntrance)))
+            {
+                mPlayerInfo.mLastSavePoint = {object.rect.left, object.rect.top + object.rect.height - mHeight};
+            }
+
             // Если встретили диалог
             if (object.name == "dialogMessage")
             {
@@ -293,7 +299,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
             }
 
             // Если встретили переход
-            if (object.name == "door")
+            if (object.name == "door" && mPlayerInfo.canUseDoor(object.id))
             {
                 transitFound = true;
                 mPlayerInfo.mCanTransit = true;
@@ -301,7 +307,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
             }
 
             // Если встретили конец уровня
-            if (object.name == "end")
+            if (object.name == "end" && mHitpoints > 0 && mPlayerInfo.canLeaveLevel())
             {
                 mIsRichedEnd = true;
             }
@@ -364,7 +370,7 @@ void Player::arriveAtDoor(float left, float top) noexcept
 
 void Player::update(const float dt)
 {
-    if (mPlayerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
+    if (mPlayerInfo.getLevelNumber() == 1 && mPlayerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
     {
         mGotKey = true;
     }
@@ -618,6 +624,15 @@ void Player::update(const float dt)
         y = mPlayerInfo.mLastSavePoint.y;
         mPlayerInfo.mCanTransit = false;
         mCurrentDeath = 0.f;
+        if (mPlayerInfo.getLevelNumber() == 2)
+        {
+            dx = dy = mSpeed = mOnPlatform = 0.f;
+            _beforeJump = _afterJump = _fallingHeight = 0.f;
+            mDoubleJump = mCanDoubleJump = mPressJump = false;
+            mOnGround = true;
+            mDialogNumber = 0;
+            mPlayerInfo.mNeedTransit = false;
+        }
         mPlayerInfo.mCanRessurect = false;
     }
 }
