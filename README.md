@@ -60,7 +60,7 @@ uses separate folders for the build and the installed game.
 To test each TMX file in `TIMLE/Levels` without a game build, use
 Python 3 with no extra packages. Run `python3 -B Tests/test_campaign_maps.py -v`
 on Linux or `py -3 -B Tests/test_campaign_maps.py -v` on Windows.
-AppVeyor and the Linux job in GitHub Actions run this test.
+The Linux job in GitHub Actions runs this test.
 It compares each layer with the map size and makes sure that
 its tile IDs fit the PNG tile sheet.
 
