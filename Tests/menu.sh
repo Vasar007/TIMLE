@@ -45,7 +45,7 @@ wait_for_replacement() {
            [[ $geometry == *"WIDTH=$width"$'\n'"HEIGHT=$height"$'\n'* ]] &&
            [[ $geometry == *"$position"* ]]; then
             window=$candidate
-            /usr/bin/python3 -B "$icon_test" "$window"
+            /usr/bin/python3 -B "$icon_test" "$PWD" "$window"
             return
         fi
         sleep 0.05
@@ -70,7 +70,7 @@ timeout 5s xdotool key --window "$window" grave Up Return
 wait_for_quit "the grave key on the title"
 
 start_game
-/usr/bin/python3 -B "$icon_test" "$window"
+/usr/bin/python3 -B "$icon_test" "$PWD" "$window"
 desktop=$(timeout 5s xdotool getdisplaygeometry)
 read -r width height <<< "$desktop"
 echo "Resize the menu and switch to fullscreen and back with F11."

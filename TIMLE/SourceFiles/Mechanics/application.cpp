@@ -46,8 +46,13 @@ Application::Application()
 
     _textures.load(Textures::ID::TitleScreen,    "Media/Textures/Menu/Back.png");
     const sf::IntRect rider(1086, 675, 240, 240);
-    _windowIcon.create(rider.width, rider.height);
-    _windowIcon.copy(_textures.get(Textures::ID::TitleScreen).copyToImage(), 0, 0, rider);
+    const auto& title = _textures.get(Textures::ID::TitleScreen);
+    if (title.getSize().x >= static_cast<unsigned>(rider.left + rider.width) &&
+        title.getSize().y >= static_cast<unsigned>(rider.top + rider.height))
+    {
+        _windowIcon.create(rider.width, rider.height);
+        _windowIcon.copy(title.copyToImage(), 0, 0, rider);
+    }
     configureWindow();
 
     _textures.load(Textures::ID::ButtonNormal,   "Media/Textures/Menu/ButtonNormal.png");
@@ -106,7 +111,10 @@ void Application::configureWindow()
 {
     _pressedKeys.reset();
     const auto size = _windowIcon.getSize();
-    _window.setIcon(size.x, size.y, _windowIcon.getPixelsPtr());
+    if (size.x && size.y)
+    {
+        _window.setIcon(size.x, size.y, _windowIcon.getPixelsPtr());
+    }
     _window.setKeyRepeatEnabled(false);
     _window.setVerticalSyncEnabled(_verticalSync);
     _window.setView(GUI::uiView(_window.getSize()));
