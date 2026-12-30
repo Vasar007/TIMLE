@@ -1,0 +1,3 @@
+image: Ubuntu
+build_script:
+  - sh: python3 -B Tests/test_campaign_maps.py -v

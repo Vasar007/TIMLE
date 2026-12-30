@@ -51,6 +51,12 @@ ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 cmake --install out/build --config Release --prefix out/game
 ```
 
+To test the maps without a build, run
+`python3 -B Tests/test_campaign_maps.py -v`. AppVeyor runs this test.
+It compares the layers with the map size and makes sure that
+each tile ID fits the PNG tile sheet. GitHub Actions builds and
+tests the game on Linux and Windows.
+
 In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
 Start the game from the folder that contains `Media` and `Levels`.
 Press Space to open the menu. Use the arrow keys to select an
