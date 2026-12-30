@@ -57,9 +57,7 @@ void DarkSoldier::checkCollisionWithMap(const float Dx, const float Dy)
 void DarkSoldier::update(const float dt)
 {
     // Притяжение к земле
-    dy += 0.0015f * dt;
-    y += dy * dt;
-    checkCollisionWithMap(0.f, dy);
+    fall(dt);
 
     if (mIsTurned)
     {
@@ -69,20 +67,16 @@ void DarkSoldier::update(const float dt)
 
     if (mLife && (mHitpoints > 0))
     {
-        if (!mIsAttacked && !mIsTurned)
+        const bool moving = !mIsAttacked && !mIsTurned;
+        walk(dt);
+        if (moving)
         {
-            x += dx * dt;
             mSprite.setPosition(x + (mWidth / 2.f) - 4.f, y + (mHeight / 2.f) - 7.f);
-        }
-        else if (!mIsTurned)
-        {
-            mSprite.setPosition(x + (mWidth / 2.f) - 4.f, y + (mHeight / 2.f) - 6.f);
         }
         else
         {
             mSprite.setPosition(x + (mWidth / 2.f) - 4.f, y + (mHeight / 2.f) - 6.f);
         }
-        checkCollisionWithMap(dx, 0.f);
 
         mCurrentFrame += 0.005f * dt;
         if (mCurrentFrame > 5.f)

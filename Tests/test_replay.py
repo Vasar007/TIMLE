@@ -785,6 +785,110 @@ class ReplayTests(unittest.TestCase):
                 self.assertTrue(steps.issubset(contacts), steps - contacts)
                 self.play(direction + "-repeat", "--replay", run)
 
+    def test_hit_turns_the_dwarf_and_its_nearby_ally(self):
+        for fire in (False, True):
+            with self.subTest(fire=fire):
+                run = self.play_moves(f"call-{fire}", "1:at:6400,1106",
+                                      (1, "Right,Space" if fire else "Right"), (80, "-"))
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace]
+                pair = [(enemy_on_floor(row, 8, 1136, 6384, 6590),
+                         enemy_on_floor(row, 8, 1136, 6590)) for row in rows[38:]]
+                if fire:
+                    hit = next(i for i, (first, _) in enumerate(pair) if first.hp == 50)
+                    self.assertGreater(hit, 0)
+                    self.assertEqual([actor.pose.scale for actor in pair[hit - 1]], [-0.5, -0.5])
+                    first, ally = pair[hit]
+                    self.assertEqual(ally.hp, 75)
+                    self.assertEqual((first.pose.scale, ally.pose.scale), (0.5, 0.5))
+                    for actor, after in zip(pair[hit], pair[hit + 1]):
+                        self.assertLess(after.x, actor.x)
+                else:
+                    for first, ally in pair:
+                        self.assertEqual((first.hp, ally.hp), (75, 75))
+                        self.assertEqual((first.pose.scale, ally.pose.scale), (-0.5, -0.5))
+
+    def test_distant_dwarf_keeps_patrolling_after_a_hit(self):
+        run = self.play_moves("distant", "2:at:1760,4753", (1, "Right,Space"), (89, "-"))
+        with (run / "trace.txt").open() as trace:
+            rows = [parse_state(line) for line in trace]
+        # Before the first direction key, the idle hero faces right.
+        near = [enemy_on_floor(row, 8, 4783, 1700, 1750) for row in rows[1:3]]
+        self.assertAlmostEqual(near[1].x - near[0].x, 1.8, delta=0.01)
+        hit = next(i for i, row in enumerate(rows) if re.search(r"8@19[\d.]+,4756:50,", row["actors"]))
+        for row in rows[hit:hit + 5]:
+            far = re.search(r"8@(2[12][\d.]+),4756:75,", row["actors"])
+            self.assertIsNotNone(far, row["tick"])
+            self.assertAlmostEqual(float(far[1]), 2080 + (int(row["tick"]) - 1) * 1.2, delta=0.1)
+
+    def test_goblin_pursues_when_the_hero_turns_away(self):
+        for key, direction in (("Left", -1), ("Right", 1)):
+            with self.subTest(key=key):
+                run = self.play_moves(f"pursuit-{key}", "1:at:930,930", (10, key))
+                def goblin_x(tick):
+                    return float(re.search(r"6@([\d.]+),932:50,", state(run, tick)["actors"])[1])
+                self.assertAlmostEqual(goblin_x(3) - goblin_x(2), 1.12, delta=0.01)
+                speed = 1.68 if direction < 0 else 1.12
+                self.assertAlmostEqual(goblin_x(12) - goblin_x(3), direction * 9 * speed, delta=0.02)
+
+    def test_goblin_cannot_pursue_past_the_patrol_border(self):
+        run = self.play_moves("limit", "1:at:6592,946", (1, "Right"), (60, "-"))
+        with (run / "trace.txt").open() as trace:
+            for line in trace:
+                row = parse_state(line)
+                goblin = re.search(r"6@(65[\d.]+),948:50,", row["actors"])
+                self.assertIsNotNone(goblin)
+                self.assertLessEqual(float(goblin[1]) + 25, 6576)
+                if int(row["tick"]) >= 16:
+                    self.assertEqual(float(goblin[1]) + 25, 6576)
+
+    def test_dwarf_steps_up_at_the_end_of_its_patrol(self):
+        # Only one pixel of tread 1681 lies inside patrol 100. The border is at x=2608.
+        run = self.play_moves("tread", "2:at:2310,1585", (140, "-"))
+        with (run / "trace.txt").open() as trace:
+            actors = [parse_state(line)["actors"] for line in trace]
+        self.assertIn("8@2475,1587:75,", actors[0])
+        self.assertIn("8@2568,1584:75,", actors[90])
+        self.assertRegex(actors[-1], r"8@25[\d.]+,1587:75,")
+        for frame in actors:
+            dwarf = re.search(r"8@(2[45][\d.]+),158[47]:75,", frame)
+            self.assertIsNotNone(dwarf)
+            self.assertLessEqual(float(dwarf[1]) + 40, 2608)
+
+    def test_idle_commander_keeps_the_patrol_across_the_stairwell(self):
+        run = self.play_moves("patrol", "2:at:2310,1585", (270, "-"))
+        positions = []
+        with (run / "trace.txt").open() as trace:
+            for line in trace:
+                commander = re.search(r"10@(3[34][0-9.]+),5028:100,", parse_state(line)["actors"])
+                self.assertIsNotNone(commander)
+                positions.append(float(commander[1]))
+        self.assertEqual((min(positions), max(positions)), (3300, 3432))
+
+    def test_hovering_archer_retreats_from_the_patrol_limit(self):
+        # The dark archer hovers. A low ceiling must not trap it on a ground step.
+        run = self.play_moves("hover", "2:at:2310,1585", (106, "-"))
+        for tick, x in ((73, 1982.8), (106, 1943.2)):
+            row = state(run, tick)
+            archer = re.search(r"14@(19[0-9.]+),193[23][0-9.]*:100,", row["actors"])
+            self.assertIsNotNone(archer)
+            self.assertAlmostEqual(float(archer[1]), x, delta=0.01)
+
+    def test_mage_casts_through_the_ceiling_only_inside_its_circle(self):
+        # Mage 5977 is below solids 4820 and 4821. Both starts are above and to its left.
+        for x, y, inside in ((6150, 4178, True), (5980, 4066, False)):
+            with self.subTest(x=x):
+                run = self.play_moves(f"circle-{x}", f"3:at:{x},{y}", (65, "-"))
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace]
+                for row in rows:
+                    self.assertIn("7@6203,4280:150,", row["actors"])
+                strike = f"17@{x + 5},{y - 15}:"
+                self.assertEqual(any(strike in row["actors"] for row in rows), inside)
+                if inside:
+                    cast = next(row for row in rows if strike in row["actors"])
+                    self.assertEqual(enemy_on_floor(cast, 7, 4320, 6200).pose.scale, -0.5)
+
     def test_archer_holds_the_patrol_edge(self):
         # Jump over the step into archer 314's sight during its first wait at the right edge.
         run = self.play_moves("edge", "1:at:10192,1298", (16, "-"), (1, "Up"),
@@ -930,16 +1034,22 @@ class ReplayTests(unittest.TestCase):
             ("commander-right", "2:at:3450,5025", 10, 5055, "Left", -0.5, (1500, 160)),
             ("dark-left", "2:at:2385,2593", 14, 2623, "Right", -0.75, (76, 152)),
             ("dark-right", "2:at:2465,2593", 14, 2623, "Left", 0.75, (76, 152)),
-            ("dwarf-border", "2:at:2050,4753", 8, 4783, "Right", -0.5, (1500, 0)),
+            ("dwarf-border", "2:at:2270,4753", 8, 4783, "Left", -0.5, (1500, 0)),
         ):
             with self.subTest(scene=name):
-                run = self.play_moves(name, scene, (1, f"{aim},Space"),
+                # Fire from beyond the right border so the first two hits keep the dwarf facing it.
+                approach = ((24, "Right"), (11, "-")) if name == "dwarf-border" else ()
+                run = self.play_moves(name, scene, *approach, (1, f"{aim},Space"),
                                       (144, "Space"), (110, "-"))
                 with (run / "trace.txt").open() as trace:
                     rows = [parse_state(line) for line in trace][2:]
-                # At the border two other dwarves approach from behind the hero.
-                min_x = 2050 if name == "dwarf-border" else 0
-                enemies = [enemy_on_floor(row, kind, floor, min_x) for row in rows]
+                # Follow the leading dwarf as the other two enter the camera from the left.
+                enemies = []
+                for row in rows:
+                    min_x = 0
+                    if name == "dwarf-border":
+                        min_x = enemies[-1].x if enemies else 2050
+                    enemies.append(enemy_on_floor(row, kind, floor, min_x))
                 hit = next((i for i, enemy in enumerate(enemies) if enemy.hp <= 0), None)
                 self.assertIsNotNone(hit, "The arrows did not kill the target")
                 self.assertGreater(hit, 0)
@@ -1316,7 +1426,14 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(state(run, 68)["scenes"], "/Game")
                 settled = state(run, 205)
                 self.assertEqual(settled["lives"], "3")
-                self.assertEqual(settled["hp"], "1000")
+                self.assertEqual(state(run, 99)["hp"], "1000")
+                if source == 3988:
+                    # The ghost beside door 3987 catches the idle hero after landing.
+                    self.assert_ghost_strike(run, 125)
+                    self.assert_ghost_strike(run, 194)
+                    self.assertEqual(settled["hp"], "900")
+                else:
+                    self.assertEqual(settled["hp"], "1000")
                 self.assertEqual(settled["ground"], "1")
                 self.assertAlmostEqual(float(settled["y"]), y + 8, delta=1)
 
@@ -1329,6 +1446,11 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((arrival["door"], arrival["y"], arrival["ground"]), ("3988", "5017", "0"))
         self.assertEqual(state(run, 99)["y"], "5025")
 
+    def assert_ghost_strike(self, run, tick):
+        strike = state(run, tick)
+        self.assertRegex(strike["hits"], r"^3@3134[.0-9]*,3211:50,$")
+        self.assertEqual(int(state(run, tick - 1)["hp"]) - int(strike["hp"]), 50)
+
     def test_immediate_return_does_not_count_as_a_fall_between_rooms(self):
         run = self.play("quick-return", "--play", SCRIPTS / "door-return.input",
                         "--scene", "2:object:3988")
@@ -1336,7 +1458,9 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 132)["door"], "3988")
         settled = state(run, 169)
         self.assertEqual((settled["ground"], settled["y"]), ("1", "5025"))
-        self.assertEqual((settled["lives"], settled["hp"]), ("3", "1000"))
+        self.assert_ghost_strike(run, 125)
+        self.assertEqual(state(run, 132)["hp"], "950")
+        self.assertEqual((settled["lives"], settled["hp"]), ("3", "950"))
 
     def test_door_presses(self):
         scene = ("--scene", "2:object:3987")

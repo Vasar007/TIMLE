@@ -17,6 +17,7 @@
 #include "Enemies/golem.hpp"
 #include "Enemies/goblin.hpp"
 #include "Enemies/minotaur_mage.hpp"
+#include "Enemies/reactions.hpp"
 #include "Enemies/tentacle.hpp"
 #include "Objects/dead_man.hpp"
 #include "Objects/dialog_person.hpp"
@@ -92,8 +93,18 @@ void World::update(sf::Time dt)
         _worldContext.processGolemDarkEvents(_worldView, _entities);
     }
 
+    int facing = 0;
+    if (_playerHero->mLife && _playerHero->mHitpoints > 0)
+    {
+        // The idle sprite faces right before the first movement key.
+        facing = _playerHero->mState == Player::State::Left ? -1 : 1;
+    }
     for (auto it = _entities.begin(); it != _entities.end();)
     {
+        if (auto* enemy = dynamic_cast<Enemy*>(it->get()))
+        {
+            enemy->pursue(_playerHero->getRect(), facing);
+        }
         // Call the update function for objects.
         (*it)->update(static_cast<float>(dt.asMilliseconds()));
         if ((*it)->mLife)
@@ -238,6 +249,16 @@ void World::draw()
                         entity->getBodyRect(), sf::Color::Transparent, sf::Color::Black, 1.f
                     );
                     _window.draw(bodyShape);
+                    if (entity->mTypeID == Type::ID::MinotaurMage && entity->mHitpoints > 0)
+                    {
+                        sf::CircleShape sight(reactions::mageRadius);
+                        sight.setOrigin(reactions::mageRadius, reactions::mageRadius);
+                        sight.setPosition(entity->getCenter());
+                        sight.setFillColor(sf::Color::Transparent);
+                        sight.setOutlineColor(sf::Color::Black);
+                        sight.setOutlineThickness(1.f);
+                        _window.draw(sight);
+                    }
                     break;
                 }
 
@@ -1018,6 +1039,7 @@ void World::handleCollisions(const float dt)
 
     _worldContext.processMainEvents(_playerInfo, _audioManager);
 
+    std::vector<Enemy*> wounded;
     for (auto it = _entities.begin(); it != _entities.end(); ++it)
     {
         if (!battleRect.intersects((*it)->getRect()))
@@ -1052,46 +1074,11 @@ void World::handleCollisions(const float dt)
         /// Special attack of MinotaurMage.
         if ((*it)->mTypeID == Type::ID::MinotaurMage && (*it)->mHitpoints > 0)
         {
-            sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth), 
-                                     static_cast<float>((*it)->mHeight));
-            std::size_t distance = 0;
-            bool isNeedFind = true;
-
-            while (distance < 10 && isNeedFind)
+            if (_playerHero->mLife && _playerHero->mHitpoints > 0 &&
+                reactions::mageSees((*it)->getCenter(), _playerHero->getCenter()))
             {
-                if (findPlayer.intersects(playerRect) && _playerHero->mLife)
-                {
-                    (*it)->mIsAttacked = true;
-                    break;
-                }
-
-                if ((*it)->dx > 0.f)
-                {
-                    findPlayer.left += 30.f;
-                }
-                else
-                {
-                    findPlayer.left -= 30.f;
-                }
-
-                // TODO: redo this loop because it's very ineffective.
-                for (const auto& object : _objects)
-                {
-                    if (findPlayer.intersects(object.rect) && object.name == "solid")
-                    {
-                        isNeedFind = false;
-                        break;
-                    }
-                }
-
-                ++distance;
-            }
-
-            if (_debug)
-            {
-                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-                ));
+                static_cast<Enemy&>(**it).face(_playerHero->getCenter().x);
+                (*it)->mIsAttacked = true;
             }
 
             if ((*it)->mIsAttacked)
@@ -1301,14 +1288,6 @@ void World::handleCollisions(const float dt)
             {
                 if (_playerHero->mHitpoints > 0)
                 {
-                    if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
-                        (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
-                    {
-                        (*it)->mIsBack = true;
-                        (*it)->dx = -(*it)->dx;
-                        (*it)->mSprite.scale(-1.f, 1.f);
-                    }
-                    
                     (*it)->mIsAttacked = true;
                     (*it)->mCurrentFrame = 0.f;
                     
@@ -1581,6 +1560,7 @@ void World::handleCollisions(const float dt)
         }
 
         /// Collision detection between objects.
+        const int beforeImpact = (*it)->mHitpoints;
         for (auto it2 = it; it2 != _entities.end(); ++it2)
         {
             // This must be different objects.
@@ -1767,10 +1747,36 @@ void World::handleCollisions(const float dt)
             }
         }
 
+        if ((*it)->mHitpoints < beforeImpact && (*it)->mHitpoints > 0)
+        {
+            if (auto* enemy = dynamic_cast<Enemy*>(it->get()); enemy && enemy->canReact())
+            {
+                wounded.push_back(enemy);
+            }
+        }
+
         // An incoming hit on the release tick can still kill the archer.
         if ((*it)->mTypeID == Type::ID::DwarfArcher || (*it)->mTypeID == Type::ID::DarkArcher)
         {
             updateArcher(**it);
+        }
+    }
+
+    // Resolve every impact before a turn can move an ally's hit box or change a death pose.
+    if (!wounded.empty() && _playerHero->mLife && _playerHero->mHitpoints > 0)
+    {
+        for (const auto& actor : _entities)
+        {
+            auto* enemy = dynamic_cast<Enemy*>(actor.get());
+            if (enemy && enemy->canReact() &&
+                std::any_of(wounded.begin(), wounded.end(), [&](const Enemy* hurt)
+                {
+                    return enemy == hurt || reactions::nearby(hurt->getRect(), enemy->getRect(),
+                                                              _level->objects);
+                }))
+            {
+                enemy->face(_playerHero->getCenter().x);
+            }
         }
     }
 

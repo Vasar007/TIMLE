@@ -11,7 +11,20 @@
  */
 class Enemy : public Entity 
 {
+    private:
+        const level* mMap;
+        std::vector<sf::FloatRect> mTerrain;
+        std::size_t mObjectCount = 0;
+        float mRise = 0.f;
+        bool mPursuing = false;
+
+        void loadTerrain(float floor);
+
     protected:
+        void fall(float dt, float gravity = 0.0015f);
+        void walk(float dt);
+        float stride(float dt) const;
+
         /**
          * \brief The variable for the counting before we can destroy dead body.
          */
@@ -24,6 +37,10 @@ class Enemy : public Entity
 
 
     public:
+        bool canReact() const;
+        void face(float targetX);
+        void pursue(const sf::FloatRect& hero, int facing);
+
         /**
          * \brief              A constructor with basic parameters.
          * \param[in] id       The identifier of the current entity.

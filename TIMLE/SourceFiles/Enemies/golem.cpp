@@ -60,9 +60,7 @@ void Golem::checkCollisionWithMap(const float Dx, const float Dy)
 void Golem::update(const float dt)
 {
     // Притяжение к земле
-    dy += 0.0015f * dt;
-    y += dy * dt;
-    checkCollisionWithMap(0.f, dy);
+    fall(dt);
 
     if (!mIsStarted)
     {
@@ -99,11 +97,7 @@ void Golem::update(const float dt)
 
     if (mLife && (mHitpoints > 0))
     {
-        if (!mIsAttacked && !mIsTurned)
-        {
-            x += dx * dt;
-        }
-        checkCollisionWithMap(dx, 0.f);
+        walk(dt);
 
         mSprite.setPosition(x + (mWidth / 2.f) + 2.f, y + (mHeight / 2.f) - 7.f);
 

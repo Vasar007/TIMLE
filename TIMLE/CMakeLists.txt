@@ -27,6 +27,7 @@ add_library(timle_core STATIC
     "SourceFiles/Enemies/golem.cpp"
     "SourceFiles/Enemies/minotaur_mage.hpp"
     "SourceFiles/Enemies/minotaur_mage.cpp"
+    "SourceFiles/Enemies/reactions.hpp"
     "SourceFiles/Enemies/tentacle.hpp"
     "SourceFiles/Enemies/tentacle.cpp"
 
