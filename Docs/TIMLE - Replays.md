@@ -83,6 +83,24 @@ campaign progress.
 In `first/frame-12638.png`, dialog 10 shows the narrator (`Повествование`).
 The first line starts with “Вы входите в замок у перевала.”
 
+## Play through the castle
+
+The [castle moves](../Tests/Replays/castle.moves) start at dialog 10.
+Append them to the first level input without a second header. Run
+these commands from the same installed directory as above.
+
+```sh
+cat ../../Tests/Replays/level-one.input ../../Tests/Replays/castle.moves > castle.input
+./TIMLE --play castle.input castle --expect-level 3
+./TIMLE --replay castle again --expect-level 3
+```
+
+The hero crosses the first cellar, climbs the west tower and defeats
+the guards. At the east tower, hold Down with each direction to descend.
+The recording takes the second cellar route, collects the other rune
+and clears the fire hall. The last scene is the mountain entrance.
+The visit to Heinrich in the first cellar is optional.
+
 ## Record keys and watch a run
 
 The first command opens the title with seed 42. Play with the

@@ -1379,6 +1379,45 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(bottom["hp"], "1000")
                 self.assertIn(door, bottom["contacts"].split(","))
 
+    def test_title_through_both_cellars_to_the_mountain(self):
+        script = self.root / "castle.input"
+        script.write_text((SCRIPTS / "level-one.input").read_text() +
+                          (SCRIPTS / "castle.moves").read_text())
+        run = self.play("castle", "--play", script, "--expect-level", "3")
+        self.assertIn("scene=", (run / "run.txt").read_text().splitlines())
+        doors = []
+        dialogs = []
+        last_door = last_dialog = "0"
+        with (run / "trace.txt").open() as trace:
+            for line in trace:
+                row = parse_state(line)
+                if row["level"] != "2":
+                    continue
+                door = row.get("door", "0")
+                if door != "0" and door != last_door and row["scenes"] == "/Game/Transit":
+                    doors.append(door)
+                last_door = door
+                if row["dialog"] != "0" and row["dialog"] != last_dialog:
+                    dialogs.append(row["dialog"])
+                    if row["dialog"] == "21":
+                        self.assertEqual(row["quests"][9:11], "10")
+                    elif row["dialog"] == "22":
+                        self.assertEqual(row["quests"][10], "1")
+                    elif row["dialog"] == "27":
+                        self.assertEqual(row["quests"][7], "1")
+                    elif row["dialog"] == "26":
+                        self.assertEqual(row["quests"][11:13], "10")
+                last_dialog = row["dialog"]
+        self.assertEqual(doors, ["3988", "3990", "3994", "3997", "3999"])
+        self.assertEqual([d for d in dialogs if d in ("10", "15", "16", "21", "22", "24", "27", "26")],
+                         ["10", "15", "21", "22", "24", "27", "26"])
+        self.assertEqual((row["level"], row["scenes"], row["lives"]), ("3", "/Game", "3"))
+        self.assertEqual((row["x"], row["y"], row["hp"]), ("780", "2866", "1000"))
+        self.assertEqual((row["choices"], row["quests"][:13]), ("1,0,", "1110011101111"))
+        repeat = self.play("repeat", "--replay", run, "--expect-level", "3")
+        for file in ("trace.txt", "input.txt"):
+            self.assertTrue(filecmp.cmp(run / file, repeat / file, shallow=False), file)
+
     def test_castle_shortcut_and_exit_are_locked_on_arrival(self):
         for door in (3991, 3992):
             with self.subTest(door=door):
