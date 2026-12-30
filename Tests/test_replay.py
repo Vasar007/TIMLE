@@ -237,6 +237,99 @@ class ReplayTests(unittest.TestCase):
         (short / "input.txt").write_text("\n".join(rows[:3]) + "\n")
         self.play("truncated", "--replay", short, failure="differs at tick 3")
 
+    def play_moves(self, name, scene, *moves):
+        script = self.root / f"{name}.input"
+        # Give the player two ticks to settle on the floor before moving.
+        script.write_text("timle.input 1 42\n2 - -\n" +
+                          "".join(f"{ticks} {keys} -\n" for ticks, keys in moves))
+        return self.play(name, "--play", script, "--scene", scene)
+
+    def test_walk_up_stairs(self):
+        for scene, direction, ticks, top_x, top_y in (
+            ("2:at:3247,2993", "Right", 51, 3320, 2977),
+            ("2:at:1500,5137", "Left", 181, 1240, 5025),
+            ("2:at:588,2001", "Left", 48, 520, 1969),
+            ("2:at:2320,1121", "Right", 105, 2470, 1009),
+            ("2:at:2652,3217", "Left", 106, 2500, 3105),
+            ("2:at:3612,1121", "Left", 102, 3465, 1009),
+        ):
+            with self.subTest(scene=scene, direction=direction):
+                run = self.play_moves(f"stairs-{top_x}", scene, (ticks, direction))
+                top = state(run, 2 + ticks)
+                self.assertAlmostEqual(float(top["x"]), top_x, delta=2)
+                self.assertEqual(float(top["y"]), top_y)
+                self.assertEqual(top["ground"], "1")
+
+    def test_return_to_the_upper_door(self):
+        run = self.play_moves("return", "2:at:2672,1537",
+                              (82, "Left"), (14, "-"), (106, "Right"))
+        foot = state(run, 98)
+        self.assertEqual((foot["y"], foot["ground"]), ("1585", "1"))
+        self.assertLess(float(foot["x"]), 2587)
+        landing = state(run, 204)
+        self.assertEqual((landing["y"], landing["ground"]), ("1537", "1"))
+        self.assertGreater(float(landing["x"]), 2672)
+
+    def test_stop_and_walk_back_down_stairs(self):
+        run = self.play_moves("turn", "2:at:3247,2993",
+                              (14, "Right"), (14, "-"), (14, "Left"), (14, "-"))
+        stopped = state(run, 30)
+        self.assertEqual(stopped["x"], state(run, 28)["x"])
+        self.assertEqual((stopped["y"], stopped["ground"]), ("2985", "1"))
+        bottom = state(run, 58)
+        self.assertAlmostEqual(float(bottom["x"]), 3247, delta=0.1)
+        self.assertEqual((bottom["y"], bottom["ground"]), ("2993", "1"))
+
+    def test_obstacles_block_walking(self):
+        for obstacle, scene, direction, x, y in (
+            ("wall", "2:at:2748,4683", "Left", 2736, 4683),
+            ("gap-9", "2:at:2068,5235", "Right", 2072, 5235),
+            ("gap-14", "2:at:4848,1825", "Right", 4858, 1825),
+            ("low-ceiling", "2:at:3267,5074", "Right", 3280, 5073),
+            ("covered-ledge", "1:at:3030,1154", "Right", 3036, 1154),
+        ):
+            with self.subTest(obstacle=obstacle):
+                run = self.play_moves(obstacle, scene, (16, direction))
+                blocked = state(run, 18)
+                self.assertEqual((float(blocked["x"]), float(blocked["y"])), (x, y))
+                self.assertEqual(blocked["ground"], "1")
+
+    def test_jump_at_a_step_does_not_gain_extra_height(self):
+        run = self.play_moves("takeoff", "2:at:3247,2993", (8, "Right"), (1, "Right,Up"))
+        jump = state(run, 11)
+        self.assertEqual(jump["ground"], "0")
+        self.assertAlmostEqual(float(jump["x"]), 3259)
+        self.assertAlmostEqual(float(jump["y"]), 2987.4, delta=0.01)
+
+    def test_land_before_stepping_up(self):
+        run = self.play_moves("fall", "2:at:3215,2993", (1, "Right,Up"), (31, "Right"))
+        falling = state(run, 32)
+        self.assertEqual(falling["ground"], "0")
+        self.assertGreater(float(falling["dy"]), 0)
+        landing = state(run, 33)
+        self.assertEqual((landing["x"], landing["y"], landing["ground"]), ("3259", "2993", "1"))
+        step = state(run, 34)
+        self.assertGreater(float(step["x"]), 3259)
+        self.assertEqual((step["y"], step["ground"]), ("2991", "1"))
+
+    def test_level_one_ledges_require_a_jump(self):
+        for scene, direction, wall_x, floor_y, rise in (
+            ("1:at:544,1010", "Right", 556, 1010, 32),
+            ("1:at:1420,930", "Left", 1408, 930, 16),
+        ):
+            with self.subTest(scene=scene, rise=rise):
+                run = self.play_moves(f"ledge-{rise}", scene, (16, direction),
+                                      (1, f"{direction},Up"), (31, direction))
+                blocked = state(run, 18)
+                self.assertEqual((float(blocked["x"]), float(blocked["y"])), (wall_x, floor_y))
+                landed = state(run, 50)
+                self.assertEqual(float(landed["y"]), floor_y - rise)
+                self.assertEqual(landed["ground"], "1")
+                if direction == "Right":
+                    self.assertGreaterEqual(float(landed["x"]), wall_x + 20)
+                else:
+                    self.assertLessEqual(float(landed["x"]), wall_x - 20)
+
     def test_isolated_door(self):
         script = SCRIPTS / "door.input"
         scene = ("--scene", "2:object:3987")

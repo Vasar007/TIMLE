@@ -1,0 +1,64 @@
+#pragma once
+
+#include <algorithm>
+#include <vector>
+
+#include "Interface/object.hpp"
+
+
+namespace movement
+{
+    inline bool canStepOnto(const sf::FloatRect& body, float previousX,
+                            const sf::FloatRect& step, const std::vector<object>& obstacles)
+    {
+        // The stair entrances in level 3 rise 7 pixels. A ledge in level 2 rises 10.
+        constexpr float maxRise = 7.f;
+        const float feet = body.top + body.height;
+        const float rise = feet - step.top;
+        if (rise <= 0.f || rise > maxRise)
+        {
+            return false;
+        }
+
+        const bool right = body.left > previousX;
+        float edge = right ? step.left : step.left + step.width;
+
+        // The raised body must fit both before and after the horizontal move.
+        const float left = std::min(previousX, body.left);
+        const sf::FloatRect path(left, step.top - body.height,
+                                 body.width + (std::max(previousX, body.left) - left), body.height);
+        float support = right ? previousX : previousX + body.width;
+        for (const auto& obstacle : obstacles)
+        {
+            if (obstacle.name != "solid" && obstacle.name != "rock")
+            {
+                continue;
+            }
+            const auto& rect = obstacle.rect;
+            if (path.intersects(rect))
+            {
+                return false;
+            }
+
+            if (obstacle.name != "solid")
+            {
+                continue;
+            }
+
+            // Overlapping rectangles can describe the same landing in either order.
+            const float end = rect.left + rect.width;
+            if (rect.top == step.top && body.intersects(rect))
+            {
+                edge = right ? std::min(edge, rect.left) : std::max(edge, end);
+            }
+            if (rect.top == feet && rect.left < previousX + body.width && end > previousX)
+            {
+                support = right ? std::max(support, end) : std::min(support, rect.left);
+            }
+        }
+
+        // A wide body can overlap both sides of a gap. The floors must meet.
+        return right ? previousX + body.width <= edge && support >= edge
+                     : previousX >= edge && support <= edge;
+    }
+}

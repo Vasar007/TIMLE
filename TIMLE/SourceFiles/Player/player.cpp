@@ -1,6 +1,7 @@
 ﻿#include <iostream>
 
 #include "Player/player.hpp"
+#include "Player/step.hpp"
 
 
 namespace
@@ -210,8 +211,9 @@ void Player::control(const float dt)
     }
 }
 
-void Player::checkCollisionWithMap(const float Dx, const float Dy)
+void Player::checkCollisionWithMap(const float Dx, const float Dy, float previousX)
 {
+    bool walking = mOnGround && dy >= 0.f && x != previousX && mOnPlatform == 0.f;
     mDialogNumber = 0;
 
     bool transitFound = false;
@@ -226,6 +228,14 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy)
             // Если встретили препятствие
             if (object.name == "solid" || object.name == "rock")
             {
+                if (walking && object.name == "solid" &&
+                    movement::canStepOnto(getRect(), previousX, object.rect, mLevelObjects))
+                {
+                    y = object.rect.top - mHeight;
+                    walking = false;
+                    continue;
+                }
+                walking = false;
                 if (Dy > 0.f)
                 {
                     y = object.rect.top - mHeight;
@@ -365,6 +375,7 @@ void Player::update(const float dt)
         doDelay(dt, _needFirstMiniDelay, _hadFirstMiniDelay);
     }
 
+    const float previousX = x;
     switch (mTypeID)
     {
         case Type::ID::Archer:
@@ -416,11 +427,11 @@ void Player::update(const float dt)
             }
 
             // Обрабатываем столкновения по x
-            checkCollisionWithMap(dx, 0.f);
+            checkCollisionWithMap(dx, 0.f, previousX);
             y += dy * dt;
         
             // Обрабатываем столкновения по y
-            checkCollisionWithMap(0.f, dy);
+            checkCollisionWithMap(0.f, dy, x);
 
             // Обнуляем скорость, чтобы объект остановился
             if (!mIsMove)

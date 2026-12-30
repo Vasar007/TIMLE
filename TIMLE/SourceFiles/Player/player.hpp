@@ -70,6 +70,7 @@ class Player final : public Entity
 
     private:
         void control(const float dt);
+        void checkCollisionWithMap(float Dx, float Dy, float previousX);
 
         void doDelay(const float dt, bool& flag, bool& checker);
 
@@ -79,8 +80,6 @@ class Player final : public Entity
                     const FontHolder& fonts, const level& lvl, const float X, 
                     const float Y, const int width, const int height, 
                     PlayerInfo& playerInfo);
-
-        void checkCollisionWithMap(const float Dx, const float Dy);
 
         void update(const float dt) override;
 };
