@@ -84,12 +84,15 @@ public:
      */
     void add_tile(const sf::IntRect& textRect, const int x, const int y, const sf::Color color);
 
+    // Return the tile rectangle that intersects a view in pixel coordinates.
+    static sf::IntRect visible_tiles(sf::FloatRect view, sf::Vector2u tile_size, sf::Vector2u grid);
+
     /**
      * \brief                    Draw only player's area of this map.
      * \param[out] target        Active window to drawing.
      * \param[in] drawing_bounds Drawing bounds which is the player's scope.
      * \param[in] states         Render states to use for drawing.
      */
-    void draw_rect(sf::RenderTarget& target, const sf::IntRect drawing_bounds,
+    void draw_rect(sf::RenderTarget& target, const sf::FloatRect drawing_bounds,
                    sf::RenderStates states = sf::RenderStates::Default) const;
 };

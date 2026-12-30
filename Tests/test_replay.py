@@ -282,6 +282,17 @@ class ReplayTests(unittest.TestCase):
     def test_first_difference_and_incomplete_tape(self):
         run = self.play("jump", "--play", SCRIPTS / "jump.input")
         self.play("repeat", "--replay", run)
+        # Changing only the third map must invalidate even an earlier room.
+        altered = shutil.copytree(run, self.root / "old-map")
+        meta = altered / "run.txt"
+        text = meta.read_text()
+        match = re.search(r"Levels/Level3[.]tmx=([0-9a-f])", text)
+        self.assertIsNotNone(match)
+        offset = match.start(1)
+        other = "0" if match[1] != "0" else "1"
+        meta.write_text(text[:offset] + other + text[offset + 1:])
+        self.play("reject", "--replay", altered, failure="The recording uses different maps")
+
         missing = shutil.copytree(run, self.root / "missing-key")
         tape = missing / "input.txt"
         rows = tape.read_text().splitlines()
@@ -333,6 +344,17 @@ class ReplayTests(unittest.TestCase):
             for tick in (3, 42, 94):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
+
+    def test_left_camera_limit(self):
+        script = self.root / "edge.input"
+        script.write_text("timle.input 1 42\n5 - -\n")
+        for x, center in ((300, 320), (364, 364)):
+            run = self.play(f"edge-{x}", "--play", script, "--scene", f"2:at:{x},3105",
+                            "--capture", "4")
+            frame = state(run, 4)
+            self.assertIn("751", frame["contacts"].split(","))
+            self.assertEqual(frame["camera"], f"{center},3105")
+            self.assertTrue((run / "frame-4.png").is_file())
 
     def test_third_level_stairs_work_in_both_directions(self):
         for start, direction, ticks, top_x, top_y, steps in (

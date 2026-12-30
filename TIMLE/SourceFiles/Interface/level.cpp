@@ -204,8 +204,7 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
                 object.rect = sf::FloatRect(static_cast<float>(x), static_cast<float>(y),
                                              static_cast<float>(width), static_cast<float>(height));
 
-                // Tiled rotates a rectangle around its origin. At a half turn,
-                // the supplied origin is the bottom right corner of the solid.
+                // Tiled moves the origin to the bottom right on a half turn.
                 double angle = 0;
                 if (object.name == "solid" &&
                     object_element->QueryDoubleAttribute("rotation", &angle) == TIXML_SUCCESS &&
@@ -311,6 +310,6 @@ void level::draw(sf::RenderWindow& window)
 
     for (const auto& one_layer : _layers)
     {
-        one_layer.tiles.draw_rect(window, static_cast<sf::IntRect>(_drawing_bounds));
+        one_layer.tiles.draw_rect(window, _drawing_bounds);
     }
 }

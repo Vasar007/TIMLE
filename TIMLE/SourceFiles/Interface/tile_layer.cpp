@@ -1,4 +1,5 @@
-#include <iterator>
+#include <algorithm>
+#include <cmath>
 
 #include "Interface/tile_layer.hpp"
 
@@ -63,38 +64,41 @@ constexpr std::size_t tile_layer::get_index_in_array(const int x, const int y,
     return (x + (y + offset) * _level_width) * k_points_number;
 }
 
-void tile_layer::draw_rect(sf::RenderTarget& target, const sf::IntRect drawing_bounds,
+sf::IntRect tile_layer::visible_tiles(sf::FloatRect view, sf::Vector2u tile_size, sf::Vector2u grid)
+{
+    const sf::FloatRect map(0.f, 0.f, static_cast<float>(grid.x * tile_size.x),
+                           static_cast<float>(grid.y * tile_size.y));
+    sf::FloatRect clipped;
+    if (!map.intersects(view, clipped))
+    {
+        return {};
+    }
+
+    const int left = static_cast<int>(clipped.left / tile_size.x);
+    const int top = static_cast<int>(clipped.top / tile_size.y);
+    const int right = static_cast<int>(std::ceil(std::min(view.left + view.width, map.width) / tile_size.x));
+    const int bottom = static_cast<int>(std::ceil(std::min(view.top + view.height, map.height) / tile_size.y));
+    return {left, top, right - left, bottom - top};
+}
+
+void tile_layer::draw_rect(sf::RenderTarget& target, const sf::FloatRect drawing_bounds,
                            sf::RenderStates states) const
 {
-    // Call destructors but not free memory.
-    _drawing_vertices.clear();
-
-    const auto count = (drawing_bounds.height / _tile_size.y + 1);
-    if (const auto new_capacity = (drawing_bounds.width / _tile_size.x + 1) * count * k_points_number * k_points_number;
-        _drawing_vertices.capacity() < new_capacity)
+    const auto tiles = visible_tiles(drawing_bounds, _tile_size, {_level_width, _level_height});
+    if (tiles.width <= 0 || tiles.height <= 0)
     {
-        _drawing_vertices.reserve(new_capacity);
-    }
-
-    for (int i = 0; i < count; ++i)
-    {
-        const auto left_index = get_index_in_array(
-            drawing_bounds.left / _tile_size.x,
-            drawing_bounds.top / _tile_size.y,
-            i
-        );
-        const auto right_index = get_index_in_array(
-            (drawing_bounds.left + drawing_bounds.width) / _tile_size.x,
-            drawing_bounds.top / _tile_size.y,
-            i
-        ) + k_points_number; // Shift position to the right because of the rounding error.
-
-        if (left_index >= _vertices.getVertexCount() || right_index >= _vertices.getVertexCount()) break;
-        _drawing_vertices.insert(std::end(_drawing_vertices), &_vertices[left_index], &_vertices[right_index]);
-    }
-
-    if (_drawing_vertices.empty())
         return;
+    }
+
+    _drawing_vertices.clear();
+    const auto row_size = static_cast<std::size_t>(tiles.width) * k_points_number;
+    _drawing_vertices.reserve(row_size * tiles.height);
+    for (int row = 0; row < tiles.height; ++row)
+    {
+        const auto first = get_index_in_array(tiles.left, tiles.top, row);
+        const auto* begin = &_vertices[first];
+        _drawing_vertices.insert(_drawing_vertices.end(), begin, begin + row_size);
+    }
 
     // Apply the transform.
     states.transform *= getTransform();

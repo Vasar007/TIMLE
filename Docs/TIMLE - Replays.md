@@ -9,6 +9,7 @@ a working OpenGL driver and a new output directory.
 - [Record keys and watch a run](#record-keys-and-watch-a-run)
 - [Rebuild an input tape](#rebuild-an-input-tape)
 - [Start near a fault](#start-near-a-fault)
+- [Walk up the stairs in level 3](#walk-up-the-stairs-in-level-3)
 - [Read a difference](#read-a-difference)
 
 ## Build the developer client
