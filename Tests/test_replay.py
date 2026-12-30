@@ -4,7 +4,7 @@ with xdotool, OpenGL, audio and Pillow. Discovery skips the suite without a clie
 """
 
 import argparse
-from collections import namedtuple
+from collections import deque, namedtuple
 import csv
 import filecmp
 import os
@@ -324,6 +324,12 @@ class ReplayTests(unittest.TestCase):
 
             submit("retry")
             self.assertEqual(status(ready=True)["x"], "3247")
+            submit("scene 3:at:12968,1490")
+            ledge = status(ready=True)
+            self.assertEqual((ledge["x"], ledge["y"]), ("12968", "1490"))
+            for target in ("9312 1154", "13024 1474", "12670 1490"):
+                submit("teleport " + target)
+                self.assertEqual(status(), ledge, target)
             submit("scene 02:at:3247,2993")
             self.assertEqual(status(ready=True)["scene"], "02:at:3247,2993")
             submit("retry")
@@ -1196,6 +1202,14 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual((pose.left, pose.top), (1869, dead_row))
                 self.assertEqual(float(row["y"]), 2659)
 
+    def test_scene_rejects_the_rune_seal_throne_seal_and_king(self):
+        script = self.root / "start.input"
+        script.write_text("timle.input 1 42\n8 - -\n")
+        for target in ("9312,1154", "13024,1474", "12670,1490"):
+            with self.subTest(target=target):
+                self.play("start-" + target, "--play", script, "--scene", "3:at:" + target,
+                          failure="No safe landing")
+
     def test_both_routes_finish_and_restart_from_the_title(self):
         intro = (SCRIPTS / "level-one.input").read_text() + (SCRIPTS / "castle.moves").read_text()
         for route, lever in (("mountain", "0"), ("lever", "1")):
@@ -1208,6 +1222,8 @@ class ReplayTests(unittest.TestCase):
                 dialogs = []
                 doors = []
                 ending_lines = set()
+                saved_at_fork = False
+                terrace_step = None
                 paused = False
                 cleared = False
                 with (run / "trace.txt").open() as trace:
@@ -1218,6 +1234,10 @@ class ReplayTests(unittest.TestCase):
                         if row["level"] != "3" or row["scenes"] == "/Loading":
                             continue
                         self.assertEqual(row["lives"], "3", row["tick"])
+                        if row["checkpoint"] == "2720,3426":
+                            saved_at_fork = True
+                        if terrace_step is None and row["ground"] == "1" and "5724" in row["contacts"].split(","):
+                            terrace_step = row
                         if row["scenes"] == "/Game/Transit" and row["door"] in ("5334", "5337", "6283"):
                             if not doors or doors[-1] != row["door"]:
                                 doors.append(row["door"])
@@ -1232,6 +1252,7 @@ class ReplayTests(unittest.TestCase):
                             self.assertEqual((row["lever"], row["rune"], row["kingDefeated"]), (lever, "1", "1"))
                             self.assertGreater(int(row["hp"]), 0)
                             ending_lines.add(row["text"])
+                self.assertTrue(saved_at_fork)
                 self.assertEqual(doors, (["5334"] if lever == "1" else []) + ["5337", "6283"])
                 self.assertEqual(dialogs, ["28", "29", "30", "31", "32", "33"])
                 self.assertEqual((len(ending_lines), paused), (4, True) if lever == "0" else (1, False))
@@ -1242,6 +1263,26 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual((row["x"], row["y"]), ("400", "1026"))
                 repeat = self.play(f"{route}-repeat", "--replay", run)
                 self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+                if route == "mountain":
+                    self.assertIsNotNone(terrace_step)
+                    self.assert_single_jump_onto_terrace(run, terrace_step)
+
+    def assert_single_jump_onto_terrace(self, run, step):
+        # Reuse the earned rune and victory. A single jump touches the exit one tick before landing.
+        walk = round((13480 - float(step["x"])) / 1.44)
+        self.assertGreaterEqual(walk, 0)
+        tick = int(step["tick"])
+        prefix = (run / "input.txt").read_text().splitlines(keepends=True)[:tick + 1]
+        script = self.root / "single-jump.tape"
+        script.write_text("".join(prefix) + "1 Right -\n" * walk +
+                          "1 Right,Up +Up\n1 Right -Up\n25 Right -\n1 Left -Right,+Left\n")
+        jump = self.play("single-jump", "--play", script)
+        with (jump / "trace.txt").open() as trace:
+            airborne, landing = map(parse_state, deque(trace, maxlen=2))
+        self.assertIn("6388", airborne["contacts"].split(","))
+        self.assertEqual((airborne["ground"], airborne["end"], airborne["scenes"]), ("0", "0", "/Game"))
+        self.assertLess(float(landing["x"]), float(airborne["x"]))
+        self.assertEqual((landing["ground"], landing["end"], landing["dialog"]), ("1", "1", "33"))
 
     def test_gray_shaft_requires_a_jump_and_retries_on_the_ledge(self):
         fall = self.play_moves("fall", "3:at:4850,3730", (50, "Right"), (210, "-"))
@@ -1294,6 +1335,18 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(after["rune"], "0")
                 self.assertLessEqual(float(after["x"]), 9292)
                 self.assertEqual(after["end"], "0")
+
+    def test_king_can_hit_the_hero_at_the_closed_throne_seal(self):
+        script = self.root / "retreat.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n110 Right -\n320 - -\n")
+        run = self.play("retreat", "--play", script, "--scene", "3:at:12864,1490")
+        ledge = state(run, 113)
+        self.assertEqual((ledge["x"], ledge["y"], ledge["hp"]), ("13004", "1474", "1000"))
+        hit = state(run, 433)
+        self.assertEqual(hit["lives"], "3")
+        self.assertAlmostEqual(float(hit["x"]), float(ledge["x"]), delta=0.1)
+        self.assertLess(int(hit["hp"]), int(ledge["hp"]))
+        self.assertGreater(float(hit["golem"].split(",")[1]) + 70, float(hit["x"]))
 
     def test_king_attacks_and_resets_outside_the_arena_on_retry(self):
         script = self.root / "king.input"

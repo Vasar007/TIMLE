@@ -191,9 +191,14 @@ class CampaignMaps(unittest.TestCase):
             self.assertTrue(any(l <= x and t == feet and r >= right for l, t, r, _ in patrol))
             self.assertTrue(any(r <= x and t < feet <= b for _, t, r, b in patrol))
             self.assertTrue(any(l >= right and t < feet <= b for l, t, _, b in patrol))
+            if name == "king":
+                wall = min(l for l, t, _, b in patrol if l >= right and t < feet <= b)
+                self.assertGreater(wall, seals["throne"][0] - 20)
+                self.assertTrue(any(l <= x and t == feet and r >= wall for l, t, r, _ in patrol))
 
         saves = [obj for obj in objects if obj.get("name") in ("checkpoint", "kingCheckpoint")]
         self.assertTrue(any(obj.get("name") == "kingCheckpoint" for obj in saves))
+        self.assertTrue(any(obj.get("type") == "fork" for obj in saves))
         self.assertTrue(any(obj.get("type") == "keep" for obj in saves))
         for save in saves:
             with self.subTest(checkpoint=save.get("id")):

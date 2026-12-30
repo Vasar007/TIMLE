@@ -202,6 +202,8 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
     mDialogNumber = 0;
 
     bool transitFound = false;
+    bool landed = false;
+    const object* levelExit = nullptr;
     for (const auto& object : mLevelObjects)
     {
         // Проверяем пересечение с объектом
@@ -238,6 +240,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                     y = object.rect.top - mHeight;
                     dy = 0.f;
                     mOnGround = true;
+                    landed = true;
                     mDoubleJump = false;
                     mCanDoubleJump = false;
                     mPressJump = false;
@@ -307,9 +310,9 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
             }
 
             // Если встретили конец уровня
-            if (object.name == "end" && mHitpoints > 0 && mPlayerInfo.canLeaveLevel())
+            if (object.name == "end")
             {
-                mIsRichedEnd = true;
+                levelExit = &object;
             }
 
             // Если встретили босса
@@ -344,6 +347,13 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                 _beforeJump = y;
             }
         }
+    }
+
+    // The terrace trigger can overlap the hero before the floor stops the fall.
+    if (levelExit && mHitpoints > 0 && mPlayerInfo.canLeaveLevel() &&
+        (mPlayerInfo.getLevelNumber() != 3 || (landed && getRect().intersects(levelExit->rect))))
+    {
+        mIsRichedEnd = true;
     }
 
     if (!transitFound)

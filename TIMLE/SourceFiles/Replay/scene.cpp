@@ -41,8 +41,8 @@ namespace
             }
             if (player.intersects(obj.rect) &&
                 (obj.name == "solid" || obj.name == "rock" || obj.name == "death" ||
-                 obj.name == "end" || obj.name == "boss" || obj.name.find("gate") == 0 ||
-                 obj.name.find("enemy") == 0))
+                 obj.name == "end" || obj.name == "boss" || obj.name == "king" ||
+                 obj.name == "seal" || obj.name.find("gate") == 0 || obj.name.find("enemy") == 0))
             {
                 return false;
             }
