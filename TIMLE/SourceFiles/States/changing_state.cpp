@@ -1,8 +1,12 @@
-﻿#include <SFML/Graphics/RectangleShape.hpp>
+﻿#include <algorithm>
+#include <vector>
+
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
 #include "Interface/button.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -15,43 +19,9 @@ ChanginState::ChanginState(StateStack& stack, Context context)
 , _playerInfo(*context.mPlayerInfo)
 , _currentSettings(context.mCurrentSettings)
 {
-    /*
-        Get info about display resolution.
-        std::cout << sf::VideoMode::getDesktopMode().width << " " << 
-            sf::VideoMode::getDesktopMode().height << std::endl;
-        std::cout << "---------------\n";
-        std::vector<sf::VideoMode> sample = sf::VideoMode::getFullscreenModes();
-        for (std::size_t i = 0; i < sample.size(); ++i)
-            std::cout << sample[i].width << " " << sample[i].height << std::endl;
-        
-        All available screen sizes:
-        ///1920 1080
-        1680 1050
-        ///1600 900
-        1440 900
-        1400 1050
-        ///1366 768
-        1360 768
-        ///1280 1024
-        1280 960
-        1280 800
-        1280 768
-        ///1280 720
-        1280 600
-        1152 864
-        //1024 768
-        ///800 600
-        640 480
-        640 400
-        512 384
-        400 300
-        320 240
-        320 200
-    */
-
     // Define some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
 
@@ -67,154 +37,50 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         {
             addText(L"Выберите размер окна:");
 
-            const auto& fullscreenModes = sf::VideoMode::getFullscreenModes();
+            const auto desktop = sf::VideoMode::getDesktopMode();
+            const auto& modes = sf::VideoMode::getFullscreenModes();
+            std::vector<sf::Vector2u> sizes = {
+                {3840, 2160}, {2560, 1440}, {1920, 1080}, {1600, 900},
+                {1366, 768}, {1280, 1024}, {1280, 720}, {1024, 768}
+            };
 
-            std::size_t counter = 0;
-
-            for (const auto& fullscreenMode : fullscreenModes)
+            const sf::Vector2u native(desktop.width, desktop.height);
+            if (native.x && native.y && std::find(sizes.begin(), sizes.end(), native) == sizes.end())
             {
-                if (fullscreenMode.width == 1920 && fullscreenMode.height == 1080)
-                {
-                    ++counter;
+                sizes.insert(sizes.begin(), native);
+            }
 
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts,
-                                                                      *context.mTextures,
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f +
-                                                50.f * counter);
-                    selectButton->setText("1920 x 1080");
-                    selectButton->setCallback([this, &fullscreenMode]()
-                    {
-                        if (_currentSettings->mWindowSize.x != fullscreenMode.width &&
-                            _currentSettings->mWindowSize.y != fullscreenMode.height)
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1920, 1080);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
-                }
-                if (fullscreenMode.width == 1600 && fullscreenMode.height == 900)
+            float y = 150.f;
+            for (const auto size : sizes)
+            {
+                if (_currentSettings->mWindowStyle == State::WindowStyle::Fullscreen)
                 {
-                    ++counter;
-
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts,
-                                                                      *context.mTextures,
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f +
-                                                50.f * counter);
-                    selectButton->setText("1600 x 900");
-                    selectButton->setCallback([this, &fullscreenMode]()
+                    if (std::none_of(modes.begin(), modes.end(), [size](const sf::VideoMode& mode)
                     {
-                        if (_currentSettings->mWindowSize.x != fullscreenMode.width &&
-                            _currentSettings->mWindowSize.y != fullscreenMode.height)
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1600, 900);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
+                        return mode.width == size.x && mode.height == size.y;
+                    }))
+                    {
+                        continue;
+                    }
                 }
-                if (fullscreenMode.width == 1366 && fullscreenMode.height == 768)
+                else if (size.x > desktop.width || size.y > desktop.height)
                 {
-                    ++counter;
-
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts,
-                                                                      *context.mTextures, 
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f + 
-                                                50.f * counter);
-                    selectButton->setText("1366 x 768");
-                    selectButton->setCallback([this, &fullscreenMode]()
-                    {
-                        if (_currentSettings->mWindowSize.x != fullscreenMode.width &&
-                            _currentSettings->mWindowSize.y != fullscreenMode.height)
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1366, 768);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
+                    continue;
                 }
-                if (fullscreenMode.width == 1280 && fullscreenMode.height == 1024)
+
+                auto button = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
+                                                            *context.mSounds);
+                button->setPosition(windowCenter.x - 100.f, y);
+                button->setText(utils::toString(size.x) + " x " + utils::toString(size.y));
+                button->setCallback([this, size]()
                 {
-                    ++counter;
-
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts, 
-                                                                      *context.mTextures, 
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f + 
-                                                50.f * counter);
-                    selectButton->setText("1280 x 1024");
-                    selectButton->setCallback([this, &fullscreenMode]()
-                    {
-                        if (((_currentSettings->mWindowSize.x != fullscreenMode.width) && 
-                            (_currentSettings->mWindowSize.y != fullscreenMode.height)) ||
-                            ((_currentSettings->mWindowSize.x == 1280) &&
-                                (_currentSettings->mWindowSize.y == 720)))
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1280, 1024);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
-                }
-                if (fullscreenMode.width == 1280 && fullscreenMode.height == 720)
-                {
-                    ++counter;
-
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts,
-                                                                      *context.mTextures,
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f + 
-                                                50.f * counter);
-                    selectButton->setText("1280 x 720");
-                    selectButton->setCallback([this, &fullscreenMode]()
-                    {
-                        if (((_currentSettings->mWindowSize.x != fullscreenMode.width) &&
-                            (_currentSettings->mWindowSize.y != fullscreenMode.height)) ||
-                            ((_currentSettings->mWindowSize.x == 1280) &&
-                                (_currentSettings->mWindowSize.y == 1024)))
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1280, 720);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
-                }
-                if (fullscreenMode.width == 1024 && fullscreenMode.height == 768)
-                {
-                    ++counter;
-
-                    auto selectButton = std::make_shared<GUI::Button>(*context.mFonts,
-                                                                      *context.mTextures,
-                                                                      *context.mSounds);
-                    selectButton->setPosition(windowCenter.x - 100.f, 
-                                              windowCenter.y - (windowSize.y / 2.f) + 100.f + 
-                                                50.f * counter);
-                    selectButton->setText("1024 x 768");
-                    selectButton->setCallback([this, &fullscreenMode]()
-                    {
-                        if (_currentSettings->mWindowSize.x != fullscreenMode.width &&
-                            _currentSettings->mWindowSize.y != fullscreenMode.height)
-                        {
-                            _currentSettings->mHasAnyChanges = true;
-                            _currentSettings->mWindowSize = sf::Vector2u(1024, 768);
-                        }
-                        requestStackPop();
-                    });
-                    _guiContainer.pack(selectButton);
-                }
+                    _currentSettings->mHasAnyChanges = true;
+                    _currentSettings->mSizeSelected = true;
+                    _currentSettings->mWindowSize = size;
+                    requestStackPop();
+                });
+                _guiContainer.pack(button);
+                y += 50.f;
             }
             break;
         }
@@ -246,10 +112,10 @@ ChanginState::ChanginState(StateStack& stack, Context context)
             selectButton2->setText(L"Оконный");
             selectButton2->setCallback([this]()
             {
-                if (_currentSettings->mWindowStyle != State::WindowStyle::Close)
+                if (_currentSettings->mWindowStyle != State::WindowStyle::Default)
                 {
                     _currentSettings->mHasAnyChanges = true;
-                    _currentSettings->mWindowStyle = State::WindowStyle::Close;
+                    _currentSettings->mWindowStyle = State::WindowStyle::Default;
                 }
                 requestStackPop();
             });
@@ -467,7 +333,7 @@ void ChanginState::setText(const std::size_t number)
 void ChanginState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     const auto& center = window.getView().getCenter();
     const auto& size = window.getView().getSize();
@@ -490,11 +356,11 @@ bool ChanginState::update(const sf::Time) noexcept
 
 bool ChanginState::handleEvent(const sf::Event& event)
 {
-    if (event.key.code == sf::Keyboard::Return)
+    if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Return)
     {
         _sound.play();
     }
 
-    _guiContainer.handleEvent(event);
+    _guiContainer.handleEvent(event, *getContext().mWindow);
     return false;
 }

@@ -3,6 +3,7 @@
 #include <SFML/Window/Event.hpp>
 
 #include "Interface/container.hpp"
+#include "Interface/layout.hpp"
 
 
 namespace GUI
@@ -28,8 +29,62 @@ bool Container::isSelectable() const
     return false;
 }
 
+void Container::handleEvent(const sf::Event& event, const sf::RenderTarget& target)
+{
+    const bool move = event.type == sf::Event::MouseMoved;
+    const bool button = event.type == sf::Event::MouseButtonPressed ||
+                        event.type == sf::Event::MouseButtonReleased;
+    if (!move && !(button && event.mouseButton.button == sf::Mouse::Left))
+    {
+        handleEvent(event);
+        return;
+    }
+
+    const sf::Vector2i pixel = move ? sf::Vector2i(event.mouseMove.x, event.mouseMove.y)
+                                    : sf::Vector2i(event.mouseButton.x, event.mouseButton.y);
+    const auto point = uiPoint(target, pixel);
+    int hit = -1;
+    if (point)
+    {
+        const auto local = getInverseTransform().transformPoint(*point);
+        for (std::size_t i = 0; i < _children.size(); ++i)
+        {
+            if (_children[i]->isSelectable() && _children[i]->contains(local))
+            {
+                hit = static_cast<int>(i);
+                break;
+            }
+        }
+    }
+
+    if (hit >= 0 && hit != _selectedChild)
+    {
+        select(hit);
+    }
+    if (event.type == sf::Event::MouseButtonPressed)
+    {
+        _pressedChild = hit;
+    }
+    else if (event.type == sf::Event::MouseButtonReleased)
+    {
+        const bool activate = hit >= 0 && hit == _pressedChild;
+        _pressedChild = -1;
+        if (activate)
+        {
+            _children[hit]->activate();
+        }
+    }
+}
+
 void Container::handleEvent(const sf::Event& event)
 {
+    if (event.type == sf::Event::LostFocus || event.type == sf::Event::Resized ||
+        event.type == sf::Event::MouseLeft || event.type == sf::Event::KeyPressed ||
+        event.type == sf::Event::KeyReleased)
+    {
+        _pressedChild = -1;
+    }
+
     // If we have selected a child then give it events.
     if (hasSelection() && _children[_selectedChild]->isActive())
     {

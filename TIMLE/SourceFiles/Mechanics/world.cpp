@@ -24,6 +24,7 @@
 #include "Bosses/shadow.hpp"
 #include "Utils/utility.hpp"
 
+#include "Interface/layout.hpp"
 #include "Mechanics/world.hpp"
 
 
@@ -31,7 +32,7 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
              SoundBufferHolder& sounds, PlayerInfo& playerInfo, AudioManager& audioManager, 
              const State::DebugMode debugMode, const std::size_t levelNumber)
 : _window(window)
-, _worldView(window.getDefaultView())
+, _worldView(GUI::logicalCenter, GUI::logicalSize)
 , _textures(textures)
 , _fonts(fonts)
 , _sounds(sounds)
@@ -49,7 +50,6 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
     audioManager.setMusic(Music::ID::FirstMainMusic);
 
     buildScene();
-    _worldView.reset(sf::FloatRect(0, 0, 1280, 720));
     _worldView.zoom(0.5f);
 }
 
@@ -211,6 +211,7 @@ void World::update(sf::Time dt)
 
 void World::draw()
 {
+    _worldView.setViewport(GUI::uiView(_window.getSize()).getViewport());
     _window.setView(_worldView);
 
     // Draw a level.

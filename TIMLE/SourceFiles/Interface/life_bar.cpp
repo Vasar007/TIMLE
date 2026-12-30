@@ -1,4 +1,5 @@
-﻿#include "Interface/life_bar.hpp"
+﻿#include "Interface/layout.hpp"
+#include "Interface/life_bar.hpp"
 
 
 LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHolder& fonts,
@@ -15,9 +16,6 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
         _spriteEmpty.setTexture(_texture);
         _sprite.setTextureRect(sf::IntRect(0, 0, 334, 24));
         _spriteEmpty.setTextureRect(sf::IntRect(0, 24, 334, 24));
-        _bossName.setScale(0.5f, 0.5f);
-        _spriteEmpty.setScale(0.5f, 0.5f);
-        _sprite.setScale(0.5f, 0.5f);
     }
     else if (id == Type::ID::GolemDarkBossBar)
     {
@@ -27,9 +25,6 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
         _spriteEmpty.setTexture(_texture);
         _sprite.setTextureRect(sf::IntRect(0, 0, 334, 24));
         _spriteEmpty.setTextureRect(sf::IntRect(0, 24, 334, 24));
-        _bossName.setScale(0.5f, 0.5f);
-        _spriteEmpty.setScale(0.5f, 0.5f);
-        _sprite.setScale(0.5f, 0.5f);
     }
     else
     {
@@ -37,8 +32,6 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
         _textureEmpty = textures.get(Textures::ID::EmptyBar);
         _sprite.setTexture(_texture);
         _spriteEmpty.setTexture(_textureEmpty);
-        _spriteEmpty.setScale(0.5f, 0.5f);
-        _sprite.setScale(0.5f, 0.5f);
     }
 }
 
@@ -65,26 +58,22 @@ void LifeBar::update(int points)
 
 void LifeBar::draw(sf::RenderTarget& target)
 {
-    const auto& center = target.getView().getCenter();
-    const auto& size = target.getView().getSize();
+    const auto world = target.getView();
+    target.setView(GUI::uiView(target.getSize()));
 
-    if ((_type == Type::ID::ShadowBossBar) || (_type == Type::ID::GolemDarkBossBar))
+    if (_type == Type::ID::ShadowBossBar || _type == Type::ID::GolemDarkBossBar)
     {
-        _bossName.setPosition(center.x - 50.f, center.y + size.y / 2.f - 60.f);
-        _sprite.setPosition(center.x - 70.f, center.y + size.y / 2.f - 40.f);
-        _spriteEmpty.setPosition(center.x - 70.f, center.y + size.y / 2.f - 40.f);
+        _bossName.setPosition(GUI::logicalCenter.x - 100.f, GUI::logicalSize.y - 120.f);
+        _sprite.setPosition(GUI::logicalCenter.x - 140.f, GUI::logicalSize.y - 80.f);
+        target.draw(_bossName);
     }
     else
     {
-        _sprite.setPosition(center.x - size.x / 2.f + 10.f, center.y - size.y / 2.f + 20.f);
-        _spriteEmpty.setPosition(center.x - size.x / 2.f + 10.f, center.y - size.y / 2.f + 20.f);
+        _sprite.setPosition(20.f, 40.f);
     }
 
-    if ((_type == Type::ID::ShadowBossBar) || (_type == Type::ID::GolemDarkBossBar))
-    {
-        target.draw(_bossName);
-    }
-
+    _spriteEmpty.setPosition(_sprite.getPosition());
     target.draw(_spriteEmpty);
     target.draw(_sprite);
+    target.setView(world);
 }

@@ -2,6 +2,7 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Player/player.hpp"
 #include "Utils/utility.hpp"
@@ -22,13 +23,10 @@ void TransitionState::draw()
 {
     auto& window = *getContext().mWindow;
 
-    if (!_appearence)
-    {
-        window.setView(window.getDefaultView());
-    }
+    window.setView(GUI::uiView(window.getSize()));
 
     // Create dark, semitransparent background.
-    sf::RectangleShape backgroundShape(window.getDefaultView().getSize());
+    sf::RectangleShape backgroundShape(GUI::logicalSize);
     backgroundShape.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(_opacity)));
 
     window.draw(backgroundShape);

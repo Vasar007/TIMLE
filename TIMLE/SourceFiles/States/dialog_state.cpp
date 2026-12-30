@@ -3,6 +3,7 @@
 #include <SFML/Graphics/View.hpp>
 
 #include "Interface/button.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -16,8 +17,8 @@ DialogState::DialogState(StateStack& stack, Context context)
 , _texture(context.mTextures->get(Textures::ID::DialogBox))
 , _playerInfo(*context.mPlayerInfo)
 {
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
 
@@ -214,12 +215,10 @@ void DialogState::setText(const std::size_t number)
 void DialogState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     const auto& center = window.getView().getCenter();
     const auto& size = window.getView().getSize();
-
-    _sprite.setScale(size.x / _sprite.getLocalBounds().width, 1.5f);
 
     _text.setPosition(center.x - size.x / 2.f + 20.f,
                       center.y + size.y / 2.f - _sprite.getGlobalBounds().height + 10.f);
@@ -257,6 +256,6 @@ bool DialogState::handleEvent(const sf::Event& event)
         _sound.play();
     }
 
-    _guiContainer.handleEvent(event);
+    _guiContainer.handleEvent(event, *getContext().mWindow);
     return false;
 }

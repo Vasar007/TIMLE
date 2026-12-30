@@ -80,6 +80,7 @@ class Component : public sf::Drawable, public sf::Transformable, private sf::Non
          * \return True if component is selectable or false otherwise.
          */
         virtual bool isSelectable() const = 0;
+        virtual bool contains(sf::Vector2f) const { return false; }
 
         /**
          * \brief  Check if component is already selected.

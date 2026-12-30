@@ -1,4 +1,7 @@
-﻿#include "States/changing_state.hpp"
+﻿#include <algorithm>
+
+#include "Interface/layout.hpp"
+#include "States/changing_state.hpp"
 #include "States/choosing_state.hpp"
 #include "States/dialog_state.hpp"
 #include "States/game_over_state.hpp"
@@ -23,14 +26,13 @@ const std::vector<sf::Color> Application::mColorConstants{ sf::Color(85, 170, 25
                                                            sf::Color(86, 97, 104)   };
 
 Application::Application()
-: _window(sf::VideoMode(1280, 720), "TIMLE", sf::Style::Close)
-, _currentSettings(_window.getSize(), State::WindowStyle::Close, 100.f, 
+: _window(sf::VideoMode(1280, 720), "TIMLE", sf::Style::Default)
+, _currentSettings(_window.getSize(), State::WindowStyle::Default, 100.f,
                    Fonts::ID::Main, State::ActualLanguage::Russian, State::DebugMode::DebugOff)
 , _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo, _currentSettings))
 , _statisticsNumFrames(0)
 {
-    _window.setKeyRepeatEnabled(false);
-    _window.setVerticalSyncEnabled(true);
+    configureWindow();
 
     _fonts.load(Fonts::ID::Main,                 "Media/Other/Noto Serif.ttf");
 
@@ -52,6 +54,7 @@ Application::Application()
 
 void Application::run()
 {
+    _focused = _window.hasFocus();
     sf::Clock clock;
     sf::Time timeSinceLastUpdate = sf::Time::Zero;
 
@@ -76,15 +79,115 @@ void Application::run()
     }
 }
 
+void Application::configureWindow()
+{
+    _pressedKeys.reset();
+    _window.setKeyRepeatEnabled(false);
+    _window.setVerticalSyncEnabled(_verticalSync);
+    _window.setView(GUI::uiView(_window.getSize()));
+}
+
+void Application::applyWindowSettings()
+{
+    auto& settings = _currentSettings;
+    const auto current = _window.getSize();
+    const bool fullscreen = settings.mWindowStyle == State::WindowStyle::Fullscreen;
+    if (fullscreen && (!_windowedSize || settings.mSizeSelected))
+    {
+        auto mode = sf::VideoMode::getDesktopMode();
+        const auto& modes = sf::VideoMode::getFullscreenModes();
+        if (settings.mSizeSelected)
+        {
+            const auto selected = std::find_if(modes.begin(), modes.end(), [&](sf::VideoMode candidate)
+            {
+                return candidate.width == settings.mWindowSize.x && candidate.height == settings.mWindowSize.y;
+            });
+            if (selected != modes.end())
+            {
+                mode = *selected;
+            }
+        }
+
+        if (!modes.empty())
+        {
+            if (!_windowedSize)
+            {
+                _windowedSize = current;
+            }
+            _window.create(mode.isValid() ? mode : modes.front(), "TIMLE", sf::Style::Fullscreen);
+            configureWindow();
+        }
+    }
+    else if (!fullscreen && (_windowedSize || (settings.mSizeSelected && settings.mWindowSize != current)))
+    {
+        const auto size = settings.mSizeSelected ? settings.mWindowSize : _windowedSize.value();
+        _window.create(sf::VideoMode(size.x, size.y), "TIMLE", sf::Style::Default);
+        _windowedSize.reset();
+        configureWindow();
+    }
+
+    settings.mApplyWindow = false;
+    settings.mSizeSelected = false;
+    settings.mWindowSize = _window.getSize();
+    settings.mWindowStyle = _windowedSize ? State::WindowStyle::Fullscreen : State::WindowStyle::Default;
+
+    sf::Event resized{};
+    resized.type = sf::Event::Resized;
+    resized.size = {settings.mWindowSize.x, settings.mWindowSize.y};
+    _stateStack.handleEvent(resized);
+}
+
 GameInput Application::readInput()
 {
     GameInput input;
     sf::Event event{};
     while (_window.pollEvent(event))
     {
+        if (event.type == sf::Event::LostFocus || event.type == sf::Event::GainedFocus)
+        {
+            // A key held across a focus change needs a fresh press in this window.
+            _focused = event.type == sf::Event::GainedFocus;
+            _pressedKeys.reset();
+        }
+        else if (event.type == sf::Event::Resized)
+        {
+            if (!_currentSettings.mSizeSelected && event.size.width && event.size.height)
+            {
+                _currentSettings.mWindowSize = _window.getSize();
+            }
+        }
+        else if (!_focused && event.type != sf::Event::Closed)
+        {
+            continue;
+        }
+        else if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
+        {
+            const auto key = event.key.code;
+            const bool pressed = event.type == sf::Event::KeyPressed;
+            if (key == sf::Keyboard::Unknown || (!pressed && !_pressedKeys.test(key)))
+            {
+                continue;
+            }
+            _pressedKeys.set(key, pressed);
+            if (key == sf::Keyboard::F11)
+            {
+                if (!pressed)
+                {
+                    _currentSettings.mWindowStyle = _windowedSize ? State::WindowStyle::Default
+                                                                 : State::WindowStyle::Fullscreen;
+                    _currentSettings.mSizeSelected = false;
+                    _currentSettings.mApplyWindow = true;
+                }
+                continue;
+            }
+        }
         input.events.push_back(event);
     }
-    _playerInfo.pollKeys(input);
+    if (_focused)
+    {
+        _playerInfo.pollKeys(input);
+        input.held &= _pressedKeys;
+    }
     return input;
 }
 
@@ -119,6 +222,15 @@ void Application::advance(const GameInput& input)
             doorDown = event.type == sf::Event::KeyPressed;
         }
         _stateStack.handleEvent(event);
+    }
+
+    if (_currentSettings.mApplyWindow)
+    {
+        applyWindowSettings();
+    }
+    if (!_focused)
+    {
+        return;
     }
 
     // A release can be followed by a new press between the event queue and the poll.
@@ -158,7 +270,7 @@ void Application::drawFrame()
 
     _stateStack.draw();
 
-    _window.setView(_window.getDefaultView());
+    _window.setView(GUI::uiView(_window.getSize()));
     _window.draw(_statisticsText);
 }
 

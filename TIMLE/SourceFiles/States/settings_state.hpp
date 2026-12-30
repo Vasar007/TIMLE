@@ -1,7 +1,6 @@
 ﻿#pragma once
 
 #include <array>
-#include <vector>
 
 #include <SFML/Graphics/Sprite.hpp>
 
@@ -39,9 +38,8 @@ class SettingsState final : public State
         std::array<GUI::Button::shPtr, Setting::SettingCount>           _settingButtons;
         std::array<GUI::Label::shPtr, Setting::SettingCount>            _settingLabels;
         sf::Sound                                                       _sound;
-        sf::RenderWindow&                                               _window;
-        std::vector<sf::VideoMode>                                      _videoModes;
-        std::vector<sf::String>                                         _labelsNames;
+        sf::Vector2u                                                    _shownSize;
+        State::WindowStyle                                              _shownStyle = State::WindowStyle::Default;
         CurrentSettings*                                                _currentSettings;
     
     

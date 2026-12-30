@@ -3,6 +3,7 @@
 #include <SFML/Graphics/View.hpp>
 
 #include "Interface/button.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -14,7 +15,7 @@ PauseState::PauseState(StateStack& stack, Context context)
 , _playerInfo(*context.mPlayerInfo)
 {
     const auto& font = context.mFonts->get(Fonts::ID::Main);
-    const sf::Vector2f windowSize(context.mWindow->getSize());
+    const auto& windowSize = GUI::logicalSize;
 
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
 
@@ -54,7 +55,7 @@ PauseState::PauseState(StateStack& stack, Context context)
 void PauseState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     sf::RectangleShape backgroundShape(window.getView().getSize());
     backgroundShape.setFillColor(sf::Color(0, 0, 0, 150));
@@ -77,6 +78,6 @@ bool PauseState::handleEvent(const sf::Event& event)
         _sound.play();
     }
 
-    _guiContainer.handleEvent(event);
+    _guiContainer.handleEvent(event, *getContext().mWindow);
     return false;
 }

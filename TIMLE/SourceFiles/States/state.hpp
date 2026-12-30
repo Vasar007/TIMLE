@@ -60,6 +60,8 @@ class State
                                            const DebugMode debugMode);
             sf::Vector2u   mWindowSize;
             WindowStyle    mWindowStyle;
+            bool           mSizeSelected = false;
+            bool           mApplyWindow = false;
             float          mMusicVolume;
             Fonts::ID      mFontType;
             ActualLanguage mLanguage;

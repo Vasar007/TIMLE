@@ -1,5 +1,6 @@
 ﻿#include <SFML/Graphics/RenderWindow.hpp>
 
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -8,26 +9,11 @@
 
 SettingsState::SettingsState(StateStack& stack, Context context)
 : State(stack, context)
-, _window(*context.mWindow)
-, _videoModes(sf::VideoMode::getFullscreenModes())
-, _labelsNames(SettingsState::Setting::SettingCount)
 , _currentSettings(context.mCurrentSettings)
 {
     // Define some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
-
-    // Reset array of default strings.
-    std::fill(_labelsNames.begin(), _labelsNames.end(), "");
-
-    // Set default label names.
-    _labelsNames.at(SettingsState::Setting::WindowSize) = utils::toString(_window.getSize().x) + " x " +
-                                                          utils::toString(_window.getSize().y);
-    _labelsNames.at(SettingsState::Setting::WindowStyle) = "Window Mode";
-    _labelsNames.at(SettingsState::Setting::MusicVolume) = utils::toString(_currentSettings->mMusicVolume);
-    _labelsNames.at(SettingsState::Setting::FontType) = "Noto Serif";
-    _labelsNames.at(SettingsState::Setting::Language) = "Russian";
-    _labelsNames.at(SettingsState::Setting::DebugMode) = L"Выключен";
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     _backgroundSprite.setTexture(context.mTextures->get(Textures::ID::TitleScreen));
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
@@ -62,72 +48,9 @@ SettingsState::SettingsState(StateStack& stack, Context context)
     {
         if (_currentSettings->mHasAnyChanges)
         {
-            // Recreate a window and apply all changes.
-            _window.create(sf::VideoMode(_currentSettings->mWindowSize.x, 
-                                         _currentSettings->mWindowSize.y),
-                                        "TIMLE", _currentSettings->mWindowStyle);
-            _window.setKeyRepeatEnabled(false);
-            _window.setVerticalSyncEnabled(true);
-
+            _currentSettings->mApplyWindow = true;
+            _currentSettings->mHasAnyChanges = false;
             getContext().mAudio->setMusicVolume(_currentSettings->mMusicVolume);
-            
-            // Update all labels names.
-            _labelsNames.at(SettingsState::Setting::WindowSize) = utils::toString(_window.getSize().x)
-                                                            + " x " + utils::toString(_window.getSize().y);
-
-            switch (_currentSettings->mWindowStyle)
-            {
-                case State::WindowStyle::Fullscreen:
-                    _labelsNames.at(SettingsState::Setting::WindowStyle) = "Fullscreen";
-                    break;
-                case State::WindowStyle::Close:
-                    _labelsNames.at(SettingsState::Setting::WindowStyle) = "Window Mode";
-                    break;
-                default:
-                    _labelsNames.at(SettingsState::Setting::WindowStyle) = "Unknown parameter";
-                    break;
-            }
-            
-            _labelsNames[SettingsState::Setting::MusicVolume] = 
-                utils::toString(_currentSettings->mMusicVolume);
-
-            switch (_currentSettings->mFontType)
-            {
-                case Fonts::ID::Main:
-                    _labelsNames.at(SettingsState::Setting::FontType) = "Noto Serif";
-                    break;
-                default:
-                    _labelsNames.at(SettingsState::Setting::FontType) = "Unknown parameter";
-                    break;
-            }
-            
-            switch (_currentSettings->mLanguage)
-            {
-                case State::ActualLanguage::Russian:
-                    _labelsNames.at(SettingsState::Setting::Language) = "Russian";
-                    break;
-                case State::ActualLanguage::English:
-                    _labelsNames.at(SettingsState::Setting::Language) = "English";
-                    break;
-                default:
-                    _labelsNames.at(SettingsState::Setting::Language) = "Unknown parameter";
-                    break;
-            }
-
-            switch (_currentSettings->mDebugMode)
-            {
-                case State::DebugMode::DebugOn:
-                    _labelsNames.at(SettingsState::Setting::DebugMode) = L"Включён";
-                    break;
-                case State::DebugMode::DebugOff:
-                    _labelsNames.at(SettingsState::Setting::DebugMode) = L"Выключен";
-                    break;
-                default:
-                    _labelsNames.at(SettingsState::Setting::DebugMode) = "Unknown parameter";
-                    break;
-            }
-
-            updateLabels();
         }
 
         std::cout << "Settings were changed!\n";
@@ -149,7 +72,11 @@ void SettingsState::draw()
 {
     auto& window = *getContext().mWindow;
 
-    window.draw(_backgroundSprite);
+    if (_shownSize != _currentSettings->mWindowSize || _shownStyle != _currentSettings->mWindowStyle)
+    {
+        updateLabels();
+    }
+    GUI::drawBackground(window, _backgroundSprite);
     window.draw(_guiContainer);
 }
 
@@ -157,62 +84,6 @@ bool SettingsState::update(sf::Time)
 {
     if (_currentSettings->mHasAnyChanges)
     {
-        // Update all labels names.
-        _labelsNames.at(SettingsState::Setting::WindowSize) = 
-            utils::toString(_currentSettings->mWindowSize.x) + " x " +
-            utils::toString(_currentSettings->mWindowSize.y);
-
-        switch (_currentSettings->mWindowStyle)
-        {
-            case State::WindowStyle::Fullscreen:
-                _labelsNames.at(SettingsState::Setting::WindowStyle) = "Fullscreen";
-                break;
-            case State::WindowStyle::Close:
-                _labelsNames.at(SettingsState::Setting::WindowStyle) = "Window Mode";
-                break;
-            default:
-                _labelsNames.at(SettingsState::Setting::WindowStyle) = "Unknown parameter";
-                break;
-        }
-
-        _labelsNames.at(SettingsState::Setting::MusicVolume) = utils::toString(_currentSettings->mMusicVolume);
-
-        switch (_currentSettings->mFontType)
-        {
-            case Fonts::ID::Main:
-                _labelsNames.at(SettingsState::Setting::FontType) = "Noto Serif";
-                break;
-            default:
-                _labelsNames.at(SettingsState::Setting::FontType) = "Unknown parameter";
-                break;
-        }
-
-        switch (_currentSettings->mLanguage)
-        {
-            case State::ActualLanguage::Russian:
-                _labelsNames.at(SettingsState::Setting::Language) = "Russian";
-                break;
-            case State::ActualLanguage::English:
-                _labelsNames.at(SettingsState::Setting::Language) = "English";
-                break;
-            default:
-                _labelsNames.at(SettingsState::Setting::Language) = "Unknown parameter";
-                break;
-        }
-
-        switch (_currentSettings->mDebugMode)
-        {
-            case State::DebugMode::DebugOn:
-                _labelsNames.at(SettingsState::Setting::DebugMode) = L"Включён";
-                break;
-            case State::DebugMode::DebugOff:
-                _labelsNames.at(SettingsState::Setting::DebugMode) = L"Выключен";
-                break;
-            default:
-                _labelsNames.at(SettingsState::Setting::DebugMode) = "Unknown parameter";
-                break;
-        }
-
         updateLabels();
     }
 
@@ -221,7 +92,7 @@ bool SettingsState::update(sf::Time)
 
 bool SettingsState::handleEvent(const sf::Event& event)
 {
-    if (event.key.code == sf::Keyboard::Return)
+    if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Return)
     {
         _sound.play();
     }
@@ -254,7 +125,7 @@ bool SettingsState::handleEvent(const sf::Event& event)
     }
     else
     {
-        _guiContainer.handleEvent(event);
+        _guiContainer.handleEvent(event, *getContext().mWindow);
     }
 
     return false;
@@ -262,6 +133,19 @@ bool SettingsState::handleEvent(const sf::Event& event)
 
 void SettingsState::updateLabels()
 {
+    _shownSize = _currentSettings->mWindowSize;
+    _shownStyle = _currentSettings->mWindowStyle;
+    _settingLabels[Setting::WindowSize]->setText(
+        utils::toString(_shownSize.x) + " x " + utils::toString(_shownSize.y));
+    _settingLabels[Setting::WindowStyle]->setText(
+        _shownStyle == State::WindowStyle::Fullscreen ? "Fullscreen" : "Window Mode");
+    _settingLabels[Setting::MusicVolume]->setText(utils::toString(_currentSettings->mMusicVolume));
+    _settingLabels[Setting::FontType]->setText("Noto Serif");
+    _settingLabels[Setting::Language]->setText(
+        _currentSettings->mLanguage == State::ActualLanguage::Russian ? "Russian" : "English");
+    _settingLabels[Setting::DebugMode]->setText(
+        _currentSettings->mDebugMode == State::DebugMode::DebugOn ? L"Включён" : L"Выключен");
+
     auto& player = *getContext().mPlayerInfo;
 
     const auto actionCount = static_cast<std::size_t>(PlayerInfo::Action::ActionCount);
@@ -270,19 +154,14 @@ void SettingsState::updateLabels()
         const sf::Keyboard::Key key = player.getAssignedKey(static_cast<PlayerInfo::Action>(i));
         _bindingLabels.at(i)->setText(utils::toString(key));
     }
-
-    for (std::size_t i = 0; i < SettingsState::Setting::SettingCount; ++i)
-    {
-        _settingLabels.at(i)->setText(_labelsNames[i]);
-    }
 }
 
 void SettingsState::addButtonLabel(const PlayerInfo::Action action, const float y,
                                    const sf::String& text, const Context context)
 {
     // Defines some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     const auto index = static_cast<std::size_t>(action);
     _bindingButtons.at(index) = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
@@ -302,8 +181,8 @@ void SettingsState::addButtonLabel(const Setting setting, const float y,
                                    const sf::String& text, const Context context)
 {
     // Defines some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     _settingButtons.at(setting) = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                                 *context.mSounds);
