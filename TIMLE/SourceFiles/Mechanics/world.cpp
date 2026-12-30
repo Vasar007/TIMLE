@@ -1210,14 +1210,7 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        /// Damage on the first boss Shadow.
-        if ((*it)->mTypeID == Type::ID::AlliedBullet)
-        {
-            _worldContext.handleCollisions(**it);
-        }
-
-        /// Damage on the first mini-boss GolemDark.
-        if ((*it)->mTypeID == Type::ID::AlliedBullet)
+        if ((*it)->mTypeID == Type::ID::AlliedBullet && (*it)->mLife)
         {
             _worldContext.handleCollisions(**it);
         }

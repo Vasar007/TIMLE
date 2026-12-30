@@ -148,7 +148,7 @@ class ReplayTests(unittest.TestCase):
         self.play("extra", "--replay", run, failure="after the last recorded tick")
 
     def test_title_to_dungeon(self):
-        jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 13885, 14270
+        jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 14007, 14392
         args = ("--expect-level", "2", "--capture", str(dungeon))
         script = SCRIPTS / "level-one.input"
         run = self.play("first", "--play", script, *args)
@@ -157,12 +157,19 @@ class ReplayTests(unittest.TestCase):
         self.assertLess(float(state(run, jump)["dy"]), 0)
         damage = state(run, hit)
         self.assertLess(int(damage["hp"]), int(state(run, hit - 1)["hp"]))
-        self.assertRegex(damage["hits"], r"6@[0-9.]+,[0-9.]+:30,")
+        self.assertRegex(damage["hits"], r"^6@[0-9.]+,[0-9.]+:30,")
+        self.assertRegex(state(run, 12168)["hits"], r"(?:^|,)13@[0-9.]+,1154:0,")
         contact, attack = 12832, 12858
         self.assertIn("13@12324,1073:0,", state(run, contact)["hits"])
         self.assertIn("13@12324,1073:10,", state(run, attack)["hits"])
         self.assertEqual(state(run, death)["retry"], "1")
         self.assertEqual(state(run, checkpoint)["x"], "5056")
+        with (run / "trace.txt").open() as trace:
+            health = [int(parse_state(row)["shadow"].split(",")[0])
+                      for row in trace if " shadow=" in row]
+        self.assertEqual(health[0], 150)
+        self.assertEqual([hp for old, hp in zip(health, health[1:]) if hp != old],
+                         [125, 100, 75, 50, 25, 0])
         self.assertEqual(state(run, exit_gate)["end"], "1")
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
@@ -177,6 +184,16 @@ class ReplayTests(unittest.TestCase):
         stopped = state(failed, dungeon)
         self.assertEqual(stopped["scenes"], "/Menu")
         self.assertEqual(stopped["level"], "1")
+
+    def test_dark_golem_takes_one_arrow_hit(self):
+        run = self.play("golem", "--play", SCRIPTS / "dark-golem.input",
+                        "--scene", "1:at:8870,2434")
+        self.assertEqual(state(run, 235)["golem"].split(",")[0], "400")
+        self.assertEqual(state(run, 236)["golem"].split(",")[0], "375")
+        self.assertEqual(state(run, 653)["golem"].split(",")[0], "375")
+        self.assertRegex(state(run, 317)["hits"], r"(?:^|,)12@[0-9.]+,2391:0,")
+        self.assertRegex(state(run, 368)["hits"], r"(?:^|,)12@[0-9.]+,2391:150,")
+        self.play("repeat-golem", "--replay", run)
 
     def test_duplicate_level(self):
         self.play("duplicate", "--play", SCRIPTS / "jump.input",

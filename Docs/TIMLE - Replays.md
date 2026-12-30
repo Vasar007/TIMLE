@@ -48,8 +48,8 @@ the game state at each tick (one game update) with the first run.
 If the hero never reaches level 2, both commands fail.
 
 ```sh
-./TIMLE --play ../../Tests/Replays/level-one.input first --expect-level 2 --capture 14270
-./TIMLE --replay first second --expect-level 2 --capture 14270
+./TIMLE --play ../../Tests/Replays/level-one.input first --expect-level 2 --capture 14392
+./TIMLE --replay first second --expect-level 2 --capture 14392
 ```
 
 The loading screen waits without consuming input. To find an event in
@@ -62,12 +62,21 @@ line 1 holds the header. Each line after it can cover many ticks.
 | 11 and 16 | 110 and 348 | The hero rises in a jump and later takes the first hit. |
 | 159 | 6822 and 6823 | The hero dies and returns at the checkpoint at `x=5056`. |
 | 190 to 195 | 9150 to 9156 | The hero reaches the next dialog and makes a choice. |
-| 270 | 13144 and 13509 | The Shadow loses its last health points. The game then marks the quest complete. |
-| 275 | 13885 | The hero finishes level 1. |
-| 276 to 278 | 14187 to 14270 | Level 2 opens and the hero reaches dialog 10. |
+| 278 | 13266 and 13635 | The sixth hit defeats the Shadow. The game then marks the quest complete. |
+| 283 | 14007 | The hero finishes level 1. |
+| 284 to 286 | 14309 to 14392 | Level 2 opens and the hero reaches dialog 10. |
+
+The six hits at ticks 13026, 13074, 13122, 13170, 13218 and 13266
+each take 25 health points. To test the other boss, run the
+[dark golem script](../Tests/Replays/dark-golem.input) from its
+approach in the cave. This scene does not count as campaign progress.
+
+```sh
+./TIMLE --play ../../Tests/Replays/dark-golem.input golem --scene 1:at:8870,2434 --capture 236
+```
 
 Level 2 lacks the text for dialog 10. The captured frame
-`first/frame-14270.png` shows `Invalid dialog type.` even on a successful run.
+`first/frame-14392.png` shows `Invalid dialog type.` even on a successful run.
 
 ## Record keys and watch a run
 
