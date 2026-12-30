@@ -264,12 +264,16 @@ void WorldContext::processGolemDarkEvents(sf::View& view,
                 _golemBoss.mCameraCounter = 0;
                 _golemBoss.mIsShaked = false;
 
-                const int randomNum = utils::randomInt(8);
-                std::unique_ptr<Entity> rock = std::make_unique<Rock>(
-                    Type::ID::Rock, _textures, _fonts, _level,
-                    _golemBoss.mRocks.at(randomNum).x,
-                    _golemBoss.mRocks.at(randomNum).y, 16, "3");
-                rock->mIsAttacked = true;
+                const auto& points = _golemBoss.mRocks;
+                const auto& point = points.at(utils::randomInt(static_cast<int>(points.size())));
+                entities.remove_if([&point](const auto& entity)
+                {
+                    return entity->mTypeID == Type::ID::Rock && entity->x == point.x &&
+                           static_cast<const Rock&>(*entity).isGolemDrop();
+                });
+                auto rock = std::make_unique<Rock>(
+                    Type::ID::Rock, _textures, _fonts, _level, point.x, point.y, 16, "3");
+                rock->dropFromGolem();
                 entities.emplace_back(std::move(rock));
                 break;
             }

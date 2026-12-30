@@ -1650,8 +1650,9 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        /// Add a fallen stone in solid objects to check collisions.
-        if ((*it)->mTypeID == Type::ID::Rock && (*it)->mIsEnd && !(*it)->mIsSpawn &&
+        const bool mapRock = (*it)->mTypeID == Type::ID::Rock &&
+                             !static_cast<const Rock&>(**it).isGolemDrop();
+        if (mapRock && (*it)->mIsEnd && !(*it)->mIsSpawn &&
             _playerHero->mHitpoints > 0 && !_worldContext.isGolemDarkActive())
         {
             (*it)->mIsSpawn = true;
@@ -1725,7 +1726,7 @@ void World::handleCollisions(const float dt)
                 if (entityRect.intersects(objectRect) &&
                     ((*it2)->mTypeID == Type::ID::AlliedBullet ||
                         (*it2)->mTypeID == Type::ID::EnemyBullet) &&
-                    (*it)->mTypeID == Type::ID::Rock && !_worldContext.isGolemDarkActive())
+                    mapRock && !_worldContext.isGolemDarkActive())
                 {
                     (*it2)->mLife = false;
                 }
