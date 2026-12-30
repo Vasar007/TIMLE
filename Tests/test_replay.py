@@ -1525,7 +1525,8 @@ class ReplayTests(unittest.TestCase):
             (3987, "Up", 1121, 5017),
             (3987, "Left", 1121, 5017),
             (3988, "Up", 3185, 3209),
-            (3991, "Right", 2689, 1529),
+            # The tower guard locks 3991. The return through its partner stays open.
+            (3993, "Right", 2305, 1113),
         ):
             with self.subTest(source=source, key=key):
                 name = f"arrival-{source}-{key}"
@@ -1965,10 +1966,10 @@ class ReplayTests(unittest.TestCase):
         # Approach the 32-pixel ledge on foot and the 48-pixel ledge with a jump.
         for start, moves, contact, floor, y in (
             ("1887,1953", ((23, "Left"),), 20, 2588, 1969),
-            ("2918,673", ((1, "Left,Up"), (33, "Left")), 18, 2732, 657),
+            ("5654,2497", ((1, "Left,Up"), (33, "Left")), 66, 2909, 2497),
         ):
             with self.subTest(start=start):
-                run = self.play_moves(start, "2:at:" + start, *moves, (110, "-"))
+                run = self.play_moves(start, "2:at:" + start, *moves, (130, "-"))
                 strike = contact + 30
                 landing = state(run, strike - 1)["x"]
                 with (run / "trace.txt").open() as trace:
@@ -1982,6 +1983,16 @@ class ReplayTests(unittest.TestCase):
                         self.assertEqual(frame["x"], landing, tick)
                         self.assertEqual((frame["y"], frame["ground"]), (str(y), "1"), tick)
                         self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_the_wider_tower_ledge_has_room_for_a_safe_landing(self):
+        run = self.play_moves("tower-ledge", "2:at:2918,673", (1, "Left,Up"), (33, "Left"), (110, "-"))
+        self.assert_soldier_contact(state(run, 26), 0)
+        self.assertAlmostEqual(float(state(run, 55)["x"]), 2862.18, delta=0.01)
+        self.assert_soldier_contact(state(run, 56), 0)
+        for tick in (56, 57, 146):
+            frame = state(run, tick)
+            self.assertEqual((frame["x"], frame["y"], frame["hp"]), ("2832", "657", "1000"))
+            self.assertIn("2732", frame["contacts"].split(","))
 
     def test_blocked_soldier_strike_deals_damage_once(self):
         # Land near the left edge. The returning soldier blocks the right landing.
