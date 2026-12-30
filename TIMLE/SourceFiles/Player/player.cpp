@@ -414,12 +414,14 @@ void Player::update(const float dt)
     }
 
     auto previous = getRect();
+    bool running = false;
     switch (mTypeID)
     {
         case Type::ID::Archer:
             if (mLife && mHitpoints > 0 && !mIsRichedEnd && !mIsStartedDelay)
             {
                 control(dt);
+                running = mOnGround && (_isLeft != _isRight) && !mIsShoot && mPlayerInfo.isRunHeld();
             }
 
             // В зависимости от направления
@@ -461,6 +463,11 @@ void Player::update(const float dt)
             }
             else if (!mShooted)
             {
+                if (running)
+                {
+                    // Keep the usual stopping distance when the player releases the direction.
+                    dx *= 1.25f;
+                }
                 x += dx * dt;
             }
 

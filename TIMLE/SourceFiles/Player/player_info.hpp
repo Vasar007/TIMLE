@@ -267,6 +267,7 @@ class PlayerInfo final
         void              pollKeys(GameInput& input) const;
         void              applyInput(const GameInput& input);
         bool              isPressed(Action action) const;
+        bool              isRunHeld() const;
 
 #ifdef TIMLE_DEVELOPER
         struct ActorContact

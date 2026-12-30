@@ -246,6 +246,10 @@ Use commas between keys and a dash for an empty list. Changes to held
 keys generate their own press and release events. Run the edited script
 with `--play` and compare the milestones with the recording.
 
+With the default controls, use `10 Right,LShift -` to run right for
+10 ticks on the ground. Use `10 Left,RShift -` to run back. Either
+Shift key works in both directions. Shift has no effect on jump speed.
+
 ## Start near a fault
 
 The first command starts next to door 3987 on level 2.

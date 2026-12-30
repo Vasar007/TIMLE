@@ -8,6 +8,7 @@ namespace
 {
     constexpr int towerGuards[] = {3362, 3363, 3364, 3365, 3366, 3367, 4075};
     constexpr int fireGuard = 4077;
+    constexpr sf::Keyboard::Key runKeys[] = {sf::Keyboard::LShift, sf::Keyboard::RShift};
 }
 
 const std::map<PlayerInfo::Quest, bool> PlayerInfo::_defaultQuestValues{
@@ -441,6 +442,13 @@ void PlayerInfo::pollKeys(GameInput& input) const
             input.held.set(binding.first);
         }
     }
+    for (const auto key : runKeys)
+    {
+        if (_keyBinding.count(key) == 0)
+        {
+            input.held.set(key, sf::Keyboard::isKeyPressed(key));
+        }
+    }
 }
 
 void PlayerInfo::applyInput(const GameInput& input)
@@ -456,4 +464,12 @@ bool PlayerInfo::isPressed(Action action) const
 {
     const auto key = getAssignedKey(action);
     return key != sf::Keyboard::Unknown && _heldKeys.test(key);
+}
+
+bool PlayerInfo::isRunHeld() const
+{
+    return std::any_of(std::begin(runKeys), std::end(runKeys), [this](auto key)
+    {
+        return _heldKeys.test(key) && _keyBinding.count(key) == 0;
+    });
 }
