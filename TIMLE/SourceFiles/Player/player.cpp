@@ -334,6 +334,22 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, float previou
     }
 }
 
+void Player::arriveAtDoor(float left, float top) noexcept
+{
+    x = left;
+    y = top;
+    // The distance between two rooms is not part of a fall.
+    _beforeJump = 0.f;
+    _afterJump = 0.f;
+    _fallingHeight = 0.f;
+    mOnGround = false;
+    mOnPlatform = 0.f;
+    mJumpTimer = 0.f;
+    mPressJump = false;
+    mDoubleJump = false;
+    mCanDoubleJump = false;
+}
+
 void Player::update(const float dt)
 {
     if (mPlayerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))

@@ -80,5 +80,6 @@ class Player final : public Entity
                     const float Y, const int width, const int height, 
                     PlayerInfo& playerInfo);
 
+        void arriveAtDoor(float left, float top) noexcept;
         void update(const float dt) override;
 };

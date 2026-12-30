@@ -534,6 +534,49 @@ class ReplayTests(unittest.TestCase):
                 self.assertIn(door, row["contacts"].split(","), tick)
             self.assertIsNone(next(trace, None))
 
+    def test_held_direction_moves_one_step_on_door_arrival(self):
+        for source, key, x, y in (
+            (3987, "Up", 1121, 5017),
+            (3987, "Left", 1121, 5017),
+            (3988, "Up", 3185, 3209),
+            (3991, "Right", 2689, 1529),
+        ):
+            with self.subTest(source=source, key=key):
+                name = f"arrival-{source}-{key}"
+                script = self.root / f"{name}.input"
+                script.write_text(f"timle.input 1 42\n4 - -\n1 - E\n55 - -\n12 {key} -\n200 - -\n")
+                run = self.play(name, "--play", script, "--scene", f"2:object:{source}")
+                landing = state(run, 67)
+                self.assertEqual(landing["scenes"], "/Game/Transit")
+                step = {"Left": -1.44, "Right": 1.44, "Up": 0}[key]
+                self.assertAlmostEqual(float(landing["x"]), x + step, delta=0.01)
+                self.assertEqual(landing["hp"], state(run, 66)["hp"])
+                self.assertAlmostEqual(float(landing["y"]), y, delta=6)
+                self.assertEqual(state(run, 68)["scenes"], "/Game")
+                settled = state(run, 205)
+                self.assertEqual(settled["lives"], "3")
+                self.assertEqual(settled["hp"], "1000")
+                self.assertEqual(settled["ground"], "1")
+                self.assertAlmostEqual(float(settled["y"]), y + 8, delta=1)
+
+    def test_arrival_does_not_inherit_the_departure_floor(self):
+        script = self.root / "arrival-jump.input"
+        script.write_text("timle.input 1 42\n4 - -\n1 - E\n61 - -\n1 Up -\n32 - -\n")
+        run = self.play("jump", "--play", script, "--scene", "2:object:3987")
+        arrival = state(run, 67)
+        self.assertIn("+Up", arrival["input"])
+        self.assertEqual((arrival["door"], arrival["y"], arrival["ground"]), ("3988", "5017", "0"))
+        self.assertEqual(state(run, 99)["y"], "5025")
+
+    def test_immediate_return_does_not_count_as_a_fall_between_rooms(self):
+        run = self.play("quick-return", "--play", SCRIPTS / "door-return.input",
+                        "--scene", "2:object:3988")
+        self.assertEqual(state(run, 67)["door"], "3987")
+        self.assertEqual(state(run, 132)["door"], "3988")
+        settled = state(run, 169)
+        self.assertEqual((settled["ground"], settled["y"]), ("1", "5025"))
+        self.assertEqual((settled["lives"], settled["hp"]), ("3", "1000"))
+
     def test_door_presses(self):
         scene = ("--scene", "2:object:3987")
         for name, return_press in (("held", None), ("during", None), ("return", 70)):
