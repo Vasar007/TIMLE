@@ -69,7 +69,7 @@ class Player final : public Entity
 
     private:
         void control(const float dt);
-        void checkCollisionWithMap(float Dx, float Dy, float previousX);
+        void checkCollisionWithMap(float Dx, float Dy, const sf::FloatRect& previous);
 
         void doDelay(const float dt, bool& flag, bool& checker);
 
