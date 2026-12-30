@@ -266,12 +266,10 @@ Catalog Catalog::load(const std::string& directory)
         "settings.size", "settings.mode", "settings.volume", "settings.font", "settings.language",
         "settings.debug", "settings.apply", "settings.back",
         "value.window", "value.fullscreen", "value.font", "value.russian", "value.english",
-        "value.unknown", "value.enabled", "value.disabled", "value.by",
+        "value.enabled", "value.disabled", "value.by",
         "select.size", "select.mode", "select.volume", "select.font", "select.language",
         "select.debug", "select.fullscreen", "select.window", "select.enable", "select.disable",
-        "select.error", "size.1920x1080", "size.1600x900", "size.1366x768", "size.1280x1024",
-        "size.1280x720", "size.1024x768", "volume.100", "volume.75", "volume.50", "volume.25",
-        "volume.0"})
+        "select.error", "volume.100", "volume.75", "volume.50", "volume.25", "volume.0"})
     {
         data.label(id);
     }
