@@ -31,7 +31,7 @@ This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
 
 Use CMake 3.28 or later and a 64-bit C++17 compiler. On Windows,
 use Visual Studio with the Desktop development with C++ workload.
-On Ubuntu, install the build tools and libraries for SFML.
+On Ubuntu 24.04, install the build tools and libraries for SFML.
 
 ```sh
 sudo apt-get update
@@ -39,8 +39,8 @@ sudo apt-get install build-essential cmake libx11-dev libxrandr-dev libxcursor-d
   libgl-dev libudev-dev libfreetype-dev libopenal-dev libflac-dev libvorbis-dev
 ```
 
-Run these commands from the repository root. CMake downloads
-[SFML](https://www.sfml-dev.org/) and Catch2 on the first build.
+Run these commands from the repository root. The first command downloads
+[SFML](https://www.sfml-dev.org/) and Catch2.
 The source tree includes TinyXML. The tests read the original
 [Tiled](https://www.mapeditor.org/) maps and run without a display.
 
@@ -52,15 +52,20 @@ cmake --install out/build --config Release --prefix out/game
 ```
 
 In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
-Keep the working directory next to `Media` and `Levels`.
+Start the game from the folder that contains `Media` and `Levels`.
 Press Space to open the menu. Use the arrow keys to select an
 item and Enter to choose it.
 
+The Windows build needs the Microsoft Visual C++ Redistributable
+for the target architecture. The Linux build uses the system libraries
+for X11, Xrandr, Xcursor, OpenGL, udev, FreeType, OpenAL, FLAC,
+Ogg and Vorbis. The Ubuntu command above installs them.
+
 To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
 to the first command. Make its runtime libraries available on your
-system. To build without tests, add `-DBUILD_TESTING=OFF` instead.
+system. To build without tests, add `-DBUILD_TESTING=OFF`.
 
-On Ubuntu, run the installed game on a virtual display from the
+On Ubuntu 24.04, run the installed game on a virtual display from the
 repository root. This test opens the menu, selects Quit and waits
 for the game to exit.
 

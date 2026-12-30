@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -8,7 +9,7 @@
 
 namespace
 {
-    int attribute(const TiXmlElement& element, const char* name)
+    std::int64_t attribute(const TiXmlElement& element, const char* name)
     {
         CAPTURE(name);
         const char* value = element.Attribute(name);
@@ -45,16 +46,16 @@ namespace
 
                 if (std::string_view(name) == "end")
                 {
-                    const int x = attribute(*object, "x");
-                    const int y = attribute(*object, "y");
-                    const int width = attribute(*object, "width");
-                    const int height = attribute(*object, "height");
+                    const auto x = attribute(*object, "x");
+                    const auto y = attribute(*object, "y");
+                    const auto width = attribute(*object, "width");
+                    const auto height = attribute(*object, "height");
                     REQUIRE(width > 0);
                     REQUIRE(height > 0);
-                    REQUIRE(x + width > 0);
-                    REQUIRE(y + height > 0);
-                    REQUIRE(x < attribute(*map, "width") * attribute(*map, "tilewidth"));
-                    REQUIRE(y < attribute(*map, "height") * attribute(*map, "tileheight"));
+                    REQUIRE(x >= 0);
+                    REQUIRE(y >= 0);
+                    REQUIRE(x + width <= attribute(*map, "width") * attribute(*map, "tilewidth"));
+                    REQUIRE(y + height <= attribute(*map, "height") * attribute(*map, "tileheight"));
                     foundExit = true;
                 }
             }
@@ -66,10 +67,12 @@ namespace
 
 TEST_CASE("Level 1 has an exit rectangle inside the map")
 {
-    CHECK(hasExit(TIMLE_LEVELS_DIR "/Level1.tmx"));
+    const bool exitPresent = hasExit(TIMLE_LEVELS_DIR "/Level1.tmx");
+    CHECK(exitPresent);
 }
 
-TEST_CASE("Known gap: Level 2 has no end trigger")
+TEST_CASE("Known gap in #25: Level 2 has no end trigger")
 {
-    CHECK_FALSE(hasExit(TIMLE_LEVELS_DIR "/Level2.tmx"));
+    const bool exitPresent = hasExit(TIMLE_LEVELS_DIR "/Level2.tmx");
+    CHECK_FALSE(exitPresent);
 }

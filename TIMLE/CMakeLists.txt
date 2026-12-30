@@ -124,18 +124,11 @@ add_library(timle_core STATIC
 )
 
 target_include_directories(timle_core PUBLIC SourceFiles)
-target_link_libraries(timle_core PUBLIC TinyXML sfml-graphics sfml-audio sfml-window sfml-system)
+target_link_libraries(timle_core PUBLIC TinyXML sfml-graphics sfml-audio sfml-window sfml-system
+    PRIVATE timle_warnings)
 
 add_executable(TIMLE SourceFiles/Mechanics/main.cpp)
-target_link_libraries(TIMLE PRIVATE timle_core)
-
-if(MSVC)
-    target_compile_options(timle_core PRIVATE /W4 /utf-8)
-    target_compile_options(TIMLE PRIVATE /W4 /utf-8)
-else()
-    target_compile_options(timle_core PRIVATE -Wall -Wextra -pedantic)
-    target_compile_options(TIMLE PRIVATE -Wall -Wextra -pedantic)
-endif()
+target_link_libraries(TIMLE PRIVATE timle_core timle_warnings)
 
 if(OPENAL_DLL)
     add_custom_command(TARGET TIMLE POST_BUILD

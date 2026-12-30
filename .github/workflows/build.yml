@@ -37,11 +37,20 @@ jobs:
       - name: Build
         run: cmake --build out/build --config Release --parallel 2
 
-      - name: Test without a display
+      - name: Run the logic and map tests
         run: ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 
       - name: Install the game
         run: cmake --install out/build --config Release --prefix out/game
+
+      - name: Compare the installed data with the original files
+        shell: bash
+        run: |
+          diff -r TIMLE/Levels out/game/Levels
+          diff -r TIMLE/Media out/game/Media
+          cmp LICENSE out/game/LICENSE
+          test -s out/game/licenses/SFML.md
+          test -s out/game/licenses/TinyXML.txt
 
       - name: Start the installed game and quit through the menu
         if: runner.os == 'Linux'
@@ -52,7 +61,13 @@ jobs:
 
       - name: Make sure the Windows package contains the game
         if: runner.os == 'Windows'
-        run: Get-Item out/game/TIMLE.exe, out/game/openal32.dll -ErrorAction Stop
+        shell: bash
+        run: |
+          test -s out/game/TIMLE.exe
+          test -s out/game/openal32.dll
+          for notice in Dependencies/Notices/Windows/*.txt; do
+            cmp "$notice" "out/game/licenses/$(basename "$notice")"
+          done
 
       - name: Keep the Linux executable permission
         if: runner.os == 'Linux'

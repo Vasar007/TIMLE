@@ -19,7 +19,7 @@ TEST_CASE("Revisiting a dialog trigger leaves the next frame free for play")
     CHECK(player.mDialogNumber == 3);
 }
 
-TEST_CASE("With lives left, each boss blocks retries until defeated")
+TEST_CASE("Each boss fight stays active until the boss dies")
 {
     using Quest = PlayerInfo::Quest;
     PlayerInfo player;
@@ -34,6 +34,17 @@ TEST_CASE("With lives left, each boss blocks retries until defeated")
     CHECK(player.isFigthWithBoss());
     player.mQuests.at(Quest::KillShadow) = true;
     CHECK_FALSE(player.isFigthWithBoss());
+}
+
+TEST_CASE("A death before Heinrich returns the player to the start")
+{
+    PlayerInfo player;
+    player.mLastSavePoint = {400.f, 1024.f};
+    player.ressurectPlayer();
+    CHECK(player.mCanRessurect);
+    CHECK(player.mLivesCount == 2);
+    CHECK(player.mLastSavePoint.x == 400.f);
+    CHECK(player.mLastSavePoint.y == 1024.f);
 }
 
 TEST_CASE("A retry spends one life and uses the latest checkpoint")
