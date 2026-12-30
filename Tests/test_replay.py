@@ -442,7 +442,7 @@ class ReplayTests(unittest.TestCase):
                 match = re.search(r"(?:^|,)20@([0-9.]+),2192:", parse_state(row)["actors"])
                 self.assertIsNotNone(match)
                 positions.append(float(match.group(1)))
-        # The platform steps 1.28 pixels into a stop before it reverses.
+        # The platform moves up to 1.28 pixels into a stop before it reverses.
         self.assertGreaterEqual(min(positions), 5185 - 1.29)
         self.assertLessEqual(max(positions), 5360 + 1.29)
         self.assertLessEqual(min(positions[:160]), 5185)
