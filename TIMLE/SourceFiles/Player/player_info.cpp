@@ -432,10 +432,10 @@ bool PlayerInfo::isFigthWithBoss() const
         return false;
     }
 
-    const bool first_mini_boss = mQuests.at(Quest::FightGolemDark) &
+    const bool first_mini_boss = mQuests.at(Quest::FightGolemDark) &&
                                  !mQuests.at(Quest::KillGolemDark);
 
-    const bool first_boss = mQuests.at(Quest::FightShadow) & !mQuests.at(Quest::KillShadow);
+    const bool first_boss = mQuests.at(Quest::FightShadow) && !mQuests.at(Quest::KillShadow);
 
     return first_mini_boss || first_boss;
 }

@@ -21,7 +21,6 @@ class ChanginState final : public State
 
         std::vector<sf::String> _dialogText;
 
-        PlayerInfo&             _playerInfo;
         CurrentSettings*        _currentSettings;
 
 

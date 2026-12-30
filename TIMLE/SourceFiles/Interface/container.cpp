@@ -20,7 +20,7 @@ void Container::pack(const Component::ShPtr& component)
 
     if (!hasSelection() && component->isSelectable())
     {
-        select(_children.size() - 1);
+        selectChild(_children.size() - 1);
     }
 }
 
@@ -59,7 +59,7 @@ void Container::handleEvent(const sf::Event& event, const sf::RenderTarget& targ
 
     if (hit >= 0 && hit != _selectedChild)
     {
-        select(hit);
+        selectChild(hit);
     }
     if (event.type == sf::Event::MouseButtonPressed)
     {
@@ -131,7 +131,7 @@ bool Container::hasSelection() const
     return _selectedChild >= 0;
 }
 
-void Container::select(const std::size_t index)
+void Container::selectChild(const std::size_t index)
 {
     if (_children[index]->isSelectable())
     {
@@ -141,7 +141,7 @@ void Container::select(const std::size_t index)
         }
 
         _children[index]->select();
-        _selectedChild = index;
+        _selectedChild = static_cast<int>(index);
     }
 }
 
@@ -153,7 +153,7 @@ void Container::selectNext()
     }
 
     // Search next component that is selectable, wrap around if necessary.
-    int next = _selectedChild;
+    std::size_t next = _selectedChild;
     do
     {
         next = (next + 1) % _children.size();
@@ -161,7 +161,7 @@ void Container::selectNext()
     while (!_children[next]->isSelectable());
 
     // Select that component.
-    select(next);
+    selectChild(next);
 }
 
 void Container::selectPrevious()
@@ -172,7 +172,7 @@ void Container::selectPrevious()
     }
 
     // Search previous component that is selectable, wrap around if necessary.
-    int prev = _selectedChild;
+    std::size_t prev = _selectedChild;
     do
     {
         prev = (prev + _children.size() - 1) % _children.size();
@@ -180,7 +180,7 @@ void Container::selectPrevious()
     while (!_children[prev]->isSelectable());
 
     // Select that component.
-    select(prev);
+    selectChild(prev);
 }
 
 }

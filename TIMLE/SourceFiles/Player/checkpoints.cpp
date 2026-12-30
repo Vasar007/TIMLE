@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iostream>
 #include <locale>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <utility>
@@ -56,10 +57,11 @@ namespace
         }
         if (level == 1)
         {
+            const auto shown = [&seen](std::size_t dialog) { return seen.count(dialog) != 0; };
             if (has(Quest::FreedHeinrich) || has(Quest::TowerRune) ||
-                seen.count(6) != has(Quest::TalkWithHeinrich) || seen.count(9) != has(Quest::GolemRune) ||
+                shown(6) != has(Quest::TalkWithHeinrich) || shown(9) != has(Quest::GolemRune) ||
                 has(Quest::GolemRune) != has(Quest::KillGolemDark) ||
-                seen.count(7) != (loot != 0) || seen.count(8) != (golem != 0))
+                shown(7) != (loot != 0) || shown(8) != (golem != 0))
             {
                 return false;
             }
@@ -187,7 +189,14 @@ fs::path playerFile()
     return {};
 #else
     fs::path directory;
-#ifdef _WIN32
+#ifdef _MSC_VER
+    wchar_t* local = nullptr;
+    if (_wdupenv_s(&local, nullptr, L"LOCALAPPDATA") == 0 && local)
+    {
+        const std::unique_ptr<wchar_t, decltype(&std::free)> path(local, &std::free);
+        directory = path.get();
+    }
+#elif defined(_WIN32)
     if (const auto* local = _wgetenv(L"LOCALAPPDATA"))
     {
         directory = local;
@@ -255,7 +264,10 @@ static bool replaceFile(const fs::path& file, const std::string& bytes)
     }
     auto temporary = file;
     temporary += ".tmp-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
-#ifdef _WIN32
+#ifdef _MSC_VER
+    std::FILE* output = nullptr;
+    _wfopen_s(&output, temporary.c_str(), L"wbx");
+#elif defined(_WIN32)
     auto* output = _wfopen(temporary.c_str(), L"wbx");
 #else
     auto* output = std::fopen(temporary.c_str(), "wbx");

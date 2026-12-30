@@ -372,7 +372,7 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                         if (_shadowBoss.mShadow->mIsHitted && !_shadowBoss.mShadow->idling)
                         {
 #ifdef TIMLE_DEVELOPER
-                            playerInfo.noteContact(*_shadowBoss.mShadow, static_cast<int>(_shadowBoss.mShadow->mDamage));
+                            playerInfo.noteContact(*_shadowBoss.mShadow, _shadowBoss.mShadow->mDamage);
 #endif
                             playerHero->mHitpoints -= _shadowBoss.mShadow->mDamage;
                             _shadowBoss.mTentacles.emplace_back(Type::ID::Tentacle, _textures,

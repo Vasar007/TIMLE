@@ -45,22 +45,22 @@ struct object
 
     /**
      * \brief          Gets the needed value of the property.
-     * \param[in] name Name of the property.
+     * \param[in] key  Name of the property.
      * \return         Integer value of the property in the array.
      */
-    int                                get_property_int(const std::string& name);
+    int                                get_property_int(const std::string& key);
 
     /**
      * \brief          Gets the needed value of the property.
-     * \param[in] name Name of the property.
+     * \param[in] key  Name of the property.
      * \return         Floating point value of the property in the array.
      */
-    float                              get_property_float(const std::string& name);
+    float                              get_property_float(const std::string& key);
 
     /**
      * \brief          Gets the needed value of the property.
-     * \param[in] name Name of the property.
+     * \param[in] key  Name of the property.
      * \return         String value of the property in the array.
      */
-    std::string                        get_property_string(const std::string& name);
+    std::string                        get_property_string(const std::string& key);
 };

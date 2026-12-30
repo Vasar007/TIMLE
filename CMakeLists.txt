@@ -52,9 +52,9 @@ target_include_directories(TinyXML PUBLIC Dependencies)
 
 add_library(timle_warnings INTERFACE)
 if(MSVC)
-    target_compile_options(timle_warnings INTERFACE /W4 /utf-8)
+    target_compile_options(timle_warnings INTERFACE /W4 /WX /utf-8)
 else()
-    target_compile_options(timle_warnings INTERFACE -Wall -Wextra -pedantic)
+    target_compile_options(timle_warnings INTERFACE -Wall -Wextra -pedantic -Werror)
 endif()
 
 add_subdirectory(TIMLE)
