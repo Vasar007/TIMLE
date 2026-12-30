@@ -1,7 +1,7 @@
-﻿#include <algorithm>
-#include <iostream>
+﻿#include <iostream>
 
 #include "Player/player.hpp"
+#include "Player/step.hpp"
 
 
 namespace
@@ -211,53 +211,6 @@ void Player::control(const float dt)
     }
 }
 
-bool Player::canStepOnto(const sf::FloatRect& step, float previousX) const
-{
-    // The highest stair entrance rises 7 pixels. The next clear ledge rises 10.
-    constexpr float maxRise = 7.f;
-    const auto body = getRect();
-    const float feet = body.top + body.height;
-    const float rise = feet - step.top;
-    if (rise <= 0.f || rise > maxRise)
-    {
-        return false;
-    }
-
-    const bool right = x > previousX;
-    const float edge = right ? step.left : step.left + step.width;
-    if (right ? previousX + body.width > edge : previousX < edge)
-    {
-        return false;
-    }
-
-    // The raised body must fit both before and after the horizontal move.
-    const float left = std::min(previousX, x);
-    const sf::FloatRect path(left, step.top - body.height,
-                             body.width + (std::max(previousX, x) - left), body.height);
-    bool connected = false;
-    for (const auto& obstacle : mLevelObjects)
-    {
-        if (obstacle.name != "solid" && obstacle.name != "rock")
-        {
-            continue;
-        }
-        const auto& rect = obstacle.rect;
-        if (path.intersects(rect))
-        {
-            return false;
-        }
-
-        // A wide body can overlap both sides of a gap. Require adjoining floors.
-        if (obstacle.name == "solid" && rect.top == feet &&
-            rect.left < previousX + body.width && rect.left + rect.width > previousX &&
-            rect.left <= edge && rect.left + rect.width >= edge)
-        {
-            connected = true;
-        }
-    }
-    return connected;
-}
-
 void Player::checkCollisionWithMap(const float Dx, const float Dy, float previousX)
 {
     bool walking = mOnGround && dy >= 0.f && x != previousX && mOnPlatform == 0.f;
@@ -275,7 +228,8 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, float previou
             // Если встретили препятствие
             if (object.name == "solid" || object.name == "rock")
             {
-                if (walking && object.name == "solid" && canStepOnto(object.rect, previousX))
+                if (walking && object.name == "solid" &&
+                    movement::canStepOnto(getRect(), previousX, object.rect, mLevelObjects))
                 {
                     y = object.rect.top - mHeight;
                     walking = false;

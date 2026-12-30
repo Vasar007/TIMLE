@@ -294,6 +294,13 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual((float(blocked["x"]), float(blocked["y"])), (x, y))
                 self.assertEqual(blocked["ground"], "1")
 
+    def test_jump_at_a_step_does_not_gain_extra_height(self):
+        run = self.play_moves("takeoff", "2:at:3247,2993", (8, "Right"), (1, "Right,Up"))
+        jump = state(run, 11)
+        self.assertEqual(jump["ground"], "0")
+        self.assertAlmostEqual(float(jump["x"]), 3259)
+        self.assertAlmostEqual(float(jump["y"]), 2987.4, delta=0.01)
+
     def test_land_before_stepping_up(self):
         run = self.play_moves("fall", "2:at:3215,2993", (1, "Right,Up"), (31, "Right"))
         falling = state(run, 32)

@@ -70,7 +70,6 @@ class Player final : public Entity
 
     private:
         void control(const float dt);
-        bool canStepOnto(const sf::FloatRect& step, float previousX) const;
         void checkCollisionWithMap(float Dx, float Dy, float previousX);
 
         void doDelay(const float dt, bool& flag, bool& checker);

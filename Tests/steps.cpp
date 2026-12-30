@@ -1,0 +1,49 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include <utility>
+#include <vector>
+
+#include "Player/step.hpp"
+
+
+namespace
+{
+    object solid(float x, float y, float width, float height)
+    {
+        object block;
+        block.name = "solid";
+        block.rect = {x, y, width, height};
+        return block;
+    }
+}
+
+TEST_CASE("A step needs clearance for the full width of the moving hero")
+{
+    // Step 2273 in level 2, with a ceiling above the trailing edge.
+    const sf::FloatRect body(3260, 2993, 20, 30);
+    std::vector<object> blocks{solid(3200, 3023, 79, 10), solid(3279, 3021, 4, 10),
+                               solid(3259, 2980, 1, 11)};
+    REQUIRE(movement::canStepOnto(body, 3259, blocks[1].rect, blocks));
+    blocks[2].rect.height += 1;
+    CHECK_FALSE(movement::canStepOnto(body, 3259, blocks[1].rect, blocks));
+}
+
+TEST_CASE("The hero can walk up a seven-pixel step but not an eight-pixel step")
+{
+    const sf::FloatRect body(6061, 3842, 20, 30);
+    std::vector<object> blocks{solid(6020, 3872, 60, 16), solid(6080, 3865, 4, 8)};
+    REQUIRE(movement::canStepOnto(body, 6060, blocks[1].rect, blocks));
+    blocks[1].rect.top -= 1;
+    CHECK_FALSE(movement::canStepOnto(body, 6060, blocks[1].rect, blocks));
+}
+
+TEST_CASE("Overlapping parts of the same landing work in either map order")
+{
+    // Tread 1229 meets step 1218 and the overlapping landing 2872 in level 2.
+    const sf::FloatRect body(5042.56f, 1781, 20, 30);
+    std::vector<object> blocks{solid(5044, 1811, 4, 18), solid(5039, 1807, 5, 18),
+                               solid(4877, 1807, 166, 17)};
+    REQUIRE(movement::canStepOnto(body, 5044, blocks[1].rect, blocks));
+    std::swap(blocks[1], blocks[2]);
+    CHECK(movement::canStepOnto(body, 5044, blocks[1].rect, blocks));
+}
