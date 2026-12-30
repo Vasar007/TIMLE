@@ -70,6 +70,10 @@ Press Space or click the title screen to open the menu. Use the arrow
 keys to select an item and Enter to choose it. To click a button, press
 and release the left mouse button on it.
 
+Hold Left or Right to walk. Hold either Shift key as you walk to run
+on the ground. Release Shift to walk again. If you assign a Shift key
+to another action in Settings, that key only performs that action.
+
 On the tower stairs, hold Left or Right to climb. At a landing, hold
 Down with the direction key to take the stairs back down.
 

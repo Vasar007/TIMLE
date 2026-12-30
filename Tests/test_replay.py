@@ -202,6 +202,12 @@ class ReplayTests(unittest.TestCase):
             finally:
                 xdotool("keyup", "Right")
             wait_for(process, run, "Right release", lambda s: s["input"] == "1 - -Right")
+            try:
+                xdotool("keydown", "Shift_L", "keydown", "Right")
+                wait_for(process, run, "Shift and Right held",
+                         lambda s: s["input"] == "1 LShift,Right -")
+            finally:
+                xdotool("keyup", "Right", "keyup", "Shift_L")
             xdotool("key", "F10")
 
         run = self.play("live", "--record", "42", drive=move)
@@ -1408,6 +1414,68 @@ class ReplayTests(unittest.TestCase):
         end = state(terrace, 97)
         self.assertIn("6388", end["contacts"].split(","))
         self.assertEqual((end["x"], end["scenes"], end["end"]), ("13580", "/Game", "0"))
+
+    def test_run_turn_release_and_stop(self):
+        scene = "2:at:364,3105"
+        walk = self.play_moves("walk", scene, (10, "Right"), (10, "Left"), (14, "-"))
+        run = self.play_moves("run", scene, (10, "Right,LShift"), (10, "Left,RShift"),
+                              (14, "RShift"), (1, "Left,Right,LShift"), (1, "Right,LShift"),
+                              (1, "Right"))
+        self.assertAlmostEqual(float(state(walk, 12)["x"]), 378.4, delta=0.01)
+        self.assertAlmostEqual(float(state(run, 12)["x"]), 382, delta=0.01)
+        for route in (walk, run):
+            self.assertAlmostEqual(float(state(route, 22)["x"]), 364, delta=0.01)
+            self.assertEqual(state(route, 34)["x"], state(route, 36)["x"])
+        stopped = float(state(run, 36)["x"])
+        self.assertAlmostEqual(stopped, float(state(walk, 36)["x"]), delta=0.01)
+        self.assertEqual(float(state(run, 37)["x"]), stopped)
+        self.assertAlmostEqual(float(state(run, 38)["x"]), stopped + 1.8, delta=0.01)
+        self.assertAlmostEqual(float(state(run, 39)["x"]), stopped + 3.24, delta=0.01)
+        self.play("repeat", "--replay", run)
+
+    def test_run_into_wall(self):
+        wall = self.play_moves("wall", "2:at:2748,4683", (16, "Left,LShift"))
+        self.assertAlmostEqual(float(state(wall, 8)["x"]), 2737.2, delta=0.01)
+        for tick in (9, 18):
+            blocked = state(wall, tick)
+            self.assertEqual((blocked["x"], blocked["y"], blocked["ground"]), ("2736", "4683", "1"))
+
+    def test_run_up_steps(self):
+        stairs = self.play_moves("stairs", "2:at:3247,2993", (42, "Right,RShift"))
+        top = state(stairs, 44)
+        self.assertAlmostEqual(float(top["x"]), 3322.6, delta=0.01)
+        self.assertEqual((top["y"], top["ground"]), ("2977", "1"))
+
+    def test_run_only_after_landing(self):
+        scene = "2:at:364,3105"
+        walk = self.play_moves("jump", scene, (1, "Right,Up"), (31, "Right"))
+        run = self.play_moves("shift-jump", scene, (1, "Right,Up,LShift"), (31, "Right,LShift"))
+        for tick in range(3, 34):
+            normal, shifted = state(walk, tick), state(run, tick)
+            self.assertEqual(shifted["ground"], "0" if tick < 33 else "1", tick)
+            for field in ("x", "y", "dy"):
+                self.assertEqual(shifted[field], normal[field], (tick, field))
+        self.assertAlmostEqual(float(state(run, 34)["x"]) - float(state(walk, 34)["x"]),
+                               0.36, delta=0.01)
+
+    def test_run_with_rebound_left_pause_and_attack(self):
+        # Assign LShift to Move Left in Settings. RShift remains available to run.
+        script = self.root / "bindings.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n1 - Down,Return\n"
+                          "1 - Return,LShift\n1 - Up,Return\n1 - Up,Return\n8 - -\n"
+                          "1 LShift -\n1 LShift,RShift -\n3 LShift,RShift P\n"
+                          "1 LShift,RShift Return\n4 LShift,RShift,Space -\n")
+        run = self.play("bindings", "--play", script)
+        self.assertEqual(state(run, 3)["scenes"], "/Menu/Settings")
+        self.assertEqual(state(run, 14)["scenes"], "/Game")
+        start = float(state(run, 14)["x"])
+        self.assertAlmostEqual(float(state(run, 15)["x"]), start - 1.44, delta=0.01)
+        self.assertAlmostEqual(float(state(run, 16)["x"]), start - 3.24, delta=0.01)
+        self.assertEqual(state(run, 19)["scenes"], "/Game/Pause")
+        self.assertEqual(state(run, 19)["x"], state(run, 16)["x"])
+        self.assertAlmostEqual(float(state(run, 20)["x"]), start - 5.04, delta=0.01)
+        self.assertEqual(state(run, 24)["shot"], "1")
+        self.assertEqual(state(run, 24)["x"], state(run, 21)["x"])
 
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (
