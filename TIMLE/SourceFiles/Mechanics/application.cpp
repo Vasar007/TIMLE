@@ -88,7 +88,6 @@ void Application::run()
 void Application::configureWindow()
 {
     _pressedKeys.reset();
-    _focused = _window.hasFocus();
     _window.setKeyRepeatEnabled(false);
     _window.setVerticalSyncEnabled(_verticalSync);
     _window.setView(GUI::uiView(_window.getSize()));
