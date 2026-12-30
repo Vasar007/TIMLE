@@ -356,16 +356,58 @@ class ReplayTests(unittest.TestCase):
                   failure="No safe landing")
 
     def test_pause_keys_during_a_dialog(self):
-        # The dialog consumes both pause keys until #47 is fixed.
         run = self.play("dialog", "--play", SCRIPTS / "both-pause.input")
-        for tick, key in ((54, "P"), (56, "Escape")):
+        opening = state(run, 53)
+        self.assertEqual(opening["scenes"], "/Game/Dialog")
+        self.assertEqual((opening["dialog"], opening["line"]), ("1", "0"))
+        for tick, key, resume in ((54, "P", 55), (56, "Escape", 64)):
             paused = state(run, tick)
             self.assertIn(f"+{key},-{key}", paused["input"])
-            self.assertEqual(paused["scenes"], "/Game/Dialog")
-            self.assertEqual(paused["line"], state(run, 53)["line"])
+            self.assertEqual(paused["changes"], "+Pause,")
+            for step in range(tick, resume):
+                self.assertEqual(state(run, step)["scenes"], "/Game/Dialog/Pause")
+            resumed = state(run, resume)
+            self.assertIn("+Return,-Return", resumed["input"])
+            self.assertEqual(resumed["changes"], "-Pause,")
+            self.assertEqual(resumed["scenes"], "/Game/Dialog")
+        for tick in range(54, 66):
+            current = state(run, tick)
+            for field in ("dialog", "line", "x", "y", "hp", "frame", "camera", "actors"):
+                self.assertEqual(current[field], opening[field], (tick, field))
+
         self.assertIn("+Return,-Return", state(run, 66)["input"])
-        self.assertNotEqual(state(run, 67)["line"], state(run, 65)["line"])
+        self.assertEqual(int(state(run, 67)["line"]), int(state(run, 65)["line"]) + 1)
+
+        # Hold P through Resume, then release it over the second line.
+        self.assertEqual(state(run, 68)["scenes"], "/Game/Dialog/Pause")
+        self.assertEqual(state(run, 69)["changes"], "-Pause,")
+        self.assertIn("-P", state(run, 70)["input"])
+        self.assertEqual(state(run, 70)["scenes"], "/Game/Dialog")
+        self.assertEqual(state(run, 70)["line"], state(run, 67)["line"])
         self.play("repeat", "--replay", run)
+
+    def test_pause_during_a_dialog_choice(self):
+        script = self.root / "choice.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n1 - Down\n1 - Escape\n"
+                          "1 - Return\n1 - Return\n")
+        run = self.play("choice", "--play", script, "--scene", "1:object:746")
+        self.assertEqual(state(run, 3)["scenes"], "/Game/Dialog/Choosing")
+        self.assertEqual(state(run, 4)["scenes"], "/Game/Dialog/Choosing/Pause")
+        resumed = state(run, 5)
+        self.assertEqual(resumed["scenes"], "/Game/Dialog/Choosing")
+        self.assertEqual(resumed["choices"], "0,0,")
+        self.assertEqual(resumed["line"], state(run, 3)["line"])
+        self.assertEqual(state(run, 6)["choices"], "2,0,")
+        self.assertEqual(state(run, 6)["scenes"], "/Game/Dialog")
+
+    def test_leave_paused_dialog_for_menu(self):
+        script = self.root / "menu.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - P\n1 - Down,Return\n")
+        run = self.play("menu", "--play", script, "--scene", "1:object:746")
+        self.assertEqual(state(run, 2)["scenes"], "/Game/Dialog/Pause")
+        menu = state(run, 3)
+        self.assertEqual(menu["scenes"], "/Menu")
+        self.assertEqual(menu["dialog"], "0")
 
 
 if __name__ == "__main__":

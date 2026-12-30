@@ -38,6 +38,17 @@ State::State(StateStack& stack, const Context context)
 {
 }
 
+bool State::handlePauseEvent(const sf::Event& event) const
+{
+    if (event.type == sf::Event::KeyPressed &&
+        (event.key.code == sf::Keyboard::Escape || event.key.code == sf::Keyboard::P))
+    {
+        requestStackPush(States::ID::Pause);
+        return true;
+    }
+    return false;
+}
+
 void State::requestStackPush(const States::ID stateID) const
 {
     _stack->pushState(stateID);
