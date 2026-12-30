@@ -9,9 +9,6 @@
  */
 class DarkSoldier final : public Enemy 
 {
-    private:
-        teleport::Charge _charge;
-
     public:
         /**
          * \brief              A constructor with basic parameters.
@@ -43,4 +40,7 @@ class DarkSoldier final : public Enemy
          * \param[in] dt Delta time parameter.
          */
         void update(const float dt) override;
+
+    private:
+        teleport::Charge _charge;
 };

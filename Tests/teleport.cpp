@@ -31,6 +31,18 @@ TEST_CASE("A soldier needs 30 updates after contact and cannot fire again until 
         CAPTURE(tick);
         CHECK(charge.advance(true) == (tick == 30));
     }
+    REQUIRE_FALSE(charge.advance(false));
+    for (int tick = 1; tick <= 60; ++tick)
+    {
+        CHECK_FALSE(charge.advance(true));
+    }
+    REQUIRE_FALSE(charge.advance(false));
+    REQUIRE_FALSE(charge.advance(false));
+    for (int tick = 1; tick <= 60; ++tick)
+    {
+        CAPTURE(tick);
+        CHECK(charge.advance(true) == (tick == 30));
+    }
 }
 
 TEST_CASE("Teleport range starts at the hero and stops at the map edge")
@@ -53,7 +65,42 @@ TEST_CASE("The entire teleport path needs continuous support at the original hei
     floor[1].rect.top += 1;
     CHECK(teleport::destination(hero, soldier, bounds, floor, {}, {}) == 522);
     floor[2].rect.width = 69;
-    CHECK(teleport::destination(hero, soldier, bounds, floor, {}, {}) == hero.left);
+    CHECK(teleport::destination(hero, soldier, bounds, floor, {}, {}) == 450);
+}
+
+TEST_CASE("A hero over a pit can retreat onto one continuous floor")
+{
+    const auto floor = obstacle("solid", 508, 330, 100, 8);
+    const auto opposite = obstacle("solid", 420, 330, 87, 8);
+    CHECK(teleport::destination(hero, soldier, bounds, {floor}, {}, {}) == 588);
+    CHECK(teleport::destination(hero, soldier, bounds, {floor, opposite}, {}, {}) == hero.left);
+    CHECK(teleport::destination(hero, soldier, bounds, {opposite, floor}, {}, {}) == hero.left);
+    CHECK(teleport::destination(hero, soldier, bounds,
+                                {obstacle("solid", 520, 330, 88, 8)}, {}, {}) == hero.left);
+    CHECK(teleport::destination(hero, soldier, bounds, {floor}, {{515, 300, 4, 30}}, {})
+          == hero.left);
+    CHECK(teleport::destination(hero, soldier, bounds, {obstacle("solid", 518, 330, 90, 8)},
+                                {}, {{537, 300, 71, 30}})
+          == hero.left);
+}
+
+TEST_CASE("A soldier needs a full tile of travel even when the other side is clear")
+{
+    const auto floor = obstacle("solid", 440, 330, 96, 8);
+    CHECK(teleport::destination(hero, soldier, bounds, {floor}, {}, {}) == 516);
+    CHECK(teleport::destination(hero, soldier, bounds, {floor}, {}, {{535, 300, 20, 30}})
+          == 440);
+    CHECK(teleport::destination(hero, soldier, bounds,
+                                {obstacle("solid", 440, 330, 81, 8)}, {}, {}) == 440);
+}
+
+TEST_CASE("Short patrol floors can block both landings")
+{
+    const auto narrow = obstacle("solid", 490, 330, 32, 8);
+    CHECK(teleport::destination(hero, soldier, bounds, {narrow}, {}, {}) == hero.left);
+    const auto ledge = obstacle("solid", 480, 330, 48, 8);
+    CHECK(teleport::destination(hero, {488, 300, 20, 30}, bounds, {ledge}, {}, {}) == hero.left);
+    CHECK(teleport::destination(hero, {501, 300, 20, 30}, bounds, {ledge}, {}, {}) == 480);
 }
 
 TEST_CASE("A teleport cannot skip a low ceiling, step, hazard or moving gate")
@@ -62,6 +109,8 @@ TEST_CASE("A teleport cannot skip a low ceiling, step, hazard or moving gate")
     for (const auto& block : {obstacle("solid", 570, 280, 5, 21),
                               obstacle("solid", 570, 328, 4, 10),
                               obstacle("rock", 570, 300, 16, 16),
+                              obstacle("door", 570, 300, 16, 16),
+                              obstacle("dialogMessage", 570, 300, 16, 16),
                               obstacle("death", 570, 300, 1, 30),
                               obstacle("death", 570, 330, 1, 30)})
     {

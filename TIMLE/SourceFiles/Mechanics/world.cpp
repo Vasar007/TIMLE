@@ -876,6 +876,9 @@ void World::handleCollisions(const float dt)
 {
     _playerHero->mOnPlatform = 0.f;
     const Entity* teleportingSoldier = nullptr;
+#ifdef TIMLE_DEVELOPER
+    std::size_t soldierContact = 0;
+#endif
 
     auto playerRect = _playerHero->getRect();
     auto battleRect = getBattlefieldBounds();
@@ -1582,6 +1585,10 @@ void World::handleCollisions(const float dt)
 #ifdef TIMLE_DEVELOPER
         if (playerRect.intersects((*it)->getRect()))
         {
+            if (it->get() == teleportingSoldier)
+            {
+                soldierContact = _playerInfo.actorContacts.size();
+            }
             _playerInfo.noteContact(**it, healthBefore - _playerHero->mHitpoints);
         }
 #endif
@@ -1862,7 +1869,13 @@ void World::handleCollisions(const float dt)
     // Resolve damage and gate collisions before moving the hero.
     if (teleportingSoldier)
     {
+#ifdef TIMLE_DEVELOPER
+        const int healthBefore = _playerHero->mHitpoints;
+#endif
         teleportPlayer(*teleportingSoldier);
+#ifdef TIMLE_DEVELOPER
+        _playerInfo.actorContacts.at(soldierContact).damage = healthBefore - _playerHero->mHitpoints;
+#endif
     }
 }
 
@@ -1900,6 +1913,10 @@ void World::teleportPlayer(const Entity& soldier)
     {
         _playerHero->mSprite.move(x - body.left, 0.f);
         _playerHero->x = x;
+    }
+    else
+    {
+        _playerHero->mHitpoints -= static_cast<int>(soldier.mDamage);
     }
 }
 

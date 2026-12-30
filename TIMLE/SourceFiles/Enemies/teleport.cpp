@@ -57,9 +57,23 @@ float teleport::destination(const sf::FloatRect& hero, const sf::FloatRect& sold
         }
     }
 
-    // Join only touching or overlapping surfaces at the current foot height.
-    float start = hero.left;
-    float end = hero.left;
+    if (hero.left < left || hero.left + hero.width > right)
+    {
+        return hero.left;
+    }
+
+    // Either foot can overhang the edge. Start on the floor that supports the hero.
+    const auto supportsHero = [&](const auto& floor)
+    {
+        return floor.left < hero.left + hero.width && floor.left + floor.width > hero.left;
+    };
+    const auto support = std::find_if(floors.begin(), floors.end(), supportsHero);
+    if (support == floors.end())
+    {
+        return hero.left;
+    }
+    float start = support->left;
+    float end = start + support->width;
     bool extended;
     do
     {
@@ -76,19 +90,26 @@ float teleport::destination(const sf::FloatRect& hero, const sf::FloatRect& sold
         }
     } while (extended);
 
-    left = std::max(left, start);
-    right = std::min(right, end) - hero.width;
-    if (hero.left < left || hero.left > right)
+    // Two separate surfaces under the hero leave a gap in the path.
+    for (const auto& floor : floors)
     {
-        return hero.left;
+        if (supportsHero(floor) && (floor.left < start || floor.left + floor.width > end))
+        {
+            return hero.left;
+        }
     }
 
+    left = std::max(left, start);
+    right = std::min(right, end) - hero.width;
+    constexpr float minimumMove = 16.f;
     const bool awayRight = hero.left >= soldier.left;
     for (bool toRight : {awayRight, !awayRight})
     {
         auto landing = hero;
         landing.left = toRight ? right : left;
-        while (toRight ? landing.left > hero.left : landing.left < hero.left)
+        const float limit = toRight ? std::max(left, hero.left + minimumMove)
+                                    : std::min(right, hero.left - minimumMove);
+        while (toRight ? landing.left >= limit : landing.left <= limit)
         {
             if (landing.intersects(soldier))
             {
