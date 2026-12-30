@@ -194,12 +194,17 @@ class PlayerInfo final
         bool                            mCanTransit;
 
         /**
+         * \brief A new door key press that reached gameplay on this update.
+         */
+        bool                            mDoorPressed = false;
+
+        /**
          * \brief Define we should transit player's hero or not.
          */
         bool                            mNeedTransit;
 
         /**
-         * \brief Define we transit player's hero or not.
+         * \brief The door transition is active until the fade leaves the stack.
          */
         bool                            mDoTransit;
 

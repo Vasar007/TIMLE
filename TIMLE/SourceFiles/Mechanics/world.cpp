@@ -847,6 +847,15 @@ void World::addObjects()
     utils::append(_objects, _level->get_objects("dialogMessage"));
     utils::append(_objects, _level->get_objects("door"));
     _doors = _level->get_objects("door");
+    // A level or scene can start in a doorway. Accept input on the first update.
+    for (const auto& door : _doors)
+    {
+        if (_playerHero->getRect().intersects(door.rect))
+        {
+            _playerInfo.mCanTransit = true;
+            _playerInfo.mNumberOfDoor = {door.id, door.type};
+        }
+    }
 }
 
 void World::addEnemy(const Type::ID type, const float relX, const float relY)

@@ -148,6 +148,11 @@ bool PlayerInfo::isRealtimeAction(const Action action)
 void PlayerInfo::setPlayer(Player* const player) noexcept
 {
     _player = player;
+    mCanTransit = false;
+    mDoorPressed = false;
+    mNeedTransit = false;
+    mDoTransit = false;
+    mTransiting = false;
 }
 
 Player* PlayerInfo::getPlayer() const noexcept

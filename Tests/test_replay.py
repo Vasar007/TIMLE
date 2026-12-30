@@ -330,6 +330,85 @@ class ReplayTests(unittest.TestCase):
                 else:
                     self.assertLessEqual(float(landed["x"]), wall_x - 20)
 
+    def assert_door_trip(self, run, ticks, return_press=None):
+        changes = {6: "+Transit,", 68: "-Transit,"}
+        if return_press:
+            changes[return_press + 1] = "+Transit,"
+            changes[return_press + 63] = "-Transit,"
+        scenes = "/Game"
+        with (run / "trace.txt").open() as trace:
+            for tick in range(1, ticks + 1):
+                row = parse_state(next(trace))
+                if tick in changes:
+                    scenes = "/Game/Transit" if changes[tick] == "+Transit," else "/Game"
+                if tick > 1:
+                    self.assertEqual(row["changes"], changes.get(tick, ""), tick)
+                self.assertEqual(row["scenes"], scenes, tick)
+                returned = return_press and tick >= return_press + 62
+                door = "3987" if tick < 67 or returned else "3988"
+                self.assertEqual(row["door"], door, tick)
+                self.assertIn(door, row["contacts"].split(","), tick)
+            self.assertIsNone(next(trace, None))
+
+    def test_door_presses(self):
+        scene = ("--scene", "2:object:3987")
+        for name, return_press in (("held", None), ("during", None), ("return", 70)):
+            with self.subTest(name=name):
+                run = self.play(name, "--play", SCRIPTS / f"door-{name}.input", *scene)
+                self.assert_door_trip(run, 169, return_press)
+                self.play(f"{name}-repeat", "--replay", run)
+
+    def test_door_with_poll_only_then_event_only(self):
+        tape = self.root / "taps.input"
+        tape.write_text("timle.tape 1 42\n4 - -\n1 E -\n63 - -\n101 - +E,-E\n")
+        run = self.play("taps", "--play", tape, "--scene", "2:object:3987")
+        self.assert_door_trip(run, 169, return_press=69)
+
+    def test_door_presses_belong_to_the_active_screen(self):
+        for events, destination in (("E,Return", "3987"), ("Return,E", "3988")):
+            with self.subTest(events=events):
+                script = self.root / f"{destination}.input"
+                script.write_text(f"timle.input 1 42\n4 - -\n1 - P\n1 - {events}\n80 - -\n")
+                run = self.play(destination, "--play", script, "--scene", "2:object:3987")
+                self.assertEqual(state(run, 5)["scenes"], "/Game/Pause")
+                self.assertEqual(state(run, 6)["scenes"], "/Game")
+                self.assertEqual(state(run, 86)["door"], destination)
+
+    def test_door_on_first_update(self):
+        scene = ("--scene", "2:object:3987")
+        first = self.root / "first.input"
+        first.write_text("timle.input 1 42\n165 E -\n")
+        run = self.play("first", "--play", first, *scene)
+        self.assertEqual(state(run, 2)["changes"], "+Transit,")
+        self.assertEqual(state(run, 165)["door"], "3988")
+        self.assertEqual(state(run, 165)["scenes"], "/Game")
+
+    def test_door_on_consecutive_taps(self):
+        scene = ("--scene", "2:object:3987")
+        taps = self.root / "double.input"
+        taps.write_text("timle.input 1 42\n4 - -\n1 - E\n1 - E\n163 - -\n")
+        run = self.play("double", "--play", taps, *scene)
+        self.assert_door_trip(run, 169)
+
+    def test_door_press_between_release_and_poll(self):
+        tape = self.root / "late-press.input"
+        tape.write_text("timle.tape 1 42\n4 - -\n64 E +E\n1 E -E\n100 E +E\n")
+        run = self.play("late-press", "--play", tape, "--scene", "2:object:3987")
+        self.assert_door_trip(run, 169, return_press=69)
+
+    def test_restart_after_requesting_a_door(self):
+        script = self.root / "restart.input"
+        script.write_text("timle.input 1 42\n4 - -\n1 E -\n1 - Escape\n1 - Down,Return\n"
+                          "1 - Return\n80 - -\n")
+        run = self.play("restart", "--play", script, "--scene", "2:object:3987")
+        self.assertEqual(state(run, 6)["scenes"], "/Game/Pause")
+        self.assertEqual(state(run, 7)["scenes"], "/Menu")
+        self.assertEqual(state(run, 8)["scenes"], "/Loading")
+        with (run / "trace.txt").open() as trace:
+            for row in trace:
+                self.assertNotIn("+Transit,", parse_state(row)["changes"])
+        self.assertEqual(state(run, 88)["scenes"], "/Game")
+
     def test_isolated_door(self):
         script = SCRIPTS / "door.input"
         scene = ("--scene", "2:object:3987")
@@ -337,6 +416,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 1)["door"], "3987")
         self.assertEqual(state(run, 6)["scenes"], "/Game/Transit")
         self.assertEqual(state(run, 85)["door"], "3988")
+        self.assert_door_trip(run, 85)
         fast = self.play("repeat", "--replay", run, "--capture", "48")
         profile = self.play("profile", "--profile", run, "--capture", "48")
         self.assertTrue(filecmp.cmp(fast / "frame-48.png", profile / "frame-48.png", shallow=False))

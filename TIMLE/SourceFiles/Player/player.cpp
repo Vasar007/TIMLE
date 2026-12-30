@@ -28,7 +28,6 @@ Player::Player(const Type::ID id, const TextureHolder& textures, const FontHolde
 , mShootTimer(0.f)
 , mJumpTimer(0.f)
 , mDelayTimer(0.f)
-, mTransitTimer(0.f)
 , mCounter(0)
 , mDialogNumber(0)
 , mMaxHitpoints(PLAYER_TABLE.at(id).mHitpoints)
@@ -188,26 +187,11 @@ void Player::control(const float dt)
         mSpeed = 0.f;
     }
 
-    if (mPlayerInfo.isPressed(PlayerInfo::Action::UseDoor) &&
-        mPlayerInfo.mCanTransit)
+    if (mPlayerInfo.mDoorPressed && mPlayerInfo.mCanTransit)
     {
-        if (!mPlayerInfo.mDoTransit)
-        {
-            mPlayerInfo.mNeedTransit = true;
-            mSpeed = 0.f;
-            dy = 0.f;
-        }
-        else
-        {
-            mTransitTimer += dt;
-        }
-
-        if (mTransitTimer > 100.f)
-        {
-            mTransitTimer = 0.f;
-            mPlayerInfo.mNeedTransit = true;
-            mPlayerInfo.mDoTransit = false;
-        }
+        mPlayerInfo.mNeedTransit = true;
+        mSpeed = 0.f;
+        dy = 0.f;
     }
 }
 
@@ -604,6 +588,7 @@ void Player::update(const float dt)
         mHitpoints = mMaxHitpoints;
         x = mPlayerInfo.mLastSavePoint.x;
         y = mPlayerInfo.mLastSavePoint.y;
+        mPlayerInfo.mCanTransit = false;
         mCurrentDeath = 0.f;
         mPlayerInfo.mCanRessurect = false;
     }
