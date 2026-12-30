@@ -1577,8 +1577,7 @@ void World::handleCollisions(const float dt)
                     // Next create two more dwarves conventional type, if aggroes dwarven commander.
                     if (!(*it)->mIsSpawn)
                     {
-                        // The collision pass visits targets before arrows. Keep this order
-                        // even if the player fired before the commander called the squad.
+                        // Keep the new targets before arrows already in flight.
                         const auto arrow = std::find_if(it, _entities.end(), [](const auto& actor)
                         {
                             return actor->mTypeID == Type::ID::AlliedBullet;
@@ -1803,6 +1802,11 @@ void World::handleCollisions(const float dt)
         const int beforeImpact = (*it)->mHitpoints;
         for (auto it2 = it; it2 != _entities.end(); ++it2)
         {
+            if ((*it2)->mTypeID == Type::ID::AlliedBullet && !(*it2)->mLife)
+            {
+                continue;
+            }
+
             // This must be different objects.
             if (*it != *it2)
             {
@@ -1924,7 +1928,7 @@ void World::handleCollisions(const float dt)
                 if (entityBodyRect.intersects(objectRect) &&
                     (*it)->mTypeID == Type::ID::Dwarf &&
                     (*it2)->mTypeID == Type::ID::AlliedBullet && (*it)->mHitpoints > 0 &&
-                    (*it)->mIsEnd && (*it2)->mLife)
+                    (*it)->mIsEnd)
                 {
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)
@@ -1939,7 +1943,7 @@ void World::handleCollisions(const float dt)
                 if (entityBodyRect.intersects(objectRect) &&
                     (*it)->mTypeID == Type::ID::DwarfArcher &&
                     (*it2)->mTypeID == Type::ID::AlliedBullet && (*it)->mHitpoints > 0 &&
-                    (*it)->mIsEnd && (*it2)->mLife)
+                    (*it)->mIsEnd)
                 {
                     (*it)->mHitpoints -= (*it2)->mDamage;
                     if ((*it)->mHitpoints <= 0)

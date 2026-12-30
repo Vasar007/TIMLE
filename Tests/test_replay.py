@@ -831,6 +831,21 @@ class ReplayTests(unittest.TestCase):
                     self.assertCountEqual(health, ["75", "75" if tick < impact else "50"])
                 self.assertNotIn("15@", state(run, impact + 1)["actors"])
 
+    def test_one_arrow_hits_only_one_member_of_an_overlapping_patrol(self):
+        run = self.play_moves("patrol", "3:at:2850,2818", (373, "-"), (1, "Right,Space"), (65, "-"))
+        # The two dwarves and their commander share a patrol on the mountain.
+        for tick in (411, 412, 413, 441):
+            actors = state(run, tick)["actors"]
+            group = re.findall(r"(?:^|,)(8|10)@([0-9.]+),2821:(\d+)(?=,)", actors)
+            self.assertCountEqual([kind for kind, _, _ in group], ["8", "8", "10"])
+            if tick == 411:
+                self.assertIn("15@", actors)
+                self.assertEqual(len({x for _, x, _ in group}), 1)
+            if tick == 413:
+                self.assertNotIn("15@", actors)
+            health = sum(int(hp) for _, _, hp in group)
+            self.assertEqual(health, 250 if tick == 411 else 225, tick)
+
     def floor_pixels(self, capture, center):
         from PIL import Image
 
