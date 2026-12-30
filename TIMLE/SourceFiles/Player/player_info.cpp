@@ -219,6 +219,7 @@ void PlayerInfo::applyInput(const GameInput& input)
     _heldKeys = input.held;
 #ifdef TIMLE_DEVELOPER
     contacts.clear();
+    actorContacts.clear();
 #endif
 }
 

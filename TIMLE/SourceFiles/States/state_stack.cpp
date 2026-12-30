@@ -77,6 +77,13 @@ void StateStack::applyPendingChanges()
 {
     for (const auto& change : _pendingList)
     {
+#ifdef TIMLE_DEVELOPER
+        if (_changes)
+        {
+            const auto id = change.mAction == Action::Pop ? _stack.back().id : change.mStateID;
+            _changes->emplace_back(change.mAction, id);
+        }
+#endif
         switch (change.mAction)
         {
             case Action::Push:

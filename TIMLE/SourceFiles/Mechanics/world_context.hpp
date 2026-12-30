@@ -120,6 +120,7 @@ class WorldContext final
 
         bool isGolemDarkActive() const noexcept;
 #ifdef TIMLE_DEVELOPER
+        void applyScene(const PlayerInfo& player);
         void writeTrace(std::ostream& out) const;
 #endif
 };

@@ -273,4 +273,7 @@ cmake-build-debug/
 *.sln
 out/build
 out/game
+out/developer-build
+out/developer-game
+out/TIMLE.tar.gz
 /.worktrees/

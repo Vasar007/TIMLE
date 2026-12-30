@@ -15,6 +15,7 @@
 
 #include "Mechanics/application.hpp"
 #include "Replay/tape.hpp"
+#include "replay_revision.hpp"
 #include "Utils/utility.hpp"
 
 
@@ -79,6 +80,10 @@ namespace
                 }
                 else
                 {
+                    if (level)
+                    {
+                        throw std::invalid_argument("Duplicate --expect-level.");
+                    }
                     level = n;
                 }
             }
@@ -167,7 +172,7 @@ namespace
     }
 
     std::string snapshot(std::uint64_t tick, const PlayerInfo& player,
-                         const StateStack& states, const GameInput& input)
+                         StateStack& states, const GameInput& input)
     {
         std::ostringstream row;
         row << std::setprecision(std::numeric_limits<float>::max_digits10);
@@ -201,14 +206,17 @@ namespace
                (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::F10);
     }
 
-    void mismatch(const fs::path& output, std::uint64_t tick, const std::string& expected,
-                  const std::string& actual)
+    std::runtime_error mismatch(const fs::path& output, std::uint64_t tick,
+                                const std::string& build, const std::string& expected,
+                                const std::string& actual)
     {
         auto diff = openOutput(output / "difference.txt");
-        diff << "First difference at tick " << tick << "\nExpected " << expected
+        diff << "First difference at tick " << tick
+             << "\nRecorded build " << build << "\nCurrent build " << TIMLE_REVISION
+             << "\nExpected " << expected
              << "\nActual   " << actual << '\n';
         diff.close();
-        throw std::runtime_error("Replay differs at tick " + std::to_string(tick));
+        return std::runtime_error("Replay differs at tick " + std::to_string(tick));
     }
 }
 
@@ -219,6 +227,7 @@ void Application::runReplay(int argc, char** argv)
     std::ifstream expected;
     std::optional<replay::Tape> tape;
     std::uint32_t seed;
+    std::string recordedBuild;
     std::optional<unsigned int> recordedSeed;
     std::optional<std::uint64_t> recordedTicks;
     const auto mapIds = maps();
@@ -236,7 +245,7 @@ void Application::runReplay(int argc, char** argv)
             {
                 throw std::runtime_error("The recording uses different maps.");
             }
-            readField(meta, "build");
+            recordedBuild = readField(meta, "build");
             recordedSeed = number(readField(meta, "seed"));
             if (number(readField(meta, "step_us")) != TimePerFrame.asMicroseconds())
             {
@@ -255,17 +264,14 @@ void Application::runReplay(int argc, char** argv)
     {
         throw std::runtime_error("The tape and recording use different seeds.");
     }
+    std::optional<replay::Scene> scene;
     if (!options.scene.empty())
     {
         if (options.level)
         {
             throw std::invalid_argument("An isolated scene cannot prove campaign progress.");
         }
-        _playerInfo.scene.emplace(options.scene);
-        _playerInfo.scene->start(_playerInfo);
-        _stateStack.clearStates();
-        _stateStack.pushState(States::ID::Loading);
-        advance({});
+        scene.emplace(options.scene);
     }
     if (!fs::create_directories(options.output))
     {
@@ -288,18 +294,29 @@ void Application::runReplay(int argc, char** argv)
         profile << "tick,update_us,render_us\n";
     }
 
-    _window.setVerticalSyncEnabled(false);
+    Application app;
+    app._stateStack.startTrace();
+    if (scene)
+    {
+        app._playerInfo.scene = scene;
+        scene->start(app._playerInfo);
+        app._stateStack.clearStates();
+        app._stateStack.pushState(States::ID::Loading);
+        app.advance({});
+    }
+
+    app._window.setVerticalSyncEnabled(false);
     const bool realTime = options.watch || options.record;
     std::uint64_t tick = 0;
     bool reached = false;
     GameInput input;
-    while (_window.isOpen())
+    while (app._window.isOpen())
     {
         sf::Clock frame;
-        const bool loading = _stateStack.top() == States::ID::Loading;
-        if (options.record && !loading)
+        const bool loading = app._stateStack.top() == States::ID::Loading;
+        if (options.record)
         {
-            input = readInput();
+            input = app.readInput();
             if (std::any_of(input.events.begin(), input.events.end(), stop))
             {
                 break;
@@ -307,13 +324,15 @@ void Application::runReplay(int argc, char** argv)
             input.events.erase(std::remove_if(input.events.begin(), input.events.end(),
                 [](const sf::Event& event)
                 {
-                    return event.type != sf::Event::KeyPressed && event.type != sf::Event::KeyReleased;
+                    return (event.type != sf::Event::KeyPressed &&
+                            event.type != sf::Event::KeyReleased) ||
+                           event.key.code == sf::Keyboard::Unknown;
                 }), input.events.end());
         }
         else
         {
             sf::Event event{};
-            while (_window.pollEvent(event))
+            while (app._window.pollEvent(event))
             {
                 if (stop(event))
                 {
@@ -325,10 +344,11 @@ void Application::runReplay(int argc, char** argv)
         // Real loading waits for the worker. It never advances the world or consumes tape input.
         if (loading)
         {
-            advance({});
+            app.advance({});
             if (realTime)
             {
-                render();
+                app.drawFrame();
+                app._window.display();
             }
             sf::sleep(TimePerFrame);
             continue;
@@ -344,12 +364,20 @@ void Application::runReplay(int argc, char** argv)
         }
         ++tick;
         replay::writeFrame(recording, input);
+        if (options.record)
+        {
+            recording.flush();
+        }
         sf::Clock timer;
-        advance(input);
+        app.advance(input);
         const auto updateTime = timer.restart();
-        const auto actual = snapshot(tick, _playerInfo, _stateStack, input);
+        const auto actual = snapshot(tick, app._playerInfo, app._stateStack, input);
         trace << actual << '\n';
-        if (_stateStack.top() == States::ID::Game && options.level == _playerInfo.getLevelNumber())
+        if (options.record)
+        {
+            trace.flush();
+        }
+        if (app._stateStack.top() == States::ID::Game && options.level == app._playerInfo.getLevelNumber())
         {
             reached = true;
         }
@@ -357,28 +385,34 @@ void Application::runReplay(int argc, char** argv)
         std::string reference;
         const bool different = options.compare &&
                                (!std::getline(expected, reference) || actual != reference);
-        if (!_window.isOpen() && options.frames.count(tick))
+        std::optional<std::runtime_error> difference;
+        if (different)
         {
-            throw std::runtime_error("Cannot capture a closed window.");
+            difference = mismatch(options.output, tick, recordedBuild, reference, actual);
         }
         const bool save = options.frames.erase(tick) || different;
-        if (_window.isOpen() && (realTime || options.profile || save))
+        if (app._window.isOpen() && (realTime || options.profile || save))
         {
             timer.restart();
-            render();
+            app.drawFrame();
+            if (save)
+            {
+                capture(app._window, options.output / ("frame-" + std::to_string(tick) + ".png"));
+            }
+            app._window.display();
             if (options.profile)
             {
                 profile << tick << ',' << updateTime.asMicroseconds() << ','
                         << timer.getElapsedTime().asMicroseconds() << '\n';
             }
-            if (save)
-            {
-                capture(_window, options.output / ("frame-" + std::to_string(tick) + ".png"));
-            }
         }
-        if (different)
+        if (difference)
         {
-            mismatch(options.output, tick, reference, actual);
+            throw *difference;
+        }
+        if (save && !app._window.isOpen())
+        {
+            throw std::runtime_error("Cannot capture a closed window.");
         }
         if (realTime)
         {
@@ -389,15 +423,15 @@ void Application::runReplay(int argc, char** argv)
     std::string extra;
     if (options.compare && std::getline(expected, extra))
     {
-        mismatch(options.output, tick + 1, extra, "end of input");
+        throw mismatch(options.output, tick + 1, recordedBuild, extra, "end of input");
     }
-    if (!_window.isOpen() && tape && tape->next(input))
+    if (!app._window.isOpen() && tape && tape->next(input))
     {
         throw std::runtime_error("Input continues after the game closed.");
     }
     if (recordedTicks && *recordedTicks != tick)
     {
-        mismatch(options.output, tick + 1, std::to_string(*recordedTicks) + " ticks",
+        throw mismatch(options.output, tick + 1, recordedBuild, std::to_string(*recordedTicks) + " ticks",
                  std::to_string(tick) + " ticks");
     }
     if (!tick || !options.frames.empty() || (options.level && !reached))
@@ -412,5 +446,5 @@ void Application::runReplay(int argc, char** argv)
     }
     meta << "ticks=" << tick << '\n';
     meta.close();
-    std::cout << "Finished " << tick << " ticks at level " << _playerInfo.getLevelNumber() << ".\n";
+    std::cout << "Finished " << tick << " ticks at level " << app._playerInfo.getLevelNumber() << ".\n";
 }

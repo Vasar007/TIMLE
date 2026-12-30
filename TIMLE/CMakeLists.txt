@@ -139,18 +139,16 @@ endif()
 option(TIMLE_DEVELOPER "Enable input recording and replay diagnostics" OFF)
 if(TIMLE_DEVELOPER)
     find_package(Git REQUIRED)
-    execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-        OUTPUT_VARIABLE revision OUTPUT_STRIP_TRAILING_WHITESPACE
-        COMMAND_ERROR_IS_FATAL ANY)
-    execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain
-        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
-        OUTPUT_VARIABLE changes COMMAND_ERROR_IS_FATAL ANY)
-    if(changes)
-        string(APPEND revision "-dirty")
-    endif()
+    add_custom_target(replay_revision
+        COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DREPOSITORY=${PROJECT_SOURCE_DIR}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/ReplayRevision.cmake"
+        BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/replay_revision.hpp"
+        VERBATIM)
+    add_dependencies(timle_core replay_revision)
+    target_include_directories(timle_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     target_compile_definitions(timle_core PUBLIC TIMLE_DEVELOPER)
-    target_compile_definitions(timle_core PRIVATE TIMLE_REVISION="${revision}")
     target_sources(timle_core PRIVATE
         SourceFiles/Replay/scene.cpp
         SourceFiles/Replay/session.cpp

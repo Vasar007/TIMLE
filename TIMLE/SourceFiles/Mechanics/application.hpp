@@ -96,7 +96,7 @@ class Application
         /**
          * \brief Manipulate with window (such as drawing and changing view).
          */
-        void render();
+        void drawFrame();
     
         /**
          * \brief        Update statictics information of the app.
@@ -121,6 +121,6 @@ class Application
          */
         void run();
 #ifdef TIMLE_DEVELOPER
-        void runReplay(int argc, char** argv);
+        static void runReplay(int argc, char** argv);
 #endif
 };

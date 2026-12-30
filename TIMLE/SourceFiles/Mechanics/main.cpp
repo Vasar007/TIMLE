@@ -12,8 +12,7 @@ int main(int argc, char** argv)
         if (argc > 1)
         {
 #ifdef TIMLE_DEVELOPER
-            Application app;
-            app.runReplay(argc, argv);
+            Application::runReplay(argc, argv);
 #else
             std::cerr << "Build with TIMLE_DEVELOPER=ON to use " << argv[1] << ".\n";
             return EXIT_FAILURE;

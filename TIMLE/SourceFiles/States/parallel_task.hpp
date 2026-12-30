@@ -35,6 +35,7 @@ class ParallelTask
 
     public:
         explicit ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds, PlayerInfo& playerInfo);
+        ~ParallelTask();
         void     execute();
         bool     isFinished();
         float    getCompletion();

@@ -6,13 +6,35 @@
 #include "States/state_stack.hpp"
 
 
-void StateStack::writeTrace(std::ostream& out) const
+void PlayerInfo::noteContact(const Entity& actor, int damage)
+{
+    actorContacts.push_back({actor.mTypeID, actor.x, actor.y, damage});
+}
+
+void StateStack::writeTrace(std::ostream& out)
 {
     static constexpr std::array names{
         "None", "Title", "Menu", "Game", "Loading", "Pause", "Settings",
         "GameOver", "Dialog", "Choosing", "Titre", "ChangingSettings", "Transit"
     };
 
+    out << " changes=";
+    if (_changes)
+    {
+        for (const auto& change : *_changes)
+        {
+            if (change.mAction == Action::Clear)
+            {
+                out << "clear,";
+            }
+            else
+            {
+                out << (change.mAction == Action::Push ? '+' : '-')
+                    << names.at(static_cast<std::size_t>(change.mStateID)) << ',';
+            }
+        }
+        _changes->clear();
+    }
     out << " scenes=";
     for (const auto& entry : _stack)
     {
@@ -50,10 +72,16 @@ void World::writeTrace(std::ostream& out) const
     {
         out << id << ',';
     }
-    out << " entities=" << _entities.size() << " health=";
+    out << " hits=";
+    for (const auto& hit : _playerInfo.actorContacts)
+    {
+        out << static_cast<int>(hit.type) << '@' << hit.x << ',' << hit.y << ':' << hit.damage << ',';
+    }
+    out << " entities=" << _entities.size() << " actors=";
     for (const auto& entity : _entities)
     {
-        out << entity->mHitpoints << ',';
+        out << static_cast<int>(entity->mTypeID) << '@' << entity->x << ',' << entity->y
+            << ':' << entity->mHitpoints << ',';
     }
     _worldContext.writeTrace(out);
 }

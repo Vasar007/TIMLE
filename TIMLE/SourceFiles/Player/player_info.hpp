@@ -8,6 +8,7 @@
 #include "Mechanics/game_input.hpp"
 #ifdef TIMLE_DEVELOPER
 #include "Replay/scene.hpp"
+class Entity;
 #endif
 
 
@@ -249,6 +250,15 @@ class PlayerInfo final
         bool              isPressed(Action action) const;
 
 #ifdef TIMLE_DEVELOPER
+        struct ActorContact
+        {
+            Type::ID type;
+            float x;
+            float y;
+            int damage;
+        };
+        std::vector<ActorContact> actorContacts;
+        void noteContact(const Entity& actor, int damage);
         std::vector<int>  contacts;
         std::optional<replay::Scene> scene;
 #endif

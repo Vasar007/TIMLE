@@ -71,7 +71,8 @@ void Application::run()
         }
 
         updateStatistics(dt);
-        render();
+        drawFrame();
+        _window.display();
     }
 }
 
@@ -112,7 +113,7 @@ void Application::update(const sf::Time dt)
     _stateStack.update(dt);
 }
 
-void Application::render()
+void Application::drawFrame()
 {
     switch (_playerInfo.getLevelNumber())
     {
@@ -134,8 +135,6 @@ void Application::render()
 
     _window.setView(_window.getDefaultView());
     _window.draw(_statisticsText);
-
-    _window.display();
 }
 
 void Application::updateStatistics(const sf::Time dt)
