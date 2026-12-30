@@ -38,7 +38,7 @@ jobs:
           cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
           cmake --build out/build --config Release --parallel 2 --target TinyXML sfml-graphics sfml-audio
 
-      - uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
@@ -47,6 +47,6 @@ jobs:
         if: matrix.language == 'c-cpp'
         run: cmake --build out/build --config Release --parallel 2 --target TIMLE
 
-      - uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: "/language:${{ matrix.language }}"
