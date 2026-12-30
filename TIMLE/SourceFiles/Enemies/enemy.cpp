@@ -210,6 +210,11 @@ void Enemy::walk(float dt)
         }
     }
 
-    x = body.left;
-    mIsTurned = true;
+    // Existing patrol borders can span a stairwell or a gap in the player floor.
+    // A chase or a raised step still needs continuous support.
+    if (mPursuing || mRise > 0.f)
+    {
+        x = body.left;
+        mIsTurned = true;
+    }
 }

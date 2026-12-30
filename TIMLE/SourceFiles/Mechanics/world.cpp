@@ -96,8 +96,8 @@ void World::update(sf::Time dt)
     int facing = 0;
     if (_playerHero->mLife && _playerHero->mHitpoints > 0)
     {
-        facing = _playerHero->mState == Player::State::Left ? -1 :
-                 _playerHero->mState == Player::State::Right ? 1 : 0;
+        // The idle sprite faces right before the first movement key.
+        facing = _playerHero->mState == Player::State::Left ? -1 : 1;
     }
     for (auto it = _entities.begin(); it != _entities.end();)
     {
@@ -1077,6 +1077,7 @@ void World::handleCollisions(const float dt)
             if (_playerHero->mLife && _playerHero->mHitpoints > 0 &&
                 reactions::mageSees((*it)->getCenter(), _playerHero->getCenter()))
             {
+                static_cast<Enemy&>(**it).face(_playerHero->getCenter().x);
                 (*it)->mIsAttacked = true;
             }
 

@@ -59,7 +59,9 @@ void DarkArcher::checkCollisionWithMap(const float Dx, const float Dy)
 void DarkArcher::update(const float dt)
 {
     // Притяжение к земле
-    fall(dt, 0.00015f);
+    dy += 0.00015f * dt;
+    y += dy * dt;
+    checkCollisionWithMap(0.f, dy);
 
     if (mIsTurned && (mHitpoints <= 0 || mIsStarted || mIsAttacked || mIsDisabled))
     {
@@ -82,7 +84,8 @@ void DarkArcher::update(const float dt)
     {
         if (!mIsAttacked && !mIsTurned && !mIsStarted && !mIsDisabled)
         {
-            walk(dt);
+            x += dx * dt;
+            checkCollisionWithMap(dx, 0.f);
         }
 
         mDeathTimer += 0.005f * dt;

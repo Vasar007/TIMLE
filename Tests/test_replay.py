@@ -852,6 +852,25 @@ class ReplayTests(unittest.TestCase):
             self.assertIsNotNone(dwarf)
             self.assertLessEqual(float(dwarf[1]) + 40, 2608)
 
+    def test_idle_commander_keeps_the_patrol_across_the_stairwell(self):
+        run = self.play_moves("patrol", "2:at:2310,1585", (270, "-"))
+        positions = []
+        with (run / "trace.txt").open() as trace:
+            for line in trace:
+                commander = re.search(r"10@(3[34][0-9.]+),5028:100,", parse_state(line)["actors"])
+                self.assertIsNotNone(commander)
+                positions.append(float(commander[1]))
+        self.assertEqual((min(positions), max(positions)), (3300, 3432))
+
+    def test_hovering_archer_retreats_from_the_patrol_limit(self):
+        # The dark archer hovers. A low ceiling must not trap it on a ground step.
+        run = self.play_moves("hover", "2:at:2310,1585", (106, "-"))
+        for tick, x in ((73, 1982.8), (106, 1943.2)):
+            row = state(run, tick)
+            archer = re.search(r"14@(19[0-9.]+),193[23][0-9.]*:100,", row["actors"])
+            self.assertIsNotNone(archer)
+            self.assertAlmostEqual(float(archer[1]), x, delta=0.01)
+
     def test_mage_casts_through_the_ceiling_only_inside_its_circle(self):
         # Mage 5977 is below solids 4820 and 4821. Both starts are above and to its left.
         for x, y, inside in ((6150, 4178, True), (5980, 4066, False)):
@@ -863,6 +882,9 @@ class ReplayTests(unittest.TestCase):
                     self.assertIn("7@6203,4280:150,", row["actors"])
                 strike = f"17@{x + 5},{y - 15}:"
                 self.assertEqual(any(strike in row["actors"] for row in rows), inside)
+                if inside:
+                    cast = next(row for row in rows if strike in row["actors"])
+                    self.assertEqual(enemy_on_floor(cast, 7, 4320, 6200).pose.scale, -0.5)
 
     def test_archer_holds_the_patrol_edge(self):
         # Jump over the step into archer 314's sight during its first wait at the right edge.
