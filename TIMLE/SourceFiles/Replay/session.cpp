@@ -131,7 +131,7 @@ namespace
     std::string maps()
     {
         std::ostringstream result;
-        for (const auto* path : {"Levels/Level1.tmx", "Levels/Level2.tmx"})
+        for (const auto* path : {"Levels/Level1.tmx", "Levels/Level2.tmx", "Levels/Level3.tmx"})
         {
             std::ifstream file(path, std::ios::binary);
             if (!file)
