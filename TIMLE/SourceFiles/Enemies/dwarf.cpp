@@ -70,9 +70,7 @@ void Dwarf::checkCollisionWithMap(const float Dx, const float Dy)
 void Dwarf::update(const float dt)
 {
     // Притяжение к земле
-    dy += 0.0015f * dt;
-    y += dy * dt;
-    checkCollisionWithMap(0.f, dy);
+    fall(dt);
 
     if (!mIsStarted)
     {
@@ -133,13 +131,9 @@ void Dwarf::update(const float dt)
 
     if (mLife && (mHitpoints > 0))
     {
-        if (!mIsAttacked && !mIsTurned)
-        {
-            x += dx * dt;
-        }
         if (!shooting)
         {
-            checkCollisionWithMap(dx, 0.f);
+            walk(dt);
         }
 
         mSprite.setPosition(x + static_cast<float>(mWidth) / 2.f + (dx > 0 ? 10.f : -10.f), y + static_cast<float>(mHeight) / 2.f - 19.f);

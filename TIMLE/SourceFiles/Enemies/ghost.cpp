@@ -80,7 +80,7 @@ void Ghost::update(const float dt)
     {
         if (!mIsAttacked && !mIsTurned)
         {
-            x += dx * dt;
+            x += stride(dt);
             mSprite.setPosition(x + (mWidth / 2.f) + (dx > 0 ? 15.f : -15.f), y + (mHeight / 2.f) - 20.f);
         }
         else if (!mIsTurned)
