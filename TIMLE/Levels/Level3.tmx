@@ -1750107,7 +1750107,7 @@
   <object id="6038" name="enemyBorder" type="14" x="7840" y="1408" width="16" height="64"/>
   <object id="6039" name="enemyBorder" type="14" x="7760" y="1472" width="96" height="14"/>
   <object id="6040" name="enemyDarkSoldier" type="16" x="11181" y="1954" width="20" height="30"/>
-  <object id="6041" name="enemyBorder" type="19" x="11152" y="1920" width="16" height="64"/>
+  <object id="6041" name="enemyBorder" type="16" x="11152" y="1920" width="16" height="64"/>
   <object id="6042" name="enemyBorder" type="16" x="11216" y="1920" width="16" height="64"/>
   <object id="6043" name="enemyBorder" type="16" x="11152" y="1984" width="80" height="14"/>
   <object id="6048" name="enemyDarkSoldier" type="17" x="11197" y="2210" width="20" height="30"/>

@@ -96,6 +96,34 @@ class CampaignMaps(unittest.TestCase):
             with self.subTest(map=path.name):
                 validate_map(ET.parse(path).getroot(), LEVELS)
 
+    def test_each_guard_has_local_patrol_borders(self):
+        def rectangle(obj):
+            return tuple(float(obj.attrib[key]) for key in ("x", "y", "width", "height"))
+
+        for level in (1, 2, 3):
+            root = ET.parse(LEVELS / f"Level{level}.tmx").getroot()
+            objects = root.findall("./objectgroup/object")
+            borders = [obj for obj in objects if obj.get("name") == "enemyBorder"]
+            for actor in objects:
+                name = actor.get("name", "")
+                if not name.startswith("enemy") or name == "enemyBorder":
+                    continue
+                with self.subTest(level=level, actor=actor.get("id")):
+                    limits = [rectangle(obj) for obj in borders if obj.get("type") == actor.get("type")]
+                    x, y, width, height = rectangle(actor)
+                    center = x + width / 2
+                    # Some actors start just above the floor or straddle it by a fraction of a pixel.
+                    floors = [(left, top, size) for left, top, size, _ in limits
+                              if left <= center < left + size and abs(top - y - height) <= 4]
+                    self.assertTrue(floors, "No patrol floor under the actor")
+                    if name == "enemyMinotaurMage":
+                        continue  # Stationary mages only need a floor.
+                    left, top, size = floors[0]
+                    sides = [a for a, b, w, h in limits if b < top and b + h > top - height
+                             and a + w >= left and a <= left + size]
+                    self.assertTrue(any(a < center for a in sides), "Missing left patrol border")
+                    self.assertTrue(any(a > center for a in sides), "Missing right patrol border")
+
     def test_moving_platforms_have_a_stop_in_both_directions(self):
         for path in sorted(LEVELS.glob("*.tmx")):
             root = ET.parse(path).getroot()
