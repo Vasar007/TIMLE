@@ -1,6 +1,7 @@
 # TIMLE
 
 [![Build and test](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml)
+[![CodeQL](https://github.com/Vasar007/TIMLE/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/Vasar007/TIMLE/actions/workflows/codeql.yml?query=branch%3Amaster)
 
 This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
 [Build the game and run the tests](#build-and-test) on Linux or Windows.
