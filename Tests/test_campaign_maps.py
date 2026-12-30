@@ -88,6 +88,29 @@ class CampaignMaps(unittest.TestCase):
             with self.subTest(map=path.name):
                 validate_map(ET.parse(path).getroot(), LEVELS)
 
+    def test_moving_platforms_have_a_stop_in_both_directions(self):
+        for path in sorted(LEVELS.glob("*.tmx")):
+            root = ET.parse(path).getroot()
+            platforms = root.findall("./objectgroup/object[@name='movingPlatform']")
+            borders = root.findall("./objectgroup/object[@name='platformBorder']")
+            if path.name == "Level2.tmx":
+                self.assertTrue(platforms)
+            for platform in platforms:
+                with self.subTest(map=path.name, platform=platform.get("id")):
+                    x = int(float(platform.attrib["x"]))
+                    y = int(float(platform.attrib["y"]))
+                    width, height = dimensions(platform)
+                    stops = []
+                    for border in borders:
+                        if border.attrib["type"] != platform.attrib["type"]:
+                            continue
+                        top = int(float(border.attrib["y"]))
+                        if top < y + height and y < top + positive(border, "height"):
+                            stops.append((int(float(border.attrib["x"])), positive(border, "width")))
+                    self.assertEqual(len(stops), 2, "expected two side stops")
+                    self.assertTrue(any(left + w <= x for left, w in stops), "missing left stop")
+                    self.assertTrue(any(left >= x + width for left, _ in stops), "missing right stop")
+
     def test_last_tile_of_the_campaign_sheet(self):
         root = ET.fromstring("""
             <map width="2" height="1" tilewidth="16" tileheight="16">

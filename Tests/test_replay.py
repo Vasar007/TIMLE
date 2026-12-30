@@ -433,6 +433,22 @@ class ReplayTests(unittest.TestCase):
                 self.assertNotIn("+Transit,", parse_state(row)["changes"])
         self.assertEqual(state(run, 88)["scenes"], "/Game")
 
+    def test_lower_platform_reverses_at_both_stops(self):
+        run = self.play_moves("platforms", "2:at:5316,2273", (458, "-"))
+        positions = []
+        with (run / "trace.txt").open() as trace:
+            for row in trace:
+                # The only platform at y=2192 starts flush with its right stop.
+                match = re.search(r"(?:^|,)20@([0-9.]+),2192:", parse_state(row)["actors"])
+                self.assertIsNotNone(match)
+                positions.append(float(match.group(1)))
+        # The platform moves up to 1.28 pixels into a stop before it reverses.
+        self.assertGreaterEqual(min(positions), 5185 - 1.29)
+        self.assertLessEqual(max(positions), 5360 + 1.29)
+        self.assertLessEqual(min(positions[:160]), 5185)
+        self.assertGreaterEqual(max(positions[160:310]), 5360)
+        self.assertLessEqual(min(positions[310:]), 5185)
+
     def test_isolated_door(self):
         script = SCRIPTS / "door.input"
         scene = ("--scene", "2:object:3987")

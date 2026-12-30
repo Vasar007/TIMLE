@@ -824444,11 +824444,11 @@
   <object id="3695" name="platformBorder" type="7" x="5120" y="2129" width="256" height="16"/>
   <object id="3696" name="platformBorder" type="7" x="5120" y="2112" width="16" height="16"/>
   <object id="3697" name="platformBorder" type="7" x="5120" y="2095" width="256" height="16"/>
-  <object id="3698" name="platformBorder" type="7" x="5408" y="2192" width="16" height="17"/>
-  <object id="3699" name="movingPlatform" type="6" x="5360" y="2192" width="48" height="16"/>
-  <object id="3700" name="platformBorder" type="7" x="5169" y="2208" width="256" height="16"/>
-  <object id="3701" name="platformBorder" type="7" x="5169" y="2192" width="16" height="16"/>
-  <object id="3702" name="platformBorder" type="7" x="5169" y="2176" width="256" height="16"/>
+  <object id="3698" name="platformBorder" type="10" x="5408" y="2192" width="16" height="17"/>
+  <object id="3699" name="movingPlatform" type="10" x="5360" y="2192" width="48" height="16"/>
+  <object id="3700" name="platformBorder" type="10" x="5169" y="2208" width="256" height="16"/>
+  <object id="3701" name="platformBorder" type="10" x="5169" y="2192" width="16" height="16"/>
+  <object id="3702" name="platformBorder" type="10" x="5169" y="2176" width="256" height="16"/>
   <object id="3714" name="platformBorder" type="8" x="5344" y="2528" width="224" height="16"/>
   <object id="3715" name="platformBorder" type="8" x="5344" y="2560" width="224" height="16"/>
   <object id="3716" name="movingPlatform" type="8" x="5504" y="2544" width="48" height="16"/>
