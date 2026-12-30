@@ -113,8 +113,34 @@ jobs:
         run: ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 
       - name: Install the developer client
-        if: runner.os == 'Linux'
         run: cmake --install out/build --config Release --prefix out/build/developer-game
+
+      - name: Compare the Windows packages except for the executable
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          test -s out/build/developer-game/TIMLE.exe
+          diff -r -x TIMLE.exe out/game out/build/developer-game
+
+      - name: Make sure the Windows developer client rejects an invalid recording seed
+        if: runner.os == 'Windows'
+        shell: bash
+        working-directory: out/build/developer-game
+        timeout-minutes: 1
+        run: |
+          status=0
+          message=$(./TIMLE.exe --record invalid live 2>&1) || status=$?
+          printf '%s\n' "$message"
+          test "$status" -eq 1
+          grep -F 'TIMLE: Expected an unsigned integer, got invalid' <<< "$message"
+
+      - name: Save the Windows developer client
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TIMLE-developer-${{ matrix.os }}
+          path: out/build/developer-game
+          if-no-files-found: error
 
       - name: Test recording and replay
         id: replay

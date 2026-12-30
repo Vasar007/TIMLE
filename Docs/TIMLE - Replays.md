@@ -4,6 +4,7 @@ Use a developer build to reproduce a fault with the real SFML client.
 The default build rejects replay commands. Each run needs a display,
 a working OpenGL driver and a new output directory.
 
+- [Download the Windows developer client](#download-the-windows-developer-client)
 - [Build the developer client](#build-the-developer-client)
 - [Follow the campaign](#follow-the-campaign)
 - [Record keys and watch a run](#record-keys-and-watch-a-run)
@@ -12,6 +13,17 @@ a working OpenGL driver and a new output directory.
 - [Start near a fault](#start-near-a-fault)
 - [Walk up the stairs in level 3](#walk-up-the-stairs-in-level-3)
 - [Read a difference](#read-a-difference)
+
+## Download the Windows developer client
+
+In GitHub Actions, open a successful “Build and test” run for the commit
+you want to test. Under “Artifacts”, download `TIMLE-developer-windows-2025`
+for the console and replays. Use `TIMLE-windows-2025` for ordinary play.
+
+Install the x64 Microsoft Visual C++ Redistributable. Extract the entire
+archive into a separate folder. Open PowerShell in the folder that contains
+`TIMLE.exe` and run `.\TIMLE.exe`. Press the key left of 1 to open the
+[developer console](#use-the-developer-console).
 
 ## Build the developer client
 
