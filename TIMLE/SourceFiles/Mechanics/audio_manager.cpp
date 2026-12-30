@@ -1,25 +1,11 @@
 ﻿#include <algorithm>
+#include <memory>
+#include <utility>
 
 #include "Mechanics/audio_manager.hpp"
 
 
 AudioManager::AudioManager()
-: _currentState(CurrentState::Stop)
-{
-    buildMusic();
-}
-
-void AudioManager::loadMusic(const Music::ID musicType, const std::string& path)
-{
-    auto music = std::make_unique<sf::Music>();
-
-    music->openFromFile(path);
-    music->setLoop(true);
-    _musics.insertResource(musicType, std::move(music));
-    _availableMusicID.push_back(musicType);
-}
-
-void AudioManager::buildMusic()
 {
     loadMusic(Music::ID::MainMenuTheme,      "Media/Sounds/MainMenuTheme.ogg");
     loadMusic(Music::ID::FirstMainMusic,     "Media/Sounds/FirstMainMusic.ogg");
@@ -27,49 +13,116 @@ void AudioManager::buildMusic()
     loadMusic(Music::ID::FirstMiniBossMusic, "Media/Sounds/FirstMiniBossMusic.ogg");
 }
 
-void AudioManager::stopAllMusics()
+void AudioManager::loadMusic(Music::ID musicType, const std::string& path)
 {
-    if (_currentMusicID.empty() && _currentState == CurrentState::Stop)
+    auto music = std::make_unique<sf::Music>();
+    if (!music->openFromFile(path))
     {
         return;
     }
-    for (const auto& music_id : _currentMusicID)
-    {
-        _musics.get(music_id).stop();
-    }
-    _currentMusicID.clear();
-    _currentState = CurrentState::Stop;
+    music->setLoop(true);
+    _musics.insertResource(musicType, std::move(music));
+    _availableMusicID.push_back(musicType);
 }
 
-void AudioManager::setMusic(const Music::ID musicType)
+void AudioManager::setMusic(Music::ID musicType)
 {
-    if (std::find(_currentMusicID.begin(), _currentMusicID.end(), musicType) !=
-        _currentMusicID.end())
+    for (const auto id : _availableMusicID)
     {
-        return;
+        if (id != musicType)
+        {
+            stopMusic(id);
+        }
     }
+    playMusic(musicType);
+}
 
-    stopAllMusics();
-    _currentMusicID.push_back(musicType);
-    _musics.get(musicType).play();
-    _currentState = CurrentState::Play;
+const sf::Music* AudioManager::playMusic(Music::ID musicType)
+{
+    if (!_musics.contains(musicType))
+    {
+        return nullptr;
+    }
+    auto& track = _musics.get(musicType);
+    if (track.getStatus() != sf::SoundSource::Playing)
+    {
+        track.play();
+    }
+    return &track;
+}
+
+void AudioManager::stopMusic(Music::ID musicType)
+{
+    if (_musics.contains(musicType))
+    {
+        auto& track = _musics.get(musicType);
+        if (track.getStatus() != sf::SoundSource::Stopped)
+        {
+            track.stop();
+        }
+    }
+}
+
+void AudioManager::stopAllMusics()
+{
+    for (const auto id : _availableMusicID)
+    {
+        stopMusic(id);
+    }
 }
 
 std::vector<Music::ID> AudioManager::getPlayingMusicType() const
 {
-    return _currentMusicID;
+    std::vector<Music::ID> playing;
+    for (const auto id : _availableMusicID)
+    {
+        if (_musics.get(id).getStatus() == sf::SoundSource::Playing)
+        {
+            playing.push_back(id);
+        }
+    }
+    return playing;
 }
 
 bool AudioManager::isPlaying() const
 {
-    return _currentState == CurrentState::Play;
+    return std::any_of(_availableMusicID.begin(), _availableMusicID.end(), [this](Music::ID id)
+    {
+        return _musics.get(id).getStatus() == sf::SoundSource::Playing;
+    });
 }
 
-void AudioManager::setMusicVolume(const float volume)
+void AudioManager::setMusicVolume(float volume)
 {
-    for (const auto& music_id : _availableMusicID)
+    for (const auto id : _availableMusicID)
     {
-        _musics.get(music_id).setVolume(volume);
+        _musics.get(id).setVolume(volume);
+    }
+}
+
+const sf::Sound* AudioManager::playSound(const SoundBufferHolder& buffers, Sounds::ID sound)
+{
+    if (!buffers.contains(sound))
+    {
+        return nullptr;
+    }
+    for (auto& voice : _sounds)
+    {
+        if (voice.getStatus() == sf::SoundSource::Stopped)
+        {
+            voice.setBuffer(buffers.get(sound));
+            voice.play();
+            return &voice;
+        }
+    }
+    return nullptr;
+}
+
+void AudioManager::stopSounds()
+{
+    for (auto& voice : _sounds)
+    {
+        voice.stop();
     }
 }
 

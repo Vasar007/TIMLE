@@ -68,11 +68,6 @@ class World final : private sf::NonCopyable
         std::vector<sf::RectangleShape>    _debugRectsToDraw;
 
         /**
-         * \brief Need to loading different sounds in this variable and play them.
-         */
-        sf::Sound                          _sound;
-
-        /**
          * \brief Boolean flag for enabling debug-mode.
          */
         bool                               _debug;

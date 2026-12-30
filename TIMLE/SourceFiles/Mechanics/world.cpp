@@ -58,8 +58,6 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
 , _debug(debugMode == State::DebugMode::DebugOn)
 , _worldContext(textures, fonts, _currentLevelNumber, *_level, _debug)
 {
-    _sound.setBuffer(sounds.get(Sounds::ID::Bullet));
-
     audioManager.setMusic(Music::ID::FirstMainMusic);
 
     _worldView.zoom(0.5f);
@@ -175,8 +173,7 @@ void World::update(sf::Time dt)
         {
             _entities.back()->mDamage += 10;
         }
-        // Play bullet's sound.
-        _sound.play();
+        _audioManager.playSound(_sounds, Sounds::ID::Bullet);
     }
 
     // Process player's transition.
@@ -1232,7 +1229,7 @@ void World::updateArcher(Entity& archer)
             Type::ID::EnemyBullet, _textures, _fonts, *_level,
             center.x, center.y - 3.f, 7, 7, archer.dx > 0.f ? 1 : 0));
     }
-    _sound.play();
+    _audioManager.playSound(_sounds, Sounds::ID::Bullet);
     archer.mIsHitted = false;
     std::cout << "Shoot\n";
 }

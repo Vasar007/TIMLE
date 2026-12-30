@@ -1,102 +1,44 @@
 ﻿#pragma once
 
+#include <array>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include <SFML/Audio/Music.hpp>
+#include <SFML/Audio/Sound.hpp>
+#include <SFML/Audio/SoundBuffer.hpp>
 
 #include "Mechanics/resource_holder.hpp"
 #include "Mechanics/resource_identifiers.hpp"
 
 
-/**
- * \brief Class for manipulation with musics in this app.
- */
 class AudioManager
 {
     private:
-        /**
-         * \brief Array of music's states.
-         */
-        enum class CurrentState
-        {
-            Play,
-            Pause,
-            Stop
-        };      
-
-
-    private:
-        /**
-         * \brief Current playing music types array.
-         */
-        std::vector<Music::ID> _currentMusicID;
-
-        /**
-         * \brief Current loaded music types array.
-         */
+        MusicHolder            _musics;
         std::vector<Music::ID> _availableMusicID;
 
-        /**
-         * \brief Current music's state.
-         */
-        CurrentState           _currentState;
+        // A shot lasts 1.88 seconds. Allow three player shots and two per archer type.
+        std::array<sf::Sound, 7> _sounds;
 
-        /**
-        * \brief Main array with all musics.
-        */
-        MusicHolder            _musics;
-
-
-    private:
-        /**
-         * \brief Initialization available musics.
-         */
-        void buildMusic();
-
-        /**
-         * \brief               Load music file from disk.
-         * \param[in] musicType New music type to load.
-         * \param[in] path      File name to load.
-         */
-        void loadMusic(const Music::ID musicType, const std::string& path);
-
+        void loadMusic(Music::ID musicType, const std::string& path);
 
     public:
-        /**
-         * \brief Default constructor.
-         */
-                  AudioManager();
+        AudioManager();
 
-        /**
-         * \brief               Changes playing music for another.
-         * \param[in] musicType New music type to play.
-         */
-        void      setMusic(const Music::ID musicType);
-
-        /**
-         * \brief Stops all tracks even they aren't playing now.
-         */
-        void      stopAllMusics();
-
-        /**
-         * \brief  Gets current music type.
-         * \return Current playing music type.
-         */
+        // Scene changes select one theme. playMusic keeps the other tracks playing.
+        void setMusic(Music::ID musicType);
+        // The manager owns the track. A missing track returns nullptr.
+        const sf::Music* playMusic(Music::ID musicType);
+        void stopMusic(Music::ID musicType);
+        void stopAllMusics();
         std::vector<Music::ID> getPlayingMusicType() const;
+        bool isPlaying() const;
+        void setMusicVolume(float volume);
 
-        /**
-         * \brief  Gets information about current state.
-         * \return True, if music is playing, else – false.
-         */
-        bool      isPlaying() const;
-
-        /**
-         * \brief            Set music volume.
-         * \param[in] volume New value to set.
-         */
-        void      setMusicVolume(const float volume);
-
-
+        // A stopped voice can be reused. The buffers must outlive the manager.
+        // A missing buffer or a full set of voices returns nullptr.
+        const sf::Sound* playSound(const SoundBufferHolder& buffers, Sounds::ID sound);
+        void stopSounds();
 };
