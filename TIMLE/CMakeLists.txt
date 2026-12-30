@@ -1,13 +1,4 @@
-﻿include_directories(
-    ${PROJECT_BINARY_DIR}
-    "SourceFiles"
-    "../Dependencies"
-)
-
-set(EXECUTABLE_NAME "TIMLE")
-
-# Add source to this project's executable.
-add_executable(${EXECUTABLE_NAME}
+add_library(timle_core STATIC
     "SourceFiles/Bosses/golem_dark.hpp"
     "SourceFiles/Bosses/golem_dark.cpp"
     "SourceFiles/Bosses/shadow.hpp"
@@ -60,7 +51,6 @@ add_executable(${EXECUTABLE_NAME}
     "SourceFiles/Mechanics/audio_manager.cpp"
     "SourceFiles/Mechanics/data_tables.hpp"
     "SourceFiles/Mechanics/data_tables.cpp"
-    "SourceFiles/Mechanics/main.cpp"
     "SourceFiles/Mechanics/resource_holder.hpp"
     "SourceFiles/Mechanics/resource_holder.inl"
     "SourceFiles/Mechanics/resource_identifiers.hpp"
@@ -127,17 +117,21 @@ add_executable(${EXECUTABLE_NAME}
     "SourceFiles/States/titre_state.cpp"
     "SourceFiles/States/transition_state.hpp"
     "SourceFiles/States/transition_state.cpp"
-    
+
     "SourceFiles/Utils/utility.hpp"
     "SourceFiles/Utils/utility.inl"
     "SourceFiles/Utils/utility.cpp"
 )
 
-target_link_libraries(${EXECUTABLE_NAME}
-    TinyXML
-    sfml-graphics
-    sfml-audio
-    sfml-window
-    sfml-system
-)
-set_target_properties(${EXECUTABLE_NAME} PROPERTIES LINKER_LANGUAGE CXX)
+target_include_directories(timle_core PUBLIC SourceFiles)
+target_link_libraries(timle_core PUBLIC TinyXML sfml-graphics sfml-audio sfml-window sfml-system
+    PRIVATE timle_warnings)
+
+add_executable(TIMLE SourceFiles/Mechanics/main.cpp)
+target_link_libraries(TIMLE PRIVATE timle_core timle_warnings)
+
+if(OPENAL_DLL)
+    add_custom_command(TARGET TIMLE POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${OPENAL_DLL}" "$<TARGET_FILE_DIR:TIMLE>"
+        VERBATIM)
+endif()

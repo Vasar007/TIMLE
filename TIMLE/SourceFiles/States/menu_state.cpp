@@ -15,11 +15,11 @@ MenuState::MenuState(StateStack& stack, Context context)
     const auto& windowSize(context.mWindow->getView().getSize());
     const auto& windowCenter(context.mWindow->getView().getCenter());
 
-    if (mAudioManager.isPlaying())
+    if (getContext().mAudio->isPlaying())
     {
-        mAudioManager.stopAllMusics();
+        getContext().mAudio->stopAllMusics();
     }
-    mAudioManager.setMusic(Music::ID::MainMenuTheme);
+    getContext().mAudio->setMusic(Music::ID::MainMenuTheme);
     
     _backgroundSprite.setTexture(context.mTextures->get(Textures::ID::TitleScreen));
 
@@ -33,9 +33,9 @@ MenuState::MenuState(StateStack& stack, Context context)
     playButton->setText(L"Играть");
     playButton->setCallback([this] ()
     {
-        if (mAudioManager.isPlaying())
+        if (getContext().mAudio->isPlaying())
         {
-            mAudioManager.stopAllMusics();
+            getContext().mAudio->stopAllMusics();
         }
         requestStackPop();
         requestStackPush(States::ID::Loading);

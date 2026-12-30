@@ -1,72 +1,68 @@
-﻿cmake_minimum_required(VERSION 3.8)
+cmake_minimum_required(VERSION 3.28)
+project(TIMLE LANGUAGES CXX)
 
-# Enable debug symbols by default, must be done before project() statement.
-if (NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Choose the type of build (Debug or Release)" FORCE)
-endif()
-# (you can also set it on the command line: -D CMAKE_BUILD_TYPE=Release)
-
-project(TIMLE)
-
-# Set SFML path in the system.
-if (NOT CMAKE_PREFIX_PATH)
-    if (WIN32)
-        set(CMAKE_PREFIX_PATH "C:/Program Files (x86)/Common Files/SFML-2.5.1-x64")
-    elseif (UNIX)
-        set(CMAKE_PREFIX_PATH "/opt/SFML-2.5.1-x64")
-    endif()
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "TIMLE needs a 64-bit build.")
 endif()
 
-# Set compiler options.
-if (MSVC)
-    add_compile_options(/W4)
-else ()
-    add_compile_options(-Wall -Wextra -pedantic)
+if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Set additional properties for x64 platform.
-if (CMAKE_SIZEOF_VOID_P EQUAL 8)
-    set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB64_PATHS TRUE)
-    set_property(GLOBAL PROPERTY FIND_LIBRARY_USE_LIB32_PATHS FALSE)
-else ()
-    message(FATAL_ERROR "Unsupported architecture.")
+include(CTest)
+include(FetchContent)
+
+option(TIMLE_SYSTEM_SFML "Use an installed copy of SFML" OFF)
+set(SFML_VERSION 2.6.2)
+if(TIMLE_SYSTEM_SFML)
+    find_package(SFML ${SFML_VERSION} EXACT CONFIG REQUIRED COMPONENTS audio graphics window system)
+else()
+    set(BUILD_SHARED_LIBS OFF)
+    set(SFML_BUILD_NETWORK OFF)
+    FetchContent_Declare(SFML
+        URL https://github.com/SFML/SFML/archive/refs/tags/${SFML_VERSION}.tar.gz
+        URL_HASH SHA256=15ff4d608a018f287c6a885db0a2da86ea389e516d2323629e4d4407a7ce047f
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(SFML)
+    install(FILES "${sfml_SOURCE_DIR}/license.md" DESTINATION licenses RENAME SFML.md)
+    if(WIN32)
+        set(audio_arch x64)
+        if(CMAKE_GENERATOR_PLATFORM MATCHES "ARM64" OR
+           (NOT CMAKE_GENERATOR_PLATFORM AND CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64"))
+            set(audio_arch ARM64)
+        endif()
+        set(OPENAL_DLL "${sfml_SOURCE_DIR}/extlibs/bin/${audio_arch}/openal32.dll")
+        install(DIRECTORY Dependencies/Notices/Windows/ DESTINATION licenses)
+        install(FILES "${OPENAL_DLL}" DESTINATION .)
+    endif()
 endif()
 
-# Add TinyXML library.
 add_library(TinyXML STATIC
-    Dependencies/TinyXML/tinystr.h
     Dependencies/TinyXML/tinystr.cpp
-    Dependencies/TinyXML/tinyxml.h
     Dependencies/TinyXML/tinyxml.cpp
     Dependencies/TinyXML/tinyxmlerror.cpp
     Dependencies/TinyXML/tinyxmlparser.cpp
 )
-target_include_directories(TinyXML PUBLIC
-    Dependencies
-)
-set_target_properties(TinyXML PROPERTIES LINKER_LANGUAGE CXX)
+target_include_directories(TinyXML PUBLIC Dependencies)
 
-# Not used static linking but it need to think about this option.
-set(SFML_STATIC_LIBS FALSE CACHE BOOL "Choose whether SFML is linked statically or not.")
+add_library(timle_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(timle_warnings INTERFACE /W4 /utf-8)
+else()
+    target_compile_options(timle_warnings INTERFACE -Wall -Wextra -pedantic)
+endif()
 
-# Detect and add SFML
-find_package(SFML 2.5 COMPONENTS audio graphics window system) # Not used REQUIRED to know CMAKE_PREFIX_PATH.
-
-# Check if we found SFML.
-if (NOT SFML_FOUND)
-    message(FATAL_ERROR "Not found SFML library in the ${CMAKE_PREFIX_PATH}")
-endif ()
-
-# Include sub-projects.
 add_subdirectory(TIMLE)
+if(BUILD_TESTING)
+    add_subdirectory(Tests)
+endif()
 
-# Install executable.
-install(TARGETS ${PROJCT_NAME} RUNTIME DESTINATION .)
-
-# Install game data.
-install(DIRECTORY TIMLE/Media DESTINATION .)
-install(DIRECTORY TIMLE/Levels DESTINATION .)
+install(TARGETS TIMLE RUNTIME DESTINATION .)
+install(DIRECTORY TIMLE/Media TIMLE/Levels DESTINATION .)
+install(FILES LICENSE DESTINATION .)
+install(FILES Dependencies/Notices/TinyXML.txt DESTINATION licenses)

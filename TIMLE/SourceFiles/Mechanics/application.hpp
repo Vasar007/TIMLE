@@ -6,6 +6,7 @@
 #include <SFML/System/Time.hpp>
 
 #include "Mechanics/resource_identifiers.hpp"
+#include "Mechanics/audio_manager.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Player/player.hpp"
 #include "States/state_stack.hpp"
@@ -46,6 +47,7 @@ class Application
         * \brief Variable, which contains all sounds for this app.
         */
         SoundBufferHolder                   _sounds;
+        AudioManager                        _audio;
 
         /**
          * \brief Variable, which contains all player's data.

@@ -72,12 +72,14 @@ class State
         {
                                Context(sf::RenderWindow& window, TextureHolder& textures, 
                                        FontHolder& fonts, SoundBufferHolder& sounds,
-                                       PlayerInfo& playerInfo, CurrentSettings& currentSettings);
+                                       AudioManager& audio, PlayerInfo& playerInfo,
+                                       CurrentSettings& currentSettings);
 
             sf::RenderWindow*  mWindow;
             TextureHolder*     mTextures;
             FontHolder*        mFonts;
             SoundBufferHolder* mSounds;
+            AudioManager*      mAudio;
             PlayerInfo*        mPlayerInfo;
             CurrentSettings*   mCurrentSettings;
             
@@ -87,10 +89,6 @@ class State
     private:
         StateStack* _stack;
         Context     _context;
-
-
-    public:
-        static AudioManager mAudioManager;
 
 
     public:

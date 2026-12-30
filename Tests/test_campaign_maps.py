@@ -1,0 +1,132 @@
+"""
+Test that map layers fit the grid and the tile sheet.
+"""
+
+from pathlib import Path
+import struct
+import unittest
+import xml.etree.ElementTree as ET
+
+
+LEVELS = Path(__file__).resolve().parents[1] / "TIMLE" / "Levels"
+
+
+def positive(element, name):
+    text = element.get(name, "")
+    if not text.isascii() or not text.isdecimal() or int(text) < 1:
+        raise ValueError(f"{element.tag}: expected positive {name}, got {text!r}")
+    return int(text)
+
+
+def dimensions(element, prefix=""):
+    return positive(element, prefix + "width"), positive(element, prefix + "height")
+
+
+def sheet_size(image, directory):
+    name = image.attrib["source"]
+    if not name or "/" in name or "\\" in name or ":" in name or name in (".", ".."):
+        raise ValueError(f"Expected a local tile sheet filename, got {name!r}")
+    with (directory / name).open("rb") as png:
+        header = png.read(24)
+        if len(header) != 24 or header[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+            raise ValueError(f"{name}: missing or invalid PNG header")
+        png.seek(-12, 2)
+        if png.read(12) != b"\x00\x00\x00\x00IEND\xaeB\x60\x82":
+            raise ValueError(f"{name}: missing PNG end marker")
+    size = struct.unpack(">II", header[16:])
+    expected = dimensions(image)
+    if size != expected:
+        raise ValueError(f"{name}: expected PNG dimensions {expected}, found {size}")
+    return size
+
+
+def validate_layer(layer, grid, first, count):
+    tile_ids = range(first, first + count)
+    name = layer.get("name", "unnamed")
+    size = dimensions(layer)
+    if size != grid:
+        raise ValueError(f"{name}: expected layer dimensions {grid}, found {size}")
+    data = layer.find("data")
+    if data is None or "encoding" in data.attrib:
+        raise ValueError(f"{name}: expected XML tile data")
+    width, height = grid
+    if len(data) != width * height:
+        raise ValueError(f"{name}: expected {width * height} tiles, found {len(data)}")
+    for index, tile in enumerate(data):
+        gid = tile.get("gid", "0")
+        if (tile.tag != "tile" or not gid.isascii() or not gid.isdecimal()
+                or (int(gid) != 0 and int(gid) not in tile_ids)):
+            position = (index % width, index // width)
+            raise ValueError(f"{name}: invalid tile at {position}, gid={gid!r}")
+
+
+def validate_map(root, directory):
+    if root.tag != "map" or len(root.findall("tileset")) != 1:
+        raise ValueError("The game needs a map with one embedded tile sheet")
+    grid = dimensions(root)
+    tile_width, tile_height = dimensions(root, "tile")
+    tileset = root.find("tileset")
+    first = positive(tileset, "firstgid")
+    image = tileset.find("image")
+    if image is None:
+        raise ValueError("The tile sheet needs an image")
+    pixels_x, pixels_y = sheet_size(image, directory)
+    count = (pixels_x // tile_width) * (pixels_y // tile_height)
+    layers = root.findall("layer")
+    if not layers or not count:
+        raise ValueError("The map needs layers and at least one tile in the sheet")
+    for layer in layers:
+        validate_layer(layer, grid, first, count)
+
+
+class CampaignMaps(unittest.TestCase):
+    def test_map_layers_fit_their_tile_sheet(self):
+        maps = sorted(LEVELS.glob("*.tmx"))
+        for required in ("Level1.tmx", "Level2.tmx"):
+            self.assertIn(LEVELS / required, maps)
+        for path in maps:
+            with self.subTest(map=path.name):
+                validate_map(ET.parse(path).getroot(), LEVELS)
+
+    def test_last_tile_of_the_campaign_sheet(self):
+        root = ET.fromstring("""
+            <map width="2" height="1" tilewidth="16" tileheight="16">
+              <tileset firstgid="1">
+                <image source="tileset.png" width="1360" height="1424"/>
+              </tileset>
+              <layer width="2" height="1">
+                <data><tile gid="1"/><tile gid="7565"/></data>
+              </layer>
+            </map>""")
+        validate_map(root, LEVELS)
+        root.find("layer/data")[1].set("gid", "7566")
+        with self.assertRaisesRegex(ValueError, "invalid tile"):
+            validate_map(root, LEVELS)
+
+    def test_damaged_layers_are_rejected(self):
+        layer = ET.fromstring("""
+            <layer width="2" height="1">
+              <data><tile/><tile gid="12"/></data>
+            </layer>""")
+        grid = (2, 1)
+        first, count = 1, 12
+        validate_layer(layer, grid, first, count)
+        data = layer.find("data")
+        for invalid in ("13", "1_2"):
+            data[1].set("gid", invalid)
+            with self.assertRaisesRegex(ValueError, "invalid tile"):
+                validate_layer(layer, grid, first, count)
+        data.remove(data[1])
+        with self.assertRaisesRegex(ValueError, "expected 2 tiles, found 1"):
+            validate_layer(layer, grid, first, count)
+
+    def test_sheet_must_ship_with_the_map(self):
+        image = ET.fromstring(
+            '<image source="../../TIMLE/Levels/tileset.png" width="1360" height="1424"/>'
+        )
+        with self.assertRaisesRegex(ValueError, "local tile sheet"):
+            sheet_size(image, LEVELS)
+
+
+if __name__ == "__main__":
+    unittest.main()
