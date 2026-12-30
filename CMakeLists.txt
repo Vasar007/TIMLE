@@ -52,14 +52,16 @@ target_include_directories(TinyXML PUBLIC Dependencies)
 
 add_library(timle_warnings INTERFACE)
 if(MSVC)
-    target_compile_options(timle_warnings INTERFACE /W4 /WX /utf-8)
+    target_compile_options(timle_warnings INTERFACE /W4 /utf-8)
 else()
-    target_compile_options(timle_warnings INTERFACE -Wall -Wextra -pedantic -Werror)
+    target_compile_options(timle_warnings INTERFACE -Wall -Wextra -pedantic)
 endif()
 
 add_subdirectory(TIMLE)
+set_property(TARGET timle_core TIMLE PROPERTY COMPILE_WARNING_AS_ERROR ON)
 if(BUILD_TESTING)
     add_subdirectory(Tests)
+    set_property(TARGET timle_tests PROPERTY COMPILE_WARNING_AS_ERROR ON)
 endif()
 
 install(TARGETS TIMLE RUNTIME DESTINATION .)
