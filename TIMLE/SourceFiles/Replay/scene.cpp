@@ -57,9 +57,9 @@ namespace replay
     {
         const auto separator = spec.find(':');
         _level = coordinate(spec.substr(0, separator));
-        if (_level != 1 && _level != 2)
+        if (_level < 1 || _level > 3)
         {
-            throw std::invalid_argument("Choose level 1 or 2.");
+            throw std::invalid_argument("Choose level 1, 2 or 3.");
         }
         if (separator == spec.npos)
         {

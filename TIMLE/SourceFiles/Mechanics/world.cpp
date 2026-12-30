@@ -1,4 +1,5 @@
-﻿#include <limits>
+﻿#include <algorithm>
+#include <limits>
 #include <string>
 #include <utility>
 
@@ -423,10 +424,19 @@ void World::setPlayerCoordinateForView(const float x, const float y)
             break;
 
         case 2:
-            break;
-
         case 3:
+        {
+            const sf::Vector2f size(_level->pixelSize());
+            const auto view = _worldView.getSize();
+            const auto center = [](float position, float extent, float visible)
+            {
+                const float margin = std::min(extent, visible) / 2.f;
+                return std::clamp(position, margin, extent - margin);
+            };
+            tempX = center(x, size.x, view.x);
+            tempY = center(y, size.y, view.y);
             break;
+        }
 
         case 4:
             if (x < 345.f)

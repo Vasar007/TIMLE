@@ -204,6 +204,17 @@ bool level::load_from_document(const TiXmlDocument& level_file, const std::strin
                 object.rect = sf::FloatRect(static_cast<float>(x), static_cast<float>(y),
                                              static_cast<float>(width), static_cast<float>(height));
 
+                // Tiled moves the origin to the bottom right on a half turn.
+                double angle = 0;
+                if (object.name == "solid" &&
+                    object_element->QueryDoubleAttribute("rotation", &angle) == TIXML_SUCCESS &&
+                    (angle == 180.0 || angle == -180.0))
+                {
+                    object.rect.left -= object.rect.width;
+                    object.rect.top -= object.rect.height;
+                    object.sprite.setPosition(object.rect.left, object.rect.top);
+                }
+
                 // "Переменные" объекта [
                 const TiXmlElement* const properties = object_element->FirstChildElement("properties");
                 if (properties != nullptr)
@@ -299,6 +310,6 @@ void level::draw(sf::RenderWindow& window)
 
     for (const auto& one_layer : _layers)
     {
-        one_layer.tiles.draw_rect(window, static_cast<sf::IntRect>(_drawing_bounds));
+        one_layer.tiles.draw_rect(window, _drawing_bounds);
     }
 }
