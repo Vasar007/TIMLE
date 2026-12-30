@@ -891,6 +891,66 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(question["choices"], "0,0,")
             self.assertEqual(question["question"], text_id("Хотите ли вы обыскать тела?"))
 
+    def test_soldier_teleports_once_after_thirty_updates(self):
+        # Floor 2692 spans [1599, 1696]. Floor 2604 spans [1312, 1376] above a pit.
+        for x, y, contact, landing, floor in (
+            (1660, 1473, 2, 1676, 2692),
+            (1605, 1473, 111, 1599, 2692),
+            (1355, 2225, 3, 1356, 2604),
+        ):
+            with self.subTest(x=x):
+                strike = contact + 30
+                last = strike + 30
+                run = self.play_moves(f"soldier-{x}", f"2:at:{x},{y}", (last - 2, "-"))
+                rows = (run / "trace.txt").read_text().splitlines()
+                self.assertEqual(len(rows), last)
+                for tick, row in enumerate(rows, 1):
+                    frame = parse_state(row)
+                    if tick < contact:
+                        self.assertNotRegex(frame["hits"], r"(?:^|,)5@", tick)
+                    elif tick <= strike:
+                        self.assertRegex(frame["hits"], r"(?:^|,)5@", tick)
+                    self.assertEqual(float(frame["x"]), x if tick < strike else landing, tick)
+                    self.assertEqual(float(frame["y"]), y, tick)
+                    self.assertEqual(frame["hp"], "1000", tick)
+                    if tick == strike + 1:
+                        self.assertNotRegex(frame["hits"], r"(?:^|,)5@", tick)
+                    if tick > strike:
+                        self.assertEqual(frame["ground"], "1", tick)
+                        self.assertIn(str(floor), frame["contacts"].split(","), tick)
+
+    def test_jumping_clear_restarts_the_soldier_attack(self):
+        run = self.play_moves("escape", "2:at:1660,1473", (12, "-"), (1, "Up"), (65, "-"))
+        frames = [parse_state(row) for row in (run / "trace.txt").read_text().splitlines()]
+        self.assertRegex(frames[1]["hits"], r"(?:^|,)5@")
+        self.assertLess(float(frames[14]["dy"]), 0)
+        self.assertNotRegex(frames[29]["hits"], r"(?:^|,)5@")
+        contact = next(i for i in range(30, len(frames))
+                       if re.search(r"(?:^|,)5@", frames[i]["hits"]))
+        for frame in frames[contact:contact + 31]:
+            self.assertRegex(frame["hits"], r"(?:^|,)5@")
+        for frame in frames[:contact + 30]:
+            self.assertEqual(float(frame["x"]), 1660, frame["tick"])
+        self.assertEqual(float(frames[contact + 30]["x"]), 1676)
+        self.assertEqual(float(frames[contact + 30]["y"]), 1473)
+
+    def test_soldier_does_not_retry_a_blocked_teleport_during_contact(self):
+        # Jump to let the patrol approach the edge. Step partly over the pit, then back.
+        run = self.play_moves("blocked", "2:at:1355,2225", (1, "Up"), (36, "-"),
+                              (1, "Right"), (24, "-"), (1, "Left"), (40, "-"))
+        frames = [parse_state(row) for row in (run / "trace.txt").read_text().splitlines()]
+        self.assertEqual(len(frames), 105)
+        edge = float(frames[51]["x"])
+        self.assertGreater(edge + 20, 1376)
+        for tick in range(35, 106):
+            frame = frames[tick - 1]
+            self.assertRegex(frame["hits"], r"(?:^|,)5@", tick)
+            self.assertEqual((frame["y"], frame["ground"]), ("2225", "1"), tick)
+            if 52 <= tick <= 64:
+                self.assertEqual(float(frame["x"]), edge, tick)
+            elif tick >= 77:
+                self.assertAlmostEqual(float(frame["x"]), 1355, delta=0.1, msg=tick)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

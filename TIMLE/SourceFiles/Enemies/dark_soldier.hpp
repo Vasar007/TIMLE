@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Enemies/enemy.hpp"
+#include "Enemies/teleport.hpp"
 
 
 /**
@@ -8,6 +9,9 @@
  */
 class DarkSoldier final : public Enemy 
 {
+    private:
+        teleport::Charge _charge;
+
     public:
         /**
          * \brief              A constructor with basic parameters.
