@@ -330,7 +330,7 @@ class ReplayTests(unittest.TestCase):
             self.assertEqual(status(ready=True)["x"], "3247")
             submit("checkpoint heinrich")
             checkpoint = status(ready=True)
-            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "1110000000000"))
+            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "111000000000000000"))
             submit("step")
             submit("capture take")
             wait_for(process, run, "fresh capture", lambda s: s["scenes"] == "/Game")
@@ -393,20 +393,20 @@ class ReplayTests(unittest.TestCase):
                 return status()
 
             submit("checkpoint golem")
-            self.assertEqual(status(ready=True)["quests"], "1111100000000")
+            self.assertEqual(status(ready=True)["quests"], "111110000000000000")
             self.assertGreater(float(move_right()["x"]), 8060)
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:golem")
 
             # Meet Heinrich through the real collision and dialog.
             submit("scene 1:object:507+commander")
-            self.assertEqual(status(ready=True)["quests"], "1100000000000")
+            self.assertEqual(status(ready=True)["quests"], "110000000000000000")
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:object:507+commander")
             submit("step")
             earned = status()
             self.assertEqual((earned["scenes"], earned["dialog"], earned["quests"]),
-                             ("/Game/Dialog", "6", "1110000000000"))
+                             ("/Game/Dialog", "6", "111000000000000000"))
             submit("resume")
             xdotool("key", "--delay", "100", "Escape", "Down", "Return", "grave")
             self.assertEqual(status()["scenes"], "/Game")
@@ -417,7 +417,7 @@ class ReplayTests(unittest.TestCase):
 
             # Cross the Shadow trigger and stay near his second landing.
             stopped = move_right()
-            self.assertEqual(stopped["quests"], "1110010000000")
+            self.assertEqual(stopped["quests"], "111001000000000000")
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 xdotool("key", "Escape")
@@ -430,7 +430,7 @@ class ReplayTests(unittest.TestCase):
             submit("retry")
             retry = status(ready=True)
             self.assertEqual((retry["scene"], retry["x"], retry["quests"]),
-                             ("1:heinrich", "5056", "1110000000000"))
+                             ("1:heinrich", "5056", "111000000000000000"))
             self.assertGreater(float(move_right()["x"]), 5056)
 
             submit("capture defaults")
