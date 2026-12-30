@@ -1,6 +1,7 @@
 ﻿#include <iterator>
 #include <string>
 
+#include "Enemies/melee.hpp"
 #include "Objects/rock.hpp"
 #include "Player/player.hpp"
 #include "Utils/utility.hpp"
@@ -286,6 +287,18 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
     auto playerHero = playerInfo.getPlayer();
     auto playerRect = playerHero->getRect();
 
+    const auto applyMeleeHit = [&](Entity& attacker)
+    {
+        const bool hit = attacker.mIsHitted;
+        const int damage = hit ? melee::damage(*playerHero, attacker) : 0;
+#ifdef TIMLE_DEVELOPER
+        playerInfo.noteContact(attacker, damage);
+#endif
+        playerHero->mHitpoints -= damage;
+        attacker.mIsHitted = false;
+        return hit;
+    };
+
     switch (_currentLevelNumber)
     {
         case 1:
@@ -383,15 +396,9 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                     if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                     {
-#ifdef TIMLE_DEVELOPER
-                        playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
-                            static_cast<int>(tentacle.mDamage) : 0);
-#endif
                         tentacle.mIsAttacked = true;
-                        if (tentacle.mIsHitted)
+                        if (applyMeleeHit(tentacle))
                         {
-                            playerHero->mHitpoints -= tentacle.mDamage;
-                            tentacle.mIsHitted = false;
                             std::cout << "Hit\n";
                         }
                     }
@@ -410,15 +417,9 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                         if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                         {
-#ifdef TIMLE_DEVELOPER
-                            playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
-                                static_cast<int>(tentacle.mDamage) : 0);
-#endif
                             tentacle.mIsAttacked = true;
-                            if (tentacle.mIsHitted)
+                            if (applyMeleeHit(tentacle))
                             {
-                                playerHero->mHitpoints -= tentacle.mDamage;
-                                tentacle.mIsHitted = false;
                                 std::cout << "Hit\n";
                             }
                         }
@@ -469,14 +470,8 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                             }
                             _golemBoss.mGolem->mIsAttacked = true;
                             _golemBoss.mGolem->mCurrentFrame = 0.f;
-#ifdef TIMLE_DEVELOPER
-                            const auto& golem = *_golemBoss.mGolem;
-                            playerInfo.noteContact(golem, golem.mIsHitted ? static_cast<int>(golem.mDamage) : 0);
-#endif
-                            if (_golemBoss.mGolem->mIsHitted)
+                            if (applyMeleeHit(*_golemBoss.mGolem))
                             {
-                                playerHero->mHitpoints -= _golemBoss.mGolem->mDamage;
-                                _golemBoss.mGolem->mIsHitted = false;
                                 _golemBoss.mIsShaked = true;
                                 std::cout << "GolemDark ATTACK\n";
                             }
