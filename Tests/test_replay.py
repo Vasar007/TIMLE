@@ -676,6 +676,22 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((retry["hp"], retry["lives"], retry["quests"][5:7]), ("1000", "1", "11"))
         self.assertEqual(state(run, 13210)["level"], "2")
 
+    def assert_completion_holds_the_exit_pose(self, run, start, level):
+        with (run / "trace.txt").open() as trace:
+            for index, line in enumerate(trace, 1):
+                if index < start:
+                    continue
+                row = parse_state(line)
+                if index == start + 301:
+                    self.assertEqual((row["scenes"], row["level"]), ("/Loading", str(level + 1)))
+                    return
+                self.assertEqual((row["scenes"], row["status"]), ("/Game/GameOver", "1"), index)
+                pose = tuple(row[key] for key in ("x", "y", "heroPose", "hp", "lives"))
+                if index == start:
+                    initial = pose
+                self.assertEqual(pose, initial, index)
+        self.fail("The run stopped before the next level loaded")
+
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 5068, 5069, 12253, 12638
         args = ("--expect-level", "2", "--capture", str(dungeon))
@@ -710,6 +726,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(hits, [(11272, 125), (11320, 100), (11368, 75),
                                 (11416, 50), (11464, 25), (11512, 0)])
         self.assertEqual(state(run, exit_gate)["end"], "1")
+        self.assert_completion_holds_the_exit_pose(run, exit_gate, 1)
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
         self.assertEqual(arrival["dialog"], "10")
@@ -1933,6 +1950,7 @@ class ReplayTests(unittest.TestCase):
                         self.assertEqual(row["quests"][11:13], "10")
                 last_dialog = row["dialog"]
         self.assertEqual(doors, ["3988", "3990", "3994", "3997", "3999"])
+        self.assert_completion_holds_the_exit_pose(run, 33672, 2)
         self.assertEqual([d for d in dialogs if d in ("10", "15", "16", "21", "22", "24", "27", "26")],
                          ["10", "15", "21", "22", "24", "27", "26"])
         self.assertEqual((row["level"], row["scenes"], row["lives"]), ("3", "/Game", "3"))
