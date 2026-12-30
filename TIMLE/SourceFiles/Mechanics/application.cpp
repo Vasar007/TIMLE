@@ -26,13 +26,20 @@
 #include "Mechanics/application.hpp"
 
 
+namespace
+{
+    // SFML uses the initial title as the X11 window class.
+    constexpr char windowClass[] = "TIMLE";
+}
+
 const sf::Time Application::TimePerFrame = sf::seconds(1.f / 60.f);
 
 const std::vector<sf::Color> Application::mColorConstants{ sf::Color(85, 170, 255), 
                                                            sf::Color(86, 97, 104)   };
 
 Application::Application()
-: _window(sf::VideoMode(1280, 720), texts::ui("window.title"), sf::Style::Default)
+: _windowTitle(texts::ui("window.title"))
+, _window(sf::VideoMode(1280, 720), windowClass, sf::Style::Default)
 , _currentSettings(_window.getSize(), State::WindowStyle::Default, 100.f,
                    Fonts::ID::Main, State::ActualLanguage::Russian, State::DebugMode::DebugOff)
 , _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo,
@@ -109,6 +116,7 @@ void Application::run()
 
 void Application::configureWindow()
 {
+    _window.setTitle(_windowTitle);
     _pressedKeys.reset();
     const auto size = _windowIcon.getSize();
     if (size.x && size.y)
@@ -149,14 +157,14 @@ void Application::applyWindowSettings()
                 _windowedSize = current;
                 _windowedPosition = _window.getPosition();
             }
-            _window.create(*mode, texts::ui("window.title"), sf::Style::Fullscreen);
+            _window.create(*mode, windowClass, sf::Style::Fullscreen);
             configureWindow();
         }
     }
     else if (!fullscreen && (_windowedSize || (settings.mSizeSelected && settings.mWindowSize != current)))
     {
         const auto size = settings.mSizeSelected ? settings.mWindowSize : _windowedSize.value();
-        _window.create(sf::VideoMode(size.x, size.y), texts::ui("window.title"), sf::Style::Default);
+        _window.create(sf::VideoMode(size.x, size.y), windowClass, sf::Style::Default);
         if (_windowedSize && size == *_windowedSize)
         {
             _window.setPosition(_windowedPosition);
