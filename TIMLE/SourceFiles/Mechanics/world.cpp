@@ -34,6 +34,7 @@
 
 #include "Interface/layout.hpp"
 #include "Mechanics/texts.hpp"
+#include "Player/checkpoints.hpp"
 #include "Mechanics/world.hpp"
 
 
@@ -216,6 +217,31 @@ void World::update(sf::Time dt)
         _playerInfo.visitTrigger(_playerHero->mDialogNumber);
         _playerInfo.showDialog(texts::catalog().select(_playerInfo, _playerHero->mDialogNumber));
     }
+
+#ifndef TIMLE_DEVELOPER
+    if (_playerHero->mHitpoints > 0 && !_playerInfo.mDialogNumber && !_playerInfo.mDoTransit &&
+        !_playerInfo.mNeedTransit && !_playerHero->mIsRichedEnd)
+    {
+        int id = _playerHero->mCheckpointContact;
+        if (_currentLevelNumber == 1)
+        {
+            // The pedestal is inside the arena. Wait for the teleport back to the surface.
+            if (_playerHero->mHasTeleported)
+            {
+                id = checkpoints::Golem;
+            }
+            else if (_playerInfo.mQuests.at(PlayerInfo::Quest::TalkWithHeinrich))
+            {
+                id = checkpoints::Heinrich;
+            }
+        }
+        if (id && id != _playerInfo.mCheckpoint)
+        {
+            _playerInfo.mCheckpoint = id;
+            checkpoints::save(checkpoints::playerFile(), _playerInfo, id);
+        }
+    }
+#endif
 }
 
 bool World::nearLever() const
@@ -682,10 +708,30 @@ void World::buildScene()
         // A paused scene must show the landing before the first update.
         _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
         setPlayerCoordinateForView(position.x, position.y);
-        _worldContext.applyScene(_playerInfo);
         _playerInfo.scene.reset();
     }
+#else
+    if (_currentLevelNumber == 1 && _playerInfo.mCheckpoint)
+    {
+        _playerHero->x = _playerInfo.mLastSavePoint.x;
+        _playerHero->y = _playerInfo.mLastSavePoint.y;
+        _playerHero->mActivatedGate = _playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM);
+        _playerHero->mHasTeleported = _playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune);
+    }
+    else if (_playerInfo.mCheckpoint)
+    {
+        for (const auto& marker : _level->get_objects("checkpoint"))
+        {
+            if (marker.id == _playerInfo.mCheckpoint && _playerInfo.canSaveAt(marker.type))
+            {
+                _playerHero->x = marker.rect.left;
+                _playerHero->y = marker.rect.top + marker.rect.height - _playerHero->mHeight;
+                break;
+            }
+        }
+    }
 #endif
+    _worldContext.applyScene(_playerInfo);
     _playerInfo.setPlayer(_playerHero.get());
 
     _lifeBar = std::make_unique<LifeBar>(
@@ -725,6 +771,10 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDarkSoldier"))
     {
+        if (_playerInfo.guardDefeated(object.id))
+        {
+            continue;
+        }
         _entities.emplace_back(
             std::make_unique<DarkSoldier>(Type::ID::DarkSoldier,  _textures, _fonts, *_level,
                                           object.rect.left, object.rect.top, 
@@ -825,12 +875,10 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDwarvenCommanderM"))
     {
-#ifdef TIMLE_DEVELOPER
-        if (_playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
+        if (_currentLevelNumber == 1 && _playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
         {
             continue;
         }
-#endif
         std::unique_ptr<Entity> dwarf = std::make_unique<Dwarf>(
             Type::ID::DwarvenCommander, _textures, _fonts, *_level,
             object.rect.left, object.rect.top, 
@@ -853,8 +901,7 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDarkArcher"))
     {
-        if (_currentLevelNumber == 2 && object.id == PlayerInfo::RuneBearer &&
-            _playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
+        if (_playerInfo.guardDefeated(object.id))
         {
             continue;
         }

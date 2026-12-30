@@ -43,6 +43,7 @@ class Player final : public Entity
 
         std::size_t mCounter;
         std::size_t mDialogNumber;
+        int         mCheckpointContact = 0;
         std::size_t mMaxHitpoints;
 
         bool        mIsShoot; 

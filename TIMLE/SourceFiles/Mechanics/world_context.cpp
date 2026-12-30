@@ -641,7 +641,6 @@ bool WorldContext::isGolemDarkActive() const noexcept
     return _golemBoss.mIsActive;
 }
 
-#ifdef TIMLE_DEVELOPER
 void WorldContext::applyScene(const PlayerInfo& player)
 {
     if (_currentLevelNumber == 1 && _golemBoss.mGolem && player.mQuests.at(PlayerInfo::Quest::KillGolemDark))
@@ -651,4 +650,3 @@ void WorldContext::applyScene(const PlayerInfo& player)
         _golemBoss.mGolem->mHitpoints = 0;
     }
 }
-#endif

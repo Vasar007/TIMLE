@@ -5,6 +5,7 @@
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Mechanics/texts.hpp"
+#include "Player/checkpoints.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/menu_state.hpp"
@@ -33,7 +34,7 @@ MenuState::MenuState(StateStack& stack, Context context)
     playButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                             windowCenter.y - (windowSize.y / 2.f) + 300.f);
     playButton->setText(texts::ui("menu.play"));
-    playButton->setCallback([this] ()
+    const auto start = [this]
     {
         if (getContext().mAudio->isPlaying())
         {
@@ -41,7 +42,37 @@ MenuState::MenuState(StateStack& stack, Context context)
         }
         requestStackPop();
         requestStackPush(States::ID::Loading);
+    };
+    const auto file = checkpoints::playerFile();
+    playButton->setCallback([this, start, file]
+    {
+        getContext().mPlayerInfo->resetData();
+        checkpoints::clear(file);
+        start();
     });
+    _guiContainer.pack(playButton);
+
+    PlayerInfo saved;
+    const bool canResume = checkpoints::load(file, saved);
+    if (canResume)
+    {
+        auto resume = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures, *context.mSounds);
+        resume->setPosition(100.f, 350.f);
+        resume->setText(texts::ui("pause.resume"));
+        resume->setCallback([this, start, file]
+        {
+            if (checkpoints::load(file, *getContext().mPlayerInfo))
+            {
+                start();
+            }
+            else
+            {
+                requestStackPop();
+                requestStackPush(States::ID::Menu);
+            }
+        });
+        _guiContainer.pack(resume);
+    }
 
     auto settingsButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                         *context.mSounds);
@@ -74,7 +105,12 @@ MenuState::MenuState(StateStack& stack, Context context)
         requestStackPop();
     });
 
-    _guiContainer.pack(playButton);
+    if (canResume)
+    {
+        settingsButton->move(0.f, 50.f);
+        titreButton->move(0.f, 50.f);
+        exitButton->move(0.f, 50.f);
+    }
     _guiContainer.pack(settingsButton);
     _guiContainer.pack(titreButton);
     _guiContainer.pack(exitButton);

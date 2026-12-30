@@ -195,6 +195,7 @@ class PlayerInfo final
          * \brief Last save point of the current game.
          */
         SavePoint                       mLastSavePoint;
+        int                             mCheckpoint = 0;
 
         /**
          * \brief Define we can ressurect player's hero or not.
@@ -349,6 +350,7 @@ class PlayerInfo final
         bool              canSaveAt(const std::string& type) const;
         void              visitTrigger(std::size_t trigger);
         void              defeatCastleGuard(int id);
+        bool              guardDefeated(int id) const;
         bool              canUseDoor(int id) const;
         bool              canOpenCastleGate(int id) const;
         bool              castleGateClosed(int id) const;

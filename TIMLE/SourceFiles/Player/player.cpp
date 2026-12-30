@@ -200,6 +200,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
     const bool walking = mOnGround && dy >= 0.f && x != previous.left && mOnPlatform == 0.f;
     bool canStepOnSolid = walking;
     mDialogNumber = 0;
+    mCheckpointContact = 0;
 
     bool transitFound = false;
     bool landed = false;
@@ -283,6 +284,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
 
             if (object.name == "checkpoint" && mHitpoints > 0 && mPlayerInfo.canSaveAt(object.type))
             {
+                mCheckpointContact = object.id;
                 mPlayerInfo.mLastSavePoint = {object.rect.left, object.rect.top + object.rect.height - mHeight};
             }
 

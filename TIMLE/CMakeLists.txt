@@ -80,6 +80,8 @@ add_library(timle_core STATIC
     "SourceFiles/Objects/rock.hpp"
     "SourceFiles/Objects/rock.cpp"
 
+    "SourceFiles/Player/checkpoints.hpp"
+    "SourceFiles/Player/checkpoints.cpp"
     "SourceFiles/Player/step.hpp"
     "SourceFiles/Player/player.hpp"
     "SourceFiles/Player/player.cpp"

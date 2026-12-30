@@ -1,6 +1,7 @@
 ﻿#include <utility>
 
 #include "Mechanics/texts.hpp"
+#include "Player/checkpoints.hpp"
 #include "States/game_state.hpp"
 
 
@@ -52,11 +53,18 @@ bool GameState::update(const sf::Time dt)
 
         if (_world.getLevelNumber() == 3)
         {
+            checkpoints::clear(checkpoints::playerFile());
             _playerInfo.setGameStatus(PlayerInfo::GameStatus::CampaignComplete);
             _playerInfo.showDialog(texts::catalog().select(_playerInfo, PlayerInfo::Ending));
             requestStackPush(States::ID::Dialog);
             return false;
         }
+#ifndef TIMLE_DEVELOPER
+        // Save the next entrance before the five-second level-complete screen.
+        auto next = _playerInfo;
+        next.advanceLevel();
+        checkpoints::save(checkpoints::playerFile(), next, 0);
+#endif
         _playerInfo.setGameStatus(PlayerInfo::GameStatus::LevelComplete);
 #ifdef TIMLE_DEVELOPER
         _checkpointAtEnd = checkpoint();
