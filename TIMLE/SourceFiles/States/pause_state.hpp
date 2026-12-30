@@ -1,6 +1,9 @@
 ﻿#pragma once
 
+#include <bitset>
+
 #include <SFML/Audio/Sound.hpp>
+#include <SFML/Window/Keyboard.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Text.hpp>
 
@@ -18,6 +21,8 @@ class PauseState final : public State
         sf::Sound      _sound;
 
         PlayerInfo&    _playerInfo;
+
+        std::bitset<sf::Keyboard::KeyCount> _pressedHere;
 
 
     public:

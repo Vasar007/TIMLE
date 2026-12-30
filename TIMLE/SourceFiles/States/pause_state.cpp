@@ -71,10 +71,27 @@ bool PauseState::update(const sf::Time) noexcept
 
 bool PauseState::handleEvent(const sf::Event& event)
 {
-    if ((event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased) &&
-        event.key.code == sf::Keyboard::Return)
+    if (event.type == sf::Event::LostFocus)
     {
-        _sound.play();
+        _pressedHere.reset();
+    }
+    if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
+    {
+        const auto key = event.key.code;
+        if (key < 0 || key >= sf::Keyboard::KeyCount)
+        {
+            return false;
+        }
+        // Buttons act on release. A press from the previous screen cannot select Exit.
+        if (event.type == sf::Event::KeyReleased && !_pressedHere.test(key))
+        {
+            return false;
+        }
+        _pressedHere.set(key, event.type == sf::Event::KeyPressed);
+        if (key == sf::Keyboard::Return)
+        {
+            _sound.play();
+        }
     }
 
     _guiContainer.handleEvent(event);

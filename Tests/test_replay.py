@@ -384,6 +384,9 @@ class ReplayTests(unittest.TestCase):
         self.assertIn("-P", state(run, 70)["input"])
         self.assertEqual(state(run, 70)["scenes"], "/Game/Dialog")
         self.assertEqual(state(run, 70)["line"], state(run, 67)["line"])
+        playing = state(run, 86)
+        self.assertEqual(playing["scenes"], "/Game")
+        self.assertGreater(float(playing["x"]), float(opening["x"]))
         self.play("repeat", "--replay", run)
 
     def test_pause_during_a_dialog_choice(self):
@@ -400,14 +403,31 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 6)["choices"], "2,0,")
         self.assertEqual(state(run, 6)["scenes"], "/Game/Dialog")
 
+    def test_pause_ignores_keys_pressed_in_the_conversation(self):
+        script = self.root / "held.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 Down,Return -\n1 Down,Return P\n"
+                          "1 Return -\n1 - -\n2 - -\n1 - Return\n1 - -\n")
+        run = self.play("held", "--play", script, "--scene", "1:object:746")
+        for tick in range(3, 8):
+            self.assertEqual(state(run, tick)["scenes"], "/Game/Dialog/Pause")
+        self.assertIn("-Down", state(run, 4)["input"])
+        self.assertIn("-Return", state(run, 5)["input"])
+        self.assertEqual(state(run, 8)["changes"], "-Pause,")
+        self.assertEqual(state(run, 9)["scenes"], "/Game/Dialog")
+
     def test_leave_paused_dialog_for_menu(self):
         script = self.root / "menu.input"
-        script.write_text("timle.input 1 42\n1 - -\n1 - P\n1 - Down,Return\n")
-        run = self.play("menu", "--play", script, "--scene", "1:object:746")
-        self.assertEqual(state(run, 2)["scenes"], "/Game/Dialog/Pause")
-        menu = state(run, 3)
+        start = "1 - Return\n8 - -\n42 Right -\n"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n" + start +
+                          "1 - P\n1 - Down,Return\n" + start)
+        run = self.play("menu", "--play", script)
+        self.assertEqual(state(run, 54)["scenes"], "/Game/Dialog/Pause")
+        menu = state(run, 55)
         self.assertEqual(menu["scenes"], "/Menu")
         self.assertEqual(menu["dialog"], "0")
+        fresh = state(run, 106)
+        self.assertEqual(fresh["scenes"], "/Game/Dialog")
+        self.assertEqual((fresh["dialog"], fresh["line"]), ("1", "0"))
 
 
 if __name__ == "__main__":
