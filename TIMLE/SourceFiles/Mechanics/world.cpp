@@ -16,6 +16,7 @@
 #include "Enemies/ghost.hpp"
 #include "Enemies/golem.hpp"
 #include "Enemies/goblin.hpp"
+#include "Enemies/melee.hpp"
 #include "Enemies/minotaur_mage.hpp"
 #include "Enemies/reactions.hpp"
 #include "Enemies/tentacle.hpp"
@@ -1197,7 +1198,7 @@ void World::handleCollisions(const float dt)
 
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         // The player bounces off the enemy.
                         _playerHero->dy = -0.1f;
                         //p.mSpeed = 0.5f * (*it)->dx;
@@ -1230,7 +1231,7 @@ void World::handleCollisions(const float dt)
             
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
                         std::cout << "Hit\n";
                     }
@@ -1276,7 +1277,7 @@ void World::handleCollisions(const float dt)
                     
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
                         std::cout << "Hit\n";
                     }
@@ -1323,7 +1324,7 @@ void World::handleCollisions(const float dt)
                     
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
                         std::cout << "Hit\n";
                     }
@@ -1398,7 +1399,7 @@ void World::handleCollisions(const float dt)
                     
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
                         std::cout << "Hit\n";
                     }
@@ -1419,7 +1420,7 @@ void World::handleCollisions(const float dt)
 
                     if ((*it)->mIsHitted)
                     {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
+                        _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
                         std::cout << "Hit\n";
                     }

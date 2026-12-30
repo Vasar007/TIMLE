@@ -51,8 +51,8 @@ the game state at each tick (one game update) with the first run.
 If the hero never reaches level 2, both commands fail.
 
 ```sh
-./TIMLE --play ../../Tests/Replays/level-one.input first --expect-level 2 --capture 14392
-./TIMLE --replay first second --expect-level 2 --capture 14392
+./TIMLE --play ../../Tests/Replays/level-one.input first --expect-level 2 --capture 12638
+./TIMLE --replay first second --expect-level 2 --capture 12638
 ```
 
 The loading screen waits without consuming input. To find an event in
@@ -63,13 +63,13 @@ line 1 holds the header. Each line after it can cover many ticks.
 | --- | --- | --- |
 | 2 to 5 | 1 to 4 | The title, menu, loading screen and game appear in order. |
 | 11 and 16 | 110 and 348 | The hero rises in a jump and later takes the first hit. |
-| 159 | 6822 and 6823 | The hero dies and returns at the checkpoint at `x=5056`. |
-| 190 to 195 | 9150 to 9156 | The hero reaches the next dialog and makes a choice. |
-| 278 | 13266 and 13635 | The sixth hit defeats the Shadow. The game then marks the quest complete. |
-| 283 | 14007 | The hero finishes level 1. |
-| 284 to 286 | 14309 to 14392 | Level 2 opens and the hero reaches dialog 10. |
+| 136 and 137 | 5068 and 5069 | The hero dies and returns at the checkpoint at `x=5056`. |
+| 168 to 173 | 7396 to 7402 | The hero reaches the next dialog and makes a choice. |
+| 267 | 11512 and 11881 | The sixth hit defeats the Shadow. The game then marks the quest complete. |
+| 272 | 12253 | The hero finishes level 1. |
+| 273 to 275 | 12554 to 12638 | Level 2 opens and the hero reaches dialog 10. |
 
-The six hits at ticks 13026, 13074, 13122, 13170, 13218 and 13266
+The six hits at ticks 11272, 11320, 11368, 11416, 11464 and 11512
 each take 25 health points. To test the other boss, run the
 [dark golem script](../Tests/Replays/dark-golem.input) from its
 approach in the cave. The arrow hits on tick 236. The health bar
@@ -80,7 +80,7 @@ campaign progress.
 ./TIMLE --play ../../Tests/Replays/dark-golem.input golem --scene 1:at:8870,2434 --capture 237
 ```
 
-In `first/frame-14392.png`, dialog 10 shows the narrator (`Повествование`).
+In `first/frame-12638.png`, dialog 10 shows the narrator (`Повествование`).
 The first line starts with “Вы входите в замок у перевала.”
 
 ## Record keys and watch a run

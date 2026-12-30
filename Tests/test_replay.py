@@ -511,7 +511,7 @@ class ReplayTests(unittest.TestCase):
         self.play("repeat", "--replay", run)
 
     def test_title_to_dungeon(self):
-        jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 14007, 14392
+        jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 5068, 5069, 12253, 12638
         args = ("--expect-level", "2", "--capture", str(dungeon))
         script = SCRIPTS / "level-one.input"
         run = self.play("first", "--play", script, *args)
@@ -520,11 +520,12 @@ class ReplayTests(unittest.TestCase):
         self.assertLess(float(state(run, jump)["dy"]), 0)
         damage = state(run, hit)
         self.assertLess(int(damage["hp"]), int(state(run, hit - 1)["hp"]))
-        self.assertRegex(damage["hits"], r"^6@[0-9.]+,[0-9.]+:30,")
-        self.assertRegex(state(run, 12168)["hits"], r"(?:^|,)13@[0-9.]+,1154:0,")
-        contact, attack = 12832, 12858
+        self.assertRegex(damage["hits"], r"^6@[0-9.]+,[0-9.]+:45,")
+        self.assertEqual(damage["hp"], "955")
+        self.assertRegex(state(run, 10414)["hits"], r"(?:^|,)13@[0-9.]+,1154:0,")
+        contact, attack = 11078, 11104
         self.assertIn("13@12324,1073:0,", state(run, contact)["hits"])
-        self.assertIn("13@12324,1073:10,", state(run, attack)["hits"])
+        self.assertIn("13@12324,1073:15,", state(run, attack)["hits"])
         self.assertEqual(state(run, death)["retry"], "1")
         self.assertEqual(state(run, checkpoint)["x"], "5056")
         self.assertEqual(state(run, 4)["shadow"].split(",")[0], "150")
@@ -538,8 +539,8 @@ class ReplayTests(unittest.TestCase):
                     if hp != previous:
                         hits.append((int(current["tick"]), hp))
                         previous = hp
-        self.assertEqual(hits, [(13026, 125), (13074, 100), (13122, 75),
-                                (13170, 50), (13218, 25), (13266, 0)])
+        self.assertEqual(hits, [(11272, 125), (11320, 100), (11368, 75),
+                                (11416, 50), (11464, 25), (11512, 0)])
         self.assertEqual(state(run, exit_gate)["end"], "1")
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
@@ -582,6 +583,14 @@ class ReplayTests(unittest.TestCase):
         self.assertRegex(state(run, 317)["hits"], r"(?:^|,)12@[0-9.]+,2391:0,")
         self.assertRegex(state(run, 368)["hits"], r"(?:^|,)12@[0-9.]+,2391:150,")
         self.play("repeat-golem", "--replay", run)
+
+        # Step toward the boss and turn back on the hit, at the original position.
+        script = self.root / "turn.input"
+        script.write_text((SCRIPTS / "dark-golem.input").read_text().replace(
+            "471 - -", "184 - -\n1 Left -\n1 Right -"))
+        turned = self.play("turned", "--play", script, "--scene", "1:at:8870,2434")
+        self.assertEqual(self.assert_melee_hit(run, 368, 12, "0", 150),
+                         self.assert_melee_hit(turned, 368, 12, "1", 225))
 
     def test_dark_golem_rocks_expire_after_landing(self):
         run = self.play("rocks", "--play", SCRIPTS / "dark-golem.input",
@@ -724,6 +733,58 @@ class ReplayTests(unittest.TestCase):
         script.write_text("timle.input 1 42\n2 - -\n" +
                           "".join(f"{ticks} {keys} -\n" for ticks, keys in moves))
         return self.play(name, "--play", script, "--scene", scene)
+
+    def assert_melee_hit(self, run, tick, kind, facing, damage):
+        before = state(run, tick - 1)
+        impact = state(run, tick)
+        self.assertEqual(impact["facing"], facing)
+        hit = re.search(rf"(?:^|,){kind}@([^,]+),([^:]+):(\d+),", impact["hits"])
+        self.assertIsNotNone(hit, impact["hits"])
+        x, y, amount = hit.groups()
+        self.assertRegex(before["hits"], rf"(?:^|,){kind}@{re.escape(x)},{re.escape(y)}:0,")
+        self.assertEqual(int(amount), damage)
+        self.assertEqual(int(before["hp"]) - int(impact["hp"]), damage)
+        return impact["x"], impact["y"], x, y
+
+    def test_melee_damage_uses_facing_at_impact(self):
+        # Opposite taps in reverse order put the hero at the same spot on the hit.
+        for name, scene, moves, tick, kind, left, right in (
+            ("ghost", "2:at:1355,1665", [(5, "Left")], 59, 3, 50, 75),
+            ("golem", "1:at:1561,962", [(15, "Right")], 117, 4, 75, 50),
+            ("goblin", "1:at:1064,930", [(5, "Left")], 29, 6, 30, 45),
+            ("dwarf", "2:at:964,1665", [(5, "Left")], 38, 8, 20, 30),
+            ("commander", "2:at:2797,3217", [(5, "Left")], 38, 10, 30, 45),
+            # Double jump onto the left edge of the first tentacle platform.
+            ("platform", "1:at:11918,1170", [(152, "Right"), (25, "-"), (1, "Up"),
+             (20, "-"), (1, "Up"), (10, "-"), (3, "Right")], 344, 13, 15, 10),
+            # Face away from Shadow when it summons a tentacle under the hero.
+            ("summoned", "1:at:11918,1170", [(16, "Right"), (326, "-"),
+             (1, "Right"), (1, "Left")], 460, 13, 15, 10),
+        ):
+            with self.subTest(enemy=name):
+                # Allow two ticks to settle and two for the taps.
+                wait = tick - 4 - sum(duration for duration, _ in moves)
+                face_left = self.play_moves(name + "-left", scene, *moves, (wait, "-"),
+                                            (1, "Right"), (1, "Left"))
+                face_right = self.play_moves(name + "-right", scene, *moves, (wait, "-"),
+                                             (1, "Left"), (1, "Right"))
+                self.assertEqual(self.assert_melee_hit(face_left, tick, kind, "0", left),
+                                 self.assert_melee_hit(face_right, tick, kind, "1", right))
+                if name == "summoned":
+                    summon = state(face_left, 346)
+                    self.assertEqual(summon["facing"], "0")
+                    self.assertIn("11@12420,1164:2,", summon["hits"])
+                    self.assertEqual(int(state(face_left, 345)["hp"]) - int(summon["hp"]), 2)
+
+    def test_arrow_from_behind_keeps_its_base_damage(self):
+        run = self.play_moves("arrow", "2:at:1200,2065", (80, "-"))
+        with (run / "trace.txt").open() as trace:
+            frames = (parse_state(row) for row in trace)
+            hits = [frame for frame in frames if re.search(r"(?:^|,)16@", frame["hits"])]
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["facing"], "5")
+        self.assertRegex(hits[0]["hits"], r"(?:^|,)16@119\d(?:\.\d+)?,[0-9.]+:10,")
+        self.assertEqual(hits[0]["hp"], "990")
 
     def test_commander_calls_one_squad_on_contact(self):
         run = self.play_moves("squad", "1:at:8615,1170", (42, "Left"), (50, "-"))
