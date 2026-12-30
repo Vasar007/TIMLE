@@ -1446,6 +1446,25 @@ class ReplayTests(unittest.TestCase):
         self.assertAlmostEqual(float(top["x"]), 3322.6, delta=0.01)
         self.assertEqual((top["y"], top["ground"]), ("2977", "1"))
 
+    def test_run_up_the_cellar_treads(self):
+        run = self.play_moves("run-cellar", "2:at:4130,4689", (125, "Right,LShift"))
+        self.assert_standing_on(run, 127, 4577, 3252)
+        self.assertEqual(state(run, 127)["door"], "3997")
+
+    def test_run_key_keeps_the_platform_ride_at_walking_speed(self):
+        scene = "2:at:1704,2289"
+        approach = ((20, "Left"), (6, "-"))
+        walk = self.play_moves("walk-ride", scene, *approach, (10, "Left"))
+        run = self.play_moves("shift-ride", scene, *approach, (10, "Left,LShift"))
+        self.assertIn("748", state(walk, 28)["contacts"].split(","))
+        self.assertAlmostEqual(float(state(walk, 28)["x"]) - float(state(walk, 38)["x"]),
+                               27.2, delta=0.01)
+        for tick in range(29, 39):
+            regular, shifted = state(walk, tick), state(run, tick)
+            self.assertEqual((regular["ground"], regular["y"]), ("1", "2293"))
+            for key in ("x", "y", "ground"):
+                self.assertEqual(shifted[key], regular[key], (tick, key))
+
     def test_run_only_after_landing(self):
         scene = "2:at:364,3105"
         walk = self.play_moves("jump", scene, (1, "Right,Up"), (31, "Right"))
@@ -1474,6 +1493,8 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 19)["scenes"], "/Game/Pause")
         self.assertEqual(state(run, 19)["x"], state(run, 16)["x"])
         self.assertAlmostEqual(float(state(run, 20)["x"]), start - 5.04, delta=0.01)
+        self.assertAlmostEqual(float(state(run, 20)["x"]) - float(state(run, 21)["x"]),
+                               1.44, delta=0.01)
         self.assertEqual(state(run, 24)["shot"], "1")
         self.assertEqual(state(run, 24)["x"], state(run, 21)["x"])
 
