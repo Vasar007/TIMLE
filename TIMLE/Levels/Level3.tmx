@@ -1752256,7 +1752256,7 @@
   <object id="6385" name="checkpoint" type="drop" x="10872" y="1488" width="32" height="96"/>
   <object id="6386" name="checkpoint" type="depths" x="11174" y="2704" width="32" height="96"/>
   <object id="6387" name="checkpoint" type="ascent" x="12400" y="2768" width="32" height="96"/>
-  <object id="6388" name="end" x="13536" y="1216" width="64" height="160"/>
+  <object id="6388" name="end" x="13536" y="1375" width="64" height="1"/>
   <object id="6389" name="solid" x="13600" y="1200" width="16" height="208"/>
   <object id="6390" name="solid" x="12992" y="1516" width="7" height="16"/>
   <object id="6391" name="solid" x="12999" y="1512" width="7" height="16"/>

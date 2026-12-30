@@ -107,6 +107,30 @@ Replace both lines with the [detour](../Tests/Replays/golem-detour.moves).
 Then append the castle moves. The hero now carries the first rune
 into the castle, so the second rune bearer does not appear.
 
+## Finish and restart
+
+For both runs, start with the castle input without the golem detour.
+The [direct route](../Tests/Replays/mountain.moves) climbs from
+the gray halls into the blue caves. The [lever route](../Tests/Replays/lever.moves)
+goes right, opens the return door and rejoins the climb. Press E at
+the lever. Release E before you use the door.
+
+```sh
+cat castle.input ../../Tests/Replays/mountain.moves > direct.input
+cat castle.input ../../Tests/Replays/lever.moves > lever.input
+./TIMLE --play direct.input direct
+./TIMLE --replay direct direct-repeat
+./TIMLE --play lever.input lever
+./TIMLE --replay lever lever-repeat
+```
+
+Both runs start at the title, defeat the king and reach dialog 33.
+The direct route pauses and reads all four lines. The lever route
+skips to the menu. Both start a fresh game on level 1, so the final
+level alone cannot prove a win. In the trace, find `status=3`,
+`rune=1` and `kingDefeated=1` on the same update. Only the lever
+route has `lever=1`. The next game starts with all quest flags clear.
+
 ## Record keys and watch a run
 
 The first command opens the title with seed 42. Play with the

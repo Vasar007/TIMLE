@@ -1196,6 +1196,53 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual((pose.left, pose.top), (1869, dead_row))
                 self.assertEqual(float(row["y"]), 2659)
 
+    def test_both_routes_finish_and_restart_from_the_title(self):
+        intro = (SCRIPTS / "level-one.input").read_text() + (SCRIPTS / "castle.moves").read_text()
+        for route, lever in (("mountain", "0"), ("lever", "1")):
+            with self.subTest(route=route):
+                script = self.root / f"{route}.input"
+                script.write_text(intro + (SCRIPTS / f"{route}.moves").read_text())
+                run = self.play(route, "--play", script)
+                self.assertIn("scene=", (run / "run.txt").read_text().splitlines())
+                self.assertEqual(state(run, 1)["scenes"], "/Title")
+                dialogs = []
+                doors = []
+                ending_lines = set()
+                paused = False
+                cleared = False
+                with (run / "trace.txt").open() as trace:
+                    for line in trace:
+                        row = parse_state(line)
+                        if row["scenes"] == "/Menu" and ending_lines:
+                            cleared = True
+                        if row["level"] != "3" or row["scenes"] == "/Loading":
+                            continue
+                        self.assertEqual(row["lives"], "3", row["tick"])
+                        if row["scenes"] == "/Game/Transit" and row["door"] in ("5334", "5337", "6283"):
+                            if not doors or doors[-1] != row["door"]:
+                                doors.append(row["door"])
+                        if row["scenes"] == "/Game/Dialog/Pause" and row["dialog"] == "33":
+                            paused = True
+                        if row["scenes"] != "/Game/Dialog":
+                            continue
+                        if not dialogs or dialogs[-1] != row["dialog"]:
+                            dialogs.append(row["dialog"])
+                        if row["dialog"] == "33":
+                            self.assertEqual((row["status"], row["end"], row["ground"]), ("3", "1", "1"))
+                            self.assertEqual((row["lever"], row["rune"], row["kingDefeated"]), (lever, "1", "1"))
+                            self.assertGreater(int(row["hp"]), 0)
+                            ending_lines.add(row["text"])
+                self.assertEqual(doors, (["5334"] if lever == "1" else []) + ["5337", "6283"])
+                self.assertEqual(dialogs, ["28", "29", "30", "31", "32", "33"])
+                self.assertEqual((len(ending_lines), paused), (4, True) if lever == "0" else (1, False))
+                self.assertTrue(cleared)
+                self.assertEqual((row["level"], row["scenes"], row["status"]), ("1", "/Game", "0"))
+                self.assertEqual((row["lives"], row["hp"], row["choices"]), ("3", "1000", "0,0,"))
+                self.assertEqual(set(row["quests"]), {"0"})
+                self.assertEqual((row["x"], row["y"]), ("400", "1026"))
+                repeat = self.play(f"{route}-repeat", "--replay", run)
+                self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+
     def test_gray_shaft_requires_a_jump_and_retries_on_the_ledge(self):
         fall = self.play_moves("fall", "3:at:4850,3730", (50, "Right"), (210, "-"))
         self.assertLessEqual(int(state(fall, 52)["hp"]), 0)
