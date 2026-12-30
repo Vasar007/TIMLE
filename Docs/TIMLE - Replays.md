@@ -16,14 +16,20 @@ a working OpenGL driver and a new output directory.
 
 ## Download the Windows developer client
 
-In GitHub Actions, open a successful “Build and test” run for the commit
-you want to test. Under “Artifacts”, download `TIMLE-developer-windows-2025`
-for the console and replays. Use `TIMLE-windows-2025` for ordinary play.
+Sign in to GitHub. In Actions, open a successful “Build and test” run
+for the commit you want on `master`. Under “Artifacts”, download the
+archive that starts with `TIMLE-developer-windows-`. For ordinary play,
+use `TIMLE-windows-`. If the archive expired, build from source.
 
 Install the x64 Microsoft Visual C++ Redistributable. Extract the entire
 archive into a separate folder. Open PowerShell in the folder that contains
 `TIMLE.exe` and run `.\TIMLE.exe`. Press the key left of 1 to open the
 [developer console](#use-the-developer-console).
+
+The download contains the game and its data. For the input examples,
+get [Tests/Replays](../Tests/Replays) from the same commit. In the
+commands below, replace `../../Tests/Replays` with the path to that
+folder. You can record your own input without these examples.
 
 ## Build the developer client
 

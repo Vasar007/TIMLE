@@ -115,13 +115,6 @@ jobs:
       - name: Install the developer client
         run: cmake --install out/build --config Release --prefix out/build/developer-game
 
-      - name: Compare the Windows packages except for the executable
-        if: runner.os == 'Windows'
-        shell: bash
-        run: |
-          test -s out/build/developer-game/TIMLE.exe
-          diff -r -x TIMLE.exe out/game out/build/developer-game
-
       - name: Make sure the Windows developer client rejects an invalid recording seed
         if: runner.os == 'Windows'
         shell: bash
@@ -133,6 +126,13 @@ jobs:
           printf '%s\n' "$message"
           test "$status" -eq 1
           grep -F 'TIMLE: Expected an unsigned integer, got invalid' <<< "$message"
+
+      - name: Compare the Windows packages except for the executable
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          test -s out/build/developer-game/TIMLE.exe
+          diff -r -x TIMLE.exe out/game out/build/developer-game
 
       - name: Save the Windows developer client
         if: runner.os == 'Windows'
