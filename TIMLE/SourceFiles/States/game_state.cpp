@@ -1,14 +1,10 @@
 ﻿#include "States/game_state.hpp"
 
 
-// Declaration static field in this file scope. Needs to be once.
-
-AudioManager State::mAudioManager;
-
 GameState::GameState(StateStack& stack, const Context context)
 : State(stack, context)
 , _world(*context.mWindow, *context.mTextures, *context.mFonts, *context.mSounds, 
-         *context.mPlayerInfo, mAudioManager, context.mCurrentSettings->mDebugMode,
+         *context.mPlayerInfo, *context.mAudio, context.mCurrentSettings->mDebugMode,
          context.mPlayerInfo->getLevelNumber())
 , _playerInfo(*context.mPlayerInfo)
 {
@@ -28,9 +24,9 @@ bool GameState::update(const sf::Time dt)
     {
         if (_playerInfo.mLivesCount == 0 || _playerInfo.isFigthWithBoss())
         {
-            if (mAudioManager.isPlaying())
+            if (getContext().mAudio->isPlaying())
             {
-                mAudioManager.stopAllMusics();
+                getContext().mAudio->stopAllMusics();
             }
             _playerInfo.setGameStatus(PlayerInfo::GameStatus::GameOver);
             _playerInfo.resetData();
@@ -44,9 +40,9 @@ bool GameState::update(const sf::Time dt)
     }
     else if(_world.hasPlayerReachedEnd())
     {
-        if (mAudioManager.isPlaying())
+        if (getContext().mAudio->isPlaying())
         {
-            mAudioManager.stopAllMusics();
+            getContext().mAudio->stopAllMusics();
         }
 
         _playerInfo.setGameStatus(PlayerInfo::GameStatus::LevelComplete);

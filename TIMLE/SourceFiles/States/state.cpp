@@ -20,12 +20,13 @@ State::CurrentSettings::CurrentSettings(const sf::Vector2u windowSize,
 
 
 State::Context::Context(sf::RenderWindow& window, TextureHolder& textures, FontHolder& fonts,
-                        SoundBufferHolder& sounds, PlayerInfo& playerInfo, 
-                        CurrentSettings& currentSettings)
+                        SoundBufferHolder& sounds, AudioManager& audio,
+                        PlayerInfo& playerInfo, CurrentSettings& currentSettings)
 : mWindow(&window)
 , mTextures(&textures)
 , mFonts(&fonts)
 , mSounds(&sounds)
+, mAudio(&audio)
 , mPlayerInfo(&playerInfo)
 , mCurrentSettings(&currentSettings)
 {

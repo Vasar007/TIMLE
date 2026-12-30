@@ -68,7 +68,7 @@ SettingsState::SettingsState(StateStack& stack, Context context)
                                         "TIMLE", _currentSettings->mWindowStyle);
             _window.setVerticalSyncEnabled(true);
 
-            mAudioManager.setMusicVolume(_currentSettings->mMusicVolume);
+            getContext().mAudio->setMusicVolume(_currentSettings->mMusicVolume);
             
             // Update all labels names.
             _labelsNames.at(SettingsState::Setting::WindowSize) = utils::toString(_window.getSize().x)

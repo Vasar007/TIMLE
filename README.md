@@ -1,11 +1,9 @@
 # TIMLE
 
-[![License](https://img.shields.io/hexpm/l/plug.svg)](https://github.com/Vasar007/TIMLE/blob/master/LICENSE)
-[![Build Status](https://travis-ci.com/Vasar007/TIMLE.svg?branch=master)](https://travis-ci.com/Vasar007/TIMLE)
-[![CodeFactor](https://www.codefactor.io/repository/github/vasar007/TIMLE/badge)](https://www.codefactor.io/repository/github/vasar007/TIMLE)
-[![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2FVasar007%2FTIMLE.svg?type=shield)](https://app.fossa.io/projects/git%2Bgithub.com%2FVasar007%2FTIMLE?ref=badge_shield)
+[![Build and test](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml)
 
-Official repository of the game "This Is My Last Escapade" (TIMLE).
+This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
+[Build the game and run the tests](#build-and-test) on Linux or Windows.
 
 ## Screenshots
 
@@ -13,37 +11,68 @@ Official repository of the game "This Is My Last Escapade" (TIMLE).
 |--------------------------------------------------------------------|
 | ![Main menu of the game](Media/1.Main_menu.png "Main menu")        |
 
-| In game — in the meadow                                            |
+| In game, in the meadow                                            |
 |--------------------------------------------------------------------|
 | ![Casual play in the meadow](Media/2-1.In_game.png "in the meadow")|
 
-| In game — in the cave                                              |
+| In game, in the cave                                              |
 |--------------------------------------------------------------------|
 | ![Casual play in the cave](Media/2-2.In_game.png "in the cave")    |
 
-| In game — fight with Golem                                         |
+| In game, fight with Golem                                         |
 |--------------------------------------------------------------------|
 | ![Casual fight with Golem](Media/3-1.Boss.png "fight with Golem")  |
 
-| In game — fight with Shadow                                        |
+| In game, fight with Shadow                                        |
 |--------------------------------------------------------------------|
 | ![Casual fight with Shadow](Media/3-2.Boss.png "fight with Shadow")|
 
-## Download
+## Build and test
 
-TinyXML site is [here](http://www.grinninglizard.com/tinyxml/).
+Use CMake 3.28 or later and a 64-bit C++17 compiler. On Windows,
+use Visual Studio with the Desktop development with C++ workload.
+On Ubuntu, install the build tools and libraries for SFML.
 
-Tiled Map Editor used to create levels. Official site is [here](https://www.mapeditor.org/).
+```sh
+sudo apt-get update
+sudo apt-get install build-essential cmake libx11-dev libxrandr-dev libxcursor-dev \
+  libgl-dev libudev-dev libfreetype-dev libopenal-dev libflac-dev libvorbis-dev
+```
 
-SFML library site is [here](https://www.sfml-dev.org/). Its repository can be found [here](https://github.com/SFML/SFML).
+Run these commands from the repository root. CMake downloads
+[SFML](https://www.sfml-dev.org/) and Catch2 on the first build.
+The source tree includes TinyXML. The tests read the original
+[Tiled](https://www.mapeditor.org/) maps and run without a display.
 
-## Compiling
+```sh
+cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release
+cmake --build out/build --config Release --parallel 2
+ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
+cmake --install out/build --config Release --prefix out/game
+```
 
-This project needs in SFML v2.5.1 and C++17.
+In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
+Keep the working directory next to `Media` and `Levels`.
+Press Space to open the menu. Use the arrow keys to select an
+item and Enter to choose it.
+
+To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
+to the first command. Make its runtime libraries available on your
+system. To build without tests, add `-DBUILD_TESTING=OFF` instead.
+
+On Ubuntu, run the installed game on a virtual display from the
+repository root. This test opens the menu, selects Quit and waits
+for the game to exit.
+
+```sh
+sudo apt-get install xvfb xauth xdotool libgl1-mesa-dri
+LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a bash Tests/menu.sh out/game
+```
+
+[![CodeFactor](https://www.codefactor.io/repository/github/vasar007/TIMLE/badge)](https://www.codefactor.io/repository/github/vasar007/TIMLE)
 
 ## License information
 
-This project is licensed under the terms of the [Apache License 2.0](LICENSE).
+This project uses the [Apache License 2.0](LICENSE).
 
-
-[![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2FVasar007%2FTIMLE.svg?type=large)](https://app.fossa.io/projects/git%2Bgithub.com%2FVasar007%2FTIMLE?ref=badge_large)
+[![FOSSA Status](https://app.fossa.io/api/projects/git%2Bgithub.com%2FVasar007%2FTIMLE.svg?type=shield)](https://app.fossa.io/projects/git%2Bgithub.com%2FVasar007%2FTIMLE?ref=badge_shield)

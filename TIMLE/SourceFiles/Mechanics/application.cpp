@@ -26,7 +26,7 @@ Application::Application()
 : _window(sf::VideoMode(1280, 720), "TIMLE", sf::Style::Close)
 , _currentSettings(_window.getSize(), State::WindowStyle::Close, 100.f, 
                    Fonts::ID::Main, State::ActualLanguage::Russian, State::DebugMode::DebugOff)
-, _stateStack(State::Context(_window, _textures, _fonts, _sounds, _playerInfo, _currentSettings))
+, _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo, _currentSettings))
 , _statisticsNumFrames(0)
 {
     _window.setKeyRepeatEnabled(false);
