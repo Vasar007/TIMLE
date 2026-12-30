@@ -109,6 +109,7 @@ std::size_t World::getLevelNumber() const noexcept
 
 void World::update(sf::Time dt)
 {
+    _debugRectsToDraw.clear();
     // Pass the coordinates of the player in the camera control feature.
     setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
 
@@ -423,7 +424,6 @@ void World::draw()
             _window.draw(rect);
         }
     }
-    _debugRectsToDraw.clear();
     
     _lifeBar->draw(_window);
 
@@ -546,6 +546,17 @@ void World::buildScene()
         20, 30, _playerInfo
     );
 
+#ifdef TIMLE_DEVELOPER
+    if (_playerInfo.scene)
+    {
+        const auto position = _playerInfo.scene->landing(*_level, {_playerHero->x, _playerHero->y},
+            {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
+        _playerHero->x = position.x;
+        _playerHero->y = position.y;
+        _worldContext.applyScene(_playerInfo);
+        _playerInfo.scene.reset();
+    }
+#endif
     _playerInfo.setPlayer(_playerHero.get());
 
     _lifeBar = std::make_unique<LifeBar>(
@@ -684,6 +695,12 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDwarvenCommanderM"))
     {
+#ifdef TIMLE_DEVELOPER
+        if (_playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
+        {
+            continue;
+        }
+#endif
         std::unique_ptr<Entity> dwarf = std::make_unique<Dwarf>(
             Type::ID::DwarvenCommander, _textures, _fonts, *_level,
             object.rect.left, object.rect.top, 
@@ -887,6 +904,9 @@ void World::handleCollisions(const float dt)
             continue;
         }
 
+#ifdef TIMLE_DEVELOPER
+        const int healthBefore = _playerHero->mHitpoints;
+#endif
         /// If player collided with MovingPlatform...
         if ((*it)->mTypeID == Type::ID::MovingPlatform && (*it)->getRect().intersects(playerRect))
         {
@@ -946,9 +966,12 @@ void World::handleCollisions(const float dt)
                 ++distance;
             }
 
-            _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-            ));
+            if (_debug)
+            {
+                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
+                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
+                ));
+            }
 
             if ((*it)->mIsAttacked)
             {
@@ -1009,9 +1032,12 @@ void World::handleCollisions(const float dt)
                 ++distance;
             }
 
-            _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-            ));
+            if (_debug)
+            {
+                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
+                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
+                ));
+            }
 
             if ((*it)->mIsAttacked)
             {
@@ -1078,9 +1104,12 @@ void World::handleCollisions(const float dt)
                 ++distance;
             }
 
-            _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-            ));
+            if (_debug)
+            {
+                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
+                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
+                ));
+            }
 
             if ((*it)->mIsAttacked)
             {
@@ -1109,9 +1138,12 @@ void World::handleCollisions(const float dt)
             sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth), 
                                      static_cast<float>((*it)->mHeight) + _playerHero->y);
 
-            _debugRectsToDraw.emplace_back(
-                utils::buildBorderLines(findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-            ));
+            if (_debug)
+            {
+                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
+                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
+                ));
+            }
 
             std::size_t distance = 0;
 
@@ -1577,6 +1609,12 @@ void World::handleCollisions(const float dt)
             }
         }
 
+#ifdef TIMLE_DEVELOPER
+        if (playerRect.intersects((*it)->getRect()))
+        {
+            _playerInfo.noteContact(**it, healthBefore - _playerHero->mHitpoints);
+        }
+#endif
         /// If faced two objects: Player and DialogPerson...
         if (playerRect.intersects((*it)->getRect()) && ((*it)->mTypeID == Type::ID::Oswald ||
             (*it)->mTypeID == Type::ID::Heinrich) && !(*it)->mIsEnd &&
@@ -1607,6 +1645,7 @@ void World::handleCollisions(const float dt)
 
             // Temporary object.
             object tempObject;
+            tempObject.id = -static_cast<int>(_level->objects.size()) - 1;
             tempObject.name = "solid";
             tempObject.type = (*it)->type;
             tempObject.sprite = (*it)->mSprite;
@@ -1625,6 +1664,7 @@ void World::handleCollisions(const float dt)
 
             // Temporary object.
             object tempObject;
+            tempObject.id = -static_cast<int>(_level->objects.size()) - 1;
             tempObject.name = "solid";
             tempObject.type = (*it)->type;
             tempObject.sprite = (*it)->mSprite;
@@ -1841,6 +1881,9 @@ void World::handleCollisions(const float dt)
         if (playerRect.intersects(missile->getRect()) &&
             missile->mTypeID == Type::ID::MagicArrow && _playerHero->mHitpoints > 0)
         {
+#ifdef TIMLE_DEVELOPER
+            _playerInfo.noteContact(*missile, static_cast<int>(missile->mDamage));
+#endif
             _playerHero->mHitpoints -= missile->mDamage;
             missile->mLife = false;
         }

@@ -11,7 +11,7 @@
 
 GameOverState::GameOverState(StateStack& stack, Context context)
 : State(stack, context)
-, _opacity(0)
+, _opacity(5)
 , _elapsedTime(sf::Time::Zero)
 , _playerInfo(*context.mPlayerInfo)
 {
@@ -38,11 +38,6 @@ void GameOverState::draw()
     auto& window = *getContext().mWindow;
     window.setView(window.getDefaultView());
 
-    if (_opacity < 255)
-    {
-        _opacity += 5;
-    }
-
     // Create dark, semitransparent background.
     sf::RectangleShape backgroundShape(window.getView().getSize());
     backgroundShape.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(_opacity)));
@@ -55,6 +50,10 @@ bool GameOverState::update(const sf::Time dt)
 {
     // Show state for 5 seconds, after return to menu or load next level.
     _elapsedTime += dt;
+    if (_opacity < 255)
+    {
+        _opacity += 5;
+    }
 
     _playerInfo.getPlayer()->dx = 0.f;
     _playerInfo.getPlayer()->dy = 0.f;

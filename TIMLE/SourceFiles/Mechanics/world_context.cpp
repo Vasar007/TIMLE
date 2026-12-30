@@ -318,6 +318,9 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                         _shadowBoss.mShadow->mIsAttacked = true;
                         if (_shadowBoss.mShadow->mIsHitted && !_shadowBoss.mShadow->idling)
                         {
+#ifdef TIMLE_DEVELOPER
+                            playerInfo.noteContact(*_shadowBoss.mShadow, static_cast<int>(_shadowBoss.mShadow->mDamage));
+#endif
                             playerHero->mHitpoints -= _shadowBoss.mShadow->mDamage;
                             _shadowBoss.mTentacles.emplace_back(Type::ID::Tentacle, _textures,
                                                                 _fonts, _level, playerHero->x - 50.f,
@@ -343,6 +346,9 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                 if (_shadowBoss.mShadow->getRect().intersects(playerRect) &&
                     _shadowBoss.mShadow->is_delay)
                 {
+#ifdef TIMLE_DEVELOPER
+                    playerInfo.noteContact(*_shadowBoss.mShadow, playerHero->mHitpoints);
+#endif
                     playerHero->mHitpoints = 0;
                 }
 
@@ -373,6 +379,10 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                     if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                     {
+#ifdef TIMLE_DEVELOPER
+                        playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
+                            static_cast<int>(tentacle.mDamage) : 0);
+#endif
                         tentacle.mIsAttacked = true;
                         if (tentacle.mIsHitted)
                         {
@@ -396,6 +406,10 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                         if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                         {
+#ifdef TIMLE_DEVELOPER
+                            playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
+                                static_cast<int>(tentacle.mDamage) : 0);
+#endif
                             tentacle.mIsAttacked = true;
                             if (tentacle.mIsHitted)
                             {
@@ -451,6 +465,10 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                             }
                             _golemBoss.mGolem->mIsAttacked = true;
                             _golemBoss.mGolem->mCurrentFrame = 0.f;
+#ifdef TIMLE_DEVELOPER
+                            const auto& golem = *_golemBoss.mGolem;
+                            playerInfo.noteContact(golem, golem.mIsHitted ? static_cast<int>(golem.mDamage) : 0);
+#endif
                             if (_golemBoss.mGolem->mIsHitted)
                             {
                                 playerHero->mHitpoints -= _golemBoss.mGolem->mDamage;
@@ -474,6 +492,7 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                 // Temporary object.
                 object tempObject;
+                tempObject.id = -static_cast<int>(_level.objects.size()) - 1;
 
                 tempObject.name = "dialogMessage";
                 tempObject.type = "9";
@@ -567,3 +586,15 @@ bool WorldContext::isGolemDarkActive() const noexcept
 {
     return _golemBoss.mIsActive;
 }
+
+#ifdef TIMLE_DEVELOPER
+void WorldContext::applyScene(const PlayerInfo& player)
+{
+    if (_golemBoss.mGolem && player.mQuests.at(PlayerInfo::Quest::KillGolemDark))
+    {
+        _golemBoss.mIsFinished = true;
+        _golemBoss.mGolem->mLife = false;
+        _golemBoss.mGolem->mHitpoints = 0;
+    }
+}
+#endif

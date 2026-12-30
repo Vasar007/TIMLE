@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <vector>
 
 #include <SFML/System/NonCopyable.hpp>
@@ -37,8 +38,17 @@ class StateStack : private sf::NonCopyable
     
     
     private:
-        std::vector<State::unPtr>                           _stack;
+        struct Entry
+        {
+            States::ID id;
+            State::unPtr state;
+        };
+
+        std::vector<Entry>                                  _stack;
         std::vector<PendingChange>                          _pendingList;
+#ifdef TIMLE_DEVELOPER
+        std::optional<std::vector<PendingChange>>           _changes;
+#endif
     
         State::Context                                      _context;
         std::map<States::ID, std::function<State::unPtr()>> _factories;
@@ -73,6 +83,11 @@ class StateStack : private sf::NonCopyable
         void         clearStates();
 
         bool         isEmpty() const noexcept;
+        States::ID   top() const noexcept;
+#ifdef TIMLE_DEVELOPER
+        void         startTrace() { _changes.emplace(); }
+        void         writeTrace(std::ostream& out);
+#endif
 };
 
 

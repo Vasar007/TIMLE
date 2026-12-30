@@ -135,3 +135,25 @@ if(OPENAL_DLL)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${OPENAL_DLL}" "$<TARGET_FILE_DIR:TIMLE>"
         VERBATIM)
 endif()
+
+option(TIMLE_DEVELOPER "Enable input recording and replay diagnostics" OFF)
+if(TIMLE_DEVELOPER)
+    find_package(Git REQUIRED)
+    add_custom_target(replay_revision
+        COMMAND "${CMAKE_COMMAND}"
+            "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
+            "-DREPOSITORY=${PROJECT_SOURCE_DIR}"
+            "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/replay_revision.hpp"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/ReplayRevision.cmake"
+        BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/replay_revision.hpp"
+        VERBATIM)
+    add_dependencies(timle_core replay_revision)
+    target_include_directories(timle_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+    target_compile_definitions(timle_core PUBLIC TIMLE_DEVELOPER)
+    target_sources(timle_core PRIVATE
+        SourceFiles/Replay/scene.cpp
+        SourceFiles/Replay/session.cpp
+        SourceFiles/Replay/tape.cpp
+        SourceFiles/Replay/trace.cpp
+    )
+endif()

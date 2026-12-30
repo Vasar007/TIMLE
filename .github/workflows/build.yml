@@ -36,7 +36,7 @@ jobs:
         run: python3 -B Tests/test_campaign_maps.py -v
 
       - name: Configure
-        run: cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
 
       - name: Build
         run: cmake --build out/build --config Release --parallel 2
@@ -46,6 +46,17 @@ jobs:
 
       - name: Install the game
         run: cmake --install out/build --config Release --prefix out/game
+
+      - name: Make sure the installed game rejects recording
+        shell: bash
+        working-directory: out/game
+        timeout-minutes: 1
+        run: |
+          status=0
+          message=$(./TIMLE --record 42 live 2>&1) || status=$?
+          printf '%s\n' "$message"
+          test "$status" -eq 1
+          grep -F 'Build with TIMLE_DEVELOPER=ON to use --record.' <<< "$message"
 
       - name: Compare the installed data with the original files
         shell: bash
@@ -83,3 +94,34 @@ jobs:
           name: TIMLE-${{ matrix.os }}
           path: ${{ runner.os == 'Linux' && 'out/TIMLE.tar.gz' || 'out/game' }}
           if-no-files-found: error
+
+      - name: Configure the developer client
+        run: cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
+
+      - name: Build the developer client
+        run: cmake --build out/build --config Release --parallel 2
+
+      - name: Run the logic, map and tape tests
+        run: ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
+
+      - name: Install the developer client
+        if: runner.os == 'Linux'
+        run: cmake --install out/build --config Release --prefix out/build/developer-game
+
+      - name: Test recording and replay
+        id: replay
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+        run: |
+          xvfb-run -a python3 -B Tests/test_replay.py out/build/developer-game/TIMLE --output out/build/replay-evidence
+          grep -Fx "build=$GITHUB_SHA" out/build/replay-evidence/test_title_to_dungeon-*/first/run.txt
+
+      - name: Save the failed replay runs
+        if: failure() && steps.replay.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-evidence-${{ matrix.os }}
+          path: out/build/replay-evidence
+          if-no-files-found: warn

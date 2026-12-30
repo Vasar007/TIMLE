@@ -4,6 +4,7 @@
 
 This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
 [Build the game and run the tests](#build-and-test) on Linux or Windows.
+See [how to record and replay the game](Docs/TIMLE%20-%20Replays.md).
 
 ## Screenshots
 
@@ -45,11 +46,15 @@ The source tree includes TinyXML. The tests read the original
 [Tiled](https://www.mapeditor.org/) maps and run without a display.
 
 ```sh
-cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
 cmake --build out/build --config Release --parallel 2
 ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 cmake --install out/build --config Release --prefix out/game
 ```
+
+The game in `out/game` rejects replay commands. The
+[developer build](Docs/TIMLE%20-%20Replays.md#build-the-developer-client)
+uses separate folders for the build and the installed game.
 
 To test each TMX file in `TIMLE/Levels` without a game build, use
 Python 3 with no extra packages. Run `python3 -B Tests/test_campaign_maps.py -v`

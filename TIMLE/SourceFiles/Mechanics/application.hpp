@@ -84,7 +84,8 @@ class Application
         /**
          * \brief App loop that processes all input events.
          */
-        void processInput();
+        GameInput readInput();
+        void advance(const GameInput& input);
         
         /**
          * \brief        Update stack of the states.
@@ -95,7 +96,7 @@ class Application
         /**
          * \brief Manipulate with window (such as drawing and changing view).
          */
-        void render();
+        void drawFrame();
     
         /**
          * \brief        Update statictics information of the app.
@@ -119,4 +120,7 @@ class Application
          * \brief Main app loop.
          */
         void run();
+#ifdef TIMLE_DEVELOPER
+        static void runReplay(int argc, char** argv);
+#endif
 };

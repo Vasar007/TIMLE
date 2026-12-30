@@ -166,6 +166,9 @@ void PlayerInfo::resetData()
     mLastSavePoint.y = 0.f;
 }
 
+const PlayerInfo::SavePoint PlayerInfo::AfterHeinrich{5056.f, 1264.f};
+const PlayerInfo::SavePoint PlayerInfo::AfterGolem{8060.f, 1184.f};
+
 void PlayerInfo::ressurectPlayer()
 {
     if (mLivesCount == 0)
@@ -180,14 +183,12 @@ void PlayerInfo::ressurectPlayer()
     // Save after finishing first quest with knights.
     if (mQuests.at(Quest::TalkWithHeinrich))
     {
-        mLastSavePoint.x = 5056.f;
-        mLastSavePoint.y = 1264.f;
+        mLastSavePoint = AfterHeinrich;
     }
     // Save after fighting with first mini-boss.
     if (mQuests.at(Quest::KillGolemDark))
     {
-        mLastSavePoint.x = 8060.f;
-        mLastSavePoint.y = 1184.f;
+        mLastSavePoint = AfterGolem;
     }
 }
 
@@ -201,3 +202,29 @@ bool PlayerInfo::isFigthWithBoss() const
     return first_mini_boss || first_boss;
 }
 
+
+void PlayerInfo::pollKeys(GameInput& input) const
+{
+    for (const auto& binding : _keyBinding)
+    {
+        if (sf::Keyboard::isKeyPressed(binding.first))
+        {
+            input.held.set(binding.first);
+        }
+    }
+}
+
+void PlayerInfo::applyInput(const GameInput& input)
+{
+    _heldKeys = input.held;
+#ifdef TIMLE_DEVELOPER
+    contacts.clear();
+    actorContacts.clear();
+#endif
+}
+
+bool PlayerInfo::isPressed(Action action) const
+{
+    const auto key = getAssignedKey(action);
+    return key != sf::Keyboard::Unknown && _heldKeys.test(key);
+}

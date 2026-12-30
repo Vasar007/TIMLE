@@ -13,6 +13,13 @@ ParallelTask::ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
 {
 }
 
+ParallelTask::~ParallelTask()
+{
+    // Both workers use the clock and mutex until they leave their entry points.
+    _thread.wait();
+    _threadClock.wait();
+}
+
 void ParallelTask::execute()
 {
     _finished = false;

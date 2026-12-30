@@ -15,7 +15,7 @@ struct object
     /**
      * \brief Object id.
      */
-    int                                id;
+    int                                id = 0;
 
     /**
      * \brief Name of the object.

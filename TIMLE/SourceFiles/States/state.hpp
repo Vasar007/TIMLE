@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include <iosfwd>
 #include <memory>
 
 #include <SFML/System/Time.hpp>
@@ -104,6 +105,9 @@ class State
 
         State&       operator=(State&& other) = default;
 
+#ifdef TIMLE_DEVELOPER
+        virtual void writeTrace(std::ostream&) const {}
+#endif
         virtual void draw() = 0;
         virtual bool update(const sf::Time dt) = 0;
         virtual bool handleEvent(const sf::Event& event) = 0;

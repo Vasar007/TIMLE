@@ -36,6 +36,9 @@ class DialogState final : public State
 
         void addText(const sf::String& text, const sf::String& talking);
         void setText(const std::size_t number);
+#ifdef TIMLE_DEVELOPER
+        void writeTrace(std::ostream& out) const override;
+#endif
         void draw() override;
         bool update(const sf::Time dt) noexcept override;
         bool handleEvent(const sf::Event& event) override;

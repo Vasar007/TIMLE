@@ -11,7 +11,7 @@
 
 TransitionState::TransitionState(StateStack& stack, Context context)
 : State(stack, context)
-, _opacity(0)
+, _opacity(5)
 , _appearence(false)
 , _elapsedTime(sf::Time::Zero)
 , _playerInfo(*context.mPlayerInfo)
@@ -27,11 +27,6 @@ void TransitionState::draw()
         window.setView(window.getDefaultView());
     }
 
-    if (!_appearence && _opacity < 255)
-    {
-        _opacity += 5;
-    }
-
     // Create dark, semitransparent background.
     sf::RectangleShape backgroundShape(window.getDefaultView().getSize());
     backgroundShape.setFillColor(sf::Color(0, 0, 0, static_cast<sf::Uint8>(_opacity)));
@@ -43,6 +38,10 @@ bool TransitionState::update(const sf::Time dt)
 {
     // Show state for 5 seconds, after move hero to transit position.
     _elapsedTime += dt;
+    if (!_appearence && _opacity < 255)
+    {
+        _opacity += 5;
+    }
 
     _playerInfo.getPlayer()->mSpeed = 0.f;
     _playerInfo.getPlayer()->dx = 0.f;

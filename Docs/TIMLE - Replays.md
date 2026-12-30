@@ -1,0 +1,158 @@
+# Record and replay the game
+
+Use a developer build to reproduce a fault with the real SFML client.
+The default build rejects replay commands. Each run needs a display,
+a working OpenGL driver and a new output directory.
+
+- [Build the developer client](#build-the-developer-client)
+- [Follow the campaign](#follow-the-campaign)
+- [Record keys and watch a run](#record-keys-and-watch-a-run)
+- [Rebuild an input tape](#rebuild-an-input-tape)
+- [Start near a fault](#start-near-a-fault)
+- [Read a difference](#read-a-difference)
+
+## Build the developer client
+
+Install the tools in the [build instructions](../README.md#build-and-test).
+Use a Git checkout. Run these commands from its root.
+
+```sh
+cmake -S . -B out/developer-build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=ON
+cmake --build out/developer-build --config Release --parallel 2
+ctest --test-dir out/developer-build -C Release --no-tests=error --output-on-failure
+cmake --install out/developer-build --config Release --prefix out/developer-game
+```
+
+On Linux, install Python 3 and the virtual display packages in the
+[build instructions](../README.md#build-and-test). Run the test from the
+repository root. It uses `xdotool` to send keys to a private Xvfb display.
+Test discovery skips these tests without a client.
+
+```sh
+LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a python3 -B Tests/test_replay.py \
+  out/developer-game/TIMLE
+```
+
+By default, the test removes its files at the end. To keep the runs
+and logs, add `--output out/developer-build/replay-evidence`.
+
+For the remaining examples, change to `out/developer-game`.
+On Windows, use `.\TIMLE.exe` in place of `./TIMLE`.
+
+## Follow the campaign
+
+The [campaign script](../Tests/Replays/level-one.input) starts at the
+title and takes the hero through level 1. The first command runs the
+script on Linux. The second repeats the recorded input and compares
+the game state at each tick (one game update) with the first run.
+If the hero never reaches level 2, both commands fail.
+
+```sh
+./TIMLE --play ../../Tests/Replays/level-one.input first --expect-level 2 --capture 14270
+./TIMLE --replay first second --expect-level 2 --capture 14270
+```
+
+The loading screen waits without consuming input. To find an event in
+`first/trace.txt`, use the tick as the line number. In the script,
+line 1 holds the header. Each line after it can cover many ticks.
+
+| Script lines | Trace ticks | What happens on Linux |
+| --- | --- | --- |
+| 2 to 5 | 1 to 4 | The title, menu, loading screen and game appear in order. |
+| 11 and 16 | 110 and 348 | The hero rises in a jump and later takes the first hit. |
+| 159 | 6822 and 6823 | The hero dies and returns at the checkpoint at `x=5056`. |
+| 190 to 195 | 9150 to 9156 | The hero reaches the next dialog and makes a choice. |
+| 270 | 13144 and 13509 | The Shadow loses its last health points. The game then marks the quest complete. |
+| 275 | 13885 | The hero finishes level 1. |
+| 276 to 278 | 14187 to 14270 | Level 2 opens and the hero reaches dialog 10. |
+
+Level 2 lacks the text for dialog 10. The captured frame
+`first/frame-14270.png` shows `Invalid dialog type.` even on a successful run.
+
+## Record keys and watch a run
+
+The first command opens the title with seed 42. Play with the
+keyboard and press F10 to finish. The viewer renders every tick.
+The profiler writes the time for each update and render call in
+microseconds to `timing/profile.csv`.
+
+```sh
+./TIMLE --record 42 live
+./TIMLE --watch live viewer
+./TIMLE --profile live timing
+```
+
+## Rebuild an input tape
+
+For an exact replay, use the same platform and compiler as the recording.
+The map files must match byte for byte, down to the line endings.
+On another platform or with new maps, use `--play` to make a new trace
+from the recorded keys. The hero can take a different route.
+
+If a recording stops before `run.txt` contains `ticks=`, use
+`--play RUN/input.txt` with a new output directory. Replace `RUN` with
+the recording directory. If you used `--scene`, supply the same scene.
+For example, retry the input from `live` and compare the new run.
+
+```sh
+./TIMLE --play live/input.txt retry
+./TIMLE --replay retry repeat
+```
+
+To replace a section of the campaign, record the route from the title
+with seed 42. Run the new `input.txt` with `--play` and locate the
+section in the new trace. The tape starts with `timle.tape 1 42`.
+Each subsequent line records one tick with held keys and ordered events
+such as `+Right` for a press and `-Right` for a release.
+
+For a shorter script, follow the [jump example](../Tests/Replays/jump.input).
+Keep the `timle.input 1 42` header. Each row gives the duration in ticks,
+the held keys and the keys to tap once at the start of the row.
+Use commas between keys and a dash for an empty list. Changes to held
+keys generate their own press and release events. Run the edited script
+with `--play` and compare the milestones with the recording.
+
+## Start near a fault
+
+The first command starts next to door 3987 on level 2.
+It presses E and saves a frame after arrival at door 3988.
+A replay uses the same starting scene. An isolated run cannot
+satisfy `--expect-level`. It changes no map or player save.
+
+```sh
+./TIMLE --play ../../Tests/Replays/door.input door --scene 2:object:3987 --capture 85
+./TIMLE --replay door door-repeat --capture 85
+./TIMLE --record 42 start --scene 2
+./TIMLE --record 42 checkpoint --scene 1:heinrich
+./TIMLE --record 42 key --scene 1:start+commander
+./TIMLE --record 42 position --scene 2:at:1121,5025
+```
+
+Use `1:golem` for the checkpoint after the golem fight. A position
+needs solid ground and space for the hero. If the center of an object is blocked,
+the game can place the hero nearby.
+
+## Read a difference
+
+The run directory contains `run.txt` with the build revision,
+map fingerprints, seed, time step, starting scene and completed
+tick count. The client writes held keys and ordered key events
+to `input.txt` and game state to `trace.txt`.
+The build revision is the full Git commit ID. A `-dirty` suffix means
+that tracked files differed from the commit at build time.
+Untracked files do not affect the label.
+
+If two ticks differ, the command exits with an error.
+Open `difference.txt` in the new output directory and compare
+the two build revisions and the expected and actual state. If the
+window is open at the first differing tick, the client also saves
+the frame for that tick.
+
+The `changes` field records pushes, pops and clears in order.
+The `contacts` field lists map object IDs. Negative IDs identify
+objects created during play. The `hits` field lists actor contacts
+as `type@x,y:damage`. Zero means contact without damage.
+A fall can cost health with only a ground contact.
+The `actors` field uses the same format with remaining health
+in place of damage. Type numbers follow
+[`Type::ID`](../TIMLE/SourceFiles/Mechanics/data_tables.hpp).

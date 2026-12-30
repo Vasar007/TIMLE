@@ -121,6 +121,9 @@ class World final : private sf::NonCopyable
         void        update(sf::Time dt);
 
         void        draw();
+#ifdef TIMLE_DEVELOPER
+        void        writeTrace(std::ostream& out) const;
+#endif
 
         void        handleEvent();
                        

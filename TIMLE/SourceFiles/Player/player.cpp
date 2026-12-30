@@ -85,7 +85,7 @@ void Player::control(const float dt)
             mCanShoted = true;
         }
     }
-    else if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::Fire)) &&
+    else if (mPlayerInfo.isPressed(PlayerInfo::Action::Fire) &&
              mCanShoted)
     {
         mIsShoot = true;
@@ -116,7 +116,7 @@ void Player::control(const float dt)
         mJumpTimer = 0.f;
     }
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveUp)))
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::MoveUp))
     {
         if (mOnGround)
         {
@@ -140,14 +140,14 @@ void Player::control(const float dt)
     }
 
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveDown)))
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::MoveDown))
     {
         dx = 0.f;
         //mState = State::Down;
         //mSpeed = 0.1f;
     }
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveLeft)))
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::MoveLeft))
     {
         mState = State::Left;
         mSpeed = 0.09f;
@@ -164,7 +164,7 @@ void Player::control(const float dt)
         mMoveTimer = 0.f;
     }
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveRight)))
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::MoveRight))
     {
         mState = State::Right;
         mSpeed = 0.09f;
@@ -181,13 +181,13 @@ void Player::control(const float dt)
         mMoveTimer = 0.f;
     }
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveRight)) &&
-        sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::MoveLeft)))
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::MoveRight) &&
+        mPlayerInfo.isPressed(PlayerInfo::Action::MoveLeft))
     {
         mSpeed = 0.f;
     }
 
-    if (sf::Keyboard::isKeyPressed(mPlayerInfo.getAssignedKey(PlayerInfo::Action::UseDoor)) &&
+    if (mPlayerInfo.isPressed(PlayerInfo::Action::UseDoor) &&
         mPlayerInfo.mCanTransit)
     {
         if (!mPlayerInfo.mDoTransit)
@@ -220,6 +220,9 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy)
         // Проверяем пересечение с объектом
         if (getRect().intersects(object.rect))
         {
+#ifdef TIMLE_DEVELOPER
+            mPlayerInfo.contacts.push_back(object.id);
+#endif
             // Если встретили препятствие
             if (object.name == "solid" || object.name == "rock")
             {

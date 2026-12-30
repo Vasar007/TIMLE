@@ -1,0 +1,288 @@
+"""
+Run this script with the installed developer client on a private Xvfb display
+with xdotool, OpenGL and audio. Discovery skips the suite without a client.
+"""
+
+import argparse
+import csv
+import filecmp
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+SCRIPTS = Path(__file__).resolve().parent / "Replays"
+
+
+def parse_state(row):
+    fields, _, keys = row.rstrip().partition(" input=")
+    return dict((field.split("=", 1) for field in fields.split()), input=keys)
+
+
+def state(directory, tick):
+    with (directory / "trace.txt").open() as trace:
+        for i, row in enumerate(trace, 1):
+            if i == tick:
+                return parse_state(row)
+    raise AssertionError(f"Missing tick {tick} in {directory}")
+
+
+def xdotool(*args):
+    return subprocess.run(["xdotool", *args], check=True, stdout=subprocess.PIPE,
+                          text=True, timeout=15).stdout.strip()
+
+
+def wait_for(process, run, description, matches):
+    trace = run / "trace.txt"
+    deadline = time.monotonic() + 30
+    last = "no complete tick"
+    offset = 0
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise AssertionError(f"Client exited with {process.returncode} before {description}")
+        if trace.exists():
+            with trace.open() as stream:
+                stream.seek(offset)
+                while (row := stream.readline()).endswith("\n"):
+                    offset = stream.tell()
+                    current = parse_state(row)
+                    last = f"tick {current['tick']} in {current['scenes']}"
+                    if matches(current):
+                        return current
+        time.sleep(0.01)
+    raise AssertionError(f"Timed out waiting for {description} in {run}, last saw {last}")
+
+
+class ReplayTests(unittest.TestCase):
+    client = None
+    output = None
+
+    def setUp(self):
+        if self.client is None:
+            self.skipTest("Run test_replay.py with the installed developer executable.")
+        if self.output is None:
+            directory = tempfile.TemporaryDirectory()
+            self.addCleanup(directory.cleanup)
+            self.root = Path(directory.name)
+        else:
+            self.output.mkdir(parents=True, exist_ok=True)
+            self.root = Path(tempfile.mkdtemp(prefix=self._testMethodName + "-", dir=self.output))
+
+    def play(self, name, mode, source, *args, failure=None, drive=None):
+        output = self.root / name
+        command = [self.client, mode, source, output, *args]
+        log = self.root / f"{name}.stderr"
+        with (self.root / f"{name}.stdout").open("w") as stdout, log.open("w") as stderr:
+            process = subprocess.Popen(command, cwd=self.client.parent,
+                                       stdout=stdout, stderr=stderr)
+            try:
+                if drive:
+                    drive(process, output)
+                code = process.wait(timeout=120 if not drive else 30)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                if drive and sys.exc_info()[0] is not None:
+                    print(log.read_text(errors="replace"), file=sys.stderr)
+        errors = log.read_text(errors="replace")
+        diff = output / "difference.txt"
+        message = f"{output}\n{errors}"
+        if diff.is_file():
+            message += diff.read_text()
+        self.assertEqual(code, 0 if failure is None else 1, message)
+        if failure is not None:
+            self.assertRegex(errors, re.escape(failure) + r"\b", message)
+        return output
+
+    def enter_game(self, process, run):
+        window = xdotool("search", "--sync", "--onlyvisible", "--name", "^TIMLE$")
+        xdotool("windowfocus", "--sync", window)
+        wait_for(process, run, "title", lambda s: s["scenes"] == "/Title")
+        xdotool("key", "Caps_Lock", "Caps_Lock", "space")
+        menu = wait_for(process, run, "menu", lambda s: s["scenes"] == "/Menu")
+        self.assertIn("-Space", menu["input"])
+        tape = (run / "input.txt").read_text().splitlines()
+        events = [row.split()[2] for row in tape[1:int(menu["tick"]) + 1]]
+        self.assertEqual(",".join(keys for keys in events if keys != "-"), "+Space,-Space")
+        xdotool("key", "Return")
+        wait_for(process, run, "loading", lambda s: s["scenes"] == "/Loading")
+
+    def test_record_and_replay(self):
+        def move(process, run):
+            self.enter_game(process, run)
+            start = wait_for(process, run, "game", lambda s: s["scenes"] == "/Game")
+            try:
+                xdotool("keydown", "Right")
+                wait_for(process, run, "movement with Right held",
+                         lambda s: s["input"] == "1 Right -" and float(s["x"]) > float(start["x"]))
+            finally:
+                xdotool("keyup", "Right")
+            wait_for(process, run, "Right release", lambda s: s["input"] == "1 - -Right")
+            xdotool("key", "F10")
+
+        run = self.play("live", "--record", "42", drive=move)
+        tape = (run / "input.txt").read_text().splitlines()
+        self.assertIn("1 Right -", tape)
+        self.assertIn("1 - -Right", tape)
+        repeat = self.play("repeat", "--replay", run)
+        self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+
+    def test_stop_while_loading(self):
+        def stop(process, run):
+            self.enter_game(process, run)
+            xdotool("key", "F10")
+
+        run = self.play("loading", "--record", "42", drive=stop)
+        last = (run / "trace.txt").read_text().splitlines()[-1]
+        self.assertEqual(parse_state(last)["scenes"], "/Loading")
+        watched = self.play("watch", "--watch", run)
+        self.assertTrue(filecmp.cmp(run / "trace.txt", watched / "trace.txt", shallow=False))
+        with (run / "input.txt").open("a") as tape:
+            tape.write("1 - -\n")
+        self.play("extra", "--replay", run, failure="after the last recorded tick")
+
+    def test_title_to_dungeon(self):
+        jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 13885, 14270
+        args = ("--expect-level", "2", "--capture", str(dungeon))
+        script = SCRIPTS / "level-one.input"
+        run = self.play("first", "--play", script, *args)
+        self.assertEqual([state(run, tick)["scenes"] for tick in range(1, 5)],
+                         ["/Title", "/Menu", "/Loading", "/Game"])
+        self.assertLess(float(state(run, jump)["dy"]), 0)
+        damage = state(run, hit)
+        self.assertLess(int(damage["hp"]), int(state(run, hit - 1)["hp"]))
+        self.assertRegex(damage["hits"], r"6@[0-9.]+,[0-9.]+:30,")
+        contact, attack = 12832, 12858
+        self.assertIn("13@12324,1073:0,", state(run, contact)["hits"])
+        self.assertIn("13@12324,1073:10,", state(run, attack)["hits"])
+        self.assertEqual(state(run, death)["retry"], "1")
+        self.assertEqual(state(run, checkpoint)["x"], "5056")
+        self.assertEqual(state(run, exit_gate)["end"], "1")
+        arrival = state(run, dungeon)
+        self.assertEqual(arrival["level"], "2")
+        self.assertEqual(arrival["dialog"], "10")
+        repeat = self.play("second", "--replay", run, *args)
+        for file in ("trace.txt", "input.txt", f"frame-{dungeon}.png"):
+            self.assertTrue(filecmp.cmp(run / file, repeat / file, shallow=False), file)
+
+        no_shots = self.root / "no-shots.input"
+        no_shots.write_text(script.read_text().replace("\n1 Space -\n", "\n1 - -\n"))
+        failed = self.play("failed", "--play", no_shots, *args, failure="requested tick or level")
+        stopped = state(failed, dungeon)
+        self.assertEqual(stopped["scenes"], "/Menu")
+        self.assertEqual(stopped["level"], "1")
+
+    def test_duplicate_level(self):
+        self.play("duplicate", "--play", SCRIPTS / "jump.input",
+                  "--expect-level", "2", "--expect-level", "1",
+                  failure="Duplicate --expect-level")
+
+    def test_pause_and_resume_in_one_tick(self):
+        script = self.root / "pause.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n1 - Return\n1 - -\n1 - P,Return\n")
+        run = self.play("pause", "--play", script, "--capture", "1", "--capture", "2")
+        self.assertFalse(filecmp.cmp(run / "frame-1.png", run / "frame-2.png", shallow=False))
+        resumed = state(run, 5)
+        self.assertEqual(resumed["scenes"], "/Game")
+        self.assertEqual(resumed["changes"], "+Pause,-Pause,")
+
+    def test_state_difference_with_identical_input(self):
+        run = self.play("jump", "--play", SCRIPTS / "jump.input")
+        trace = run / "trace.txt"
+        rows = trace.read_text().splitlines()
+        hp = int(state(run, 4)["hp"])
+        rows[3] = rows[3].replace(f" hp={hp} ", f" hp={hp - 1} ")
+        trace.write_text("\n".join(rows) + "\n")
+        failed = self.play("changed-health", "--replay", run, failure="differs at tick 4")
+        diff = (failed / "difference.txt").read_text()
+        self.assertIn(f" hp={hp - 1} ", diff)
+        self.assertIn(f" hp={hp} ", diff)
+
+    def test_first_difference_and_incomplete_tape(self):
+        run = self.play("jump", "--play", SCRIPTS / "jump.input")
+        self.play("repeat", "--replay", run)
+        missing = shutil.copytree(run, self.root / "missing-key")
+        tape = missing / "input.txt"
+        rows = tape.read_text().splitlines()
+        tape.write_text("\n".join(rows[:2] + ["1 - -"] + rows[3:]) + "\n")
+        failed = self.play("missing-enter", "--replay", missing, failure="differs at tick 2")
+        self.assertTrue((failed / "frame-2.png").is_file())
+        diff = (failed / "difference.txt").read_text()
+        self.assertIn("scenes=/Title", diff)
+        self.assertIn("scenes=/Menu", diff)
+
+        quit_game = shutil.copytree(run, self.root / "quit")
+        rows[3] = "1 - +Up,-Up,+Return,-Return"
+        (quit_game / "input.txt").write_text("\n".join(rows) + "\n")
+        closed = self.play("closed", "--replay", quit_game, "--capture", "3",
+                           failure="differs at tick 3")
+        diff = (closed / "difference.txt").read_text()
+        self.assertIn("scenes=/Loading", diff)
+        self.assertIn("input=1 - +Up,-Up,+Return,-Return", diff)
+        self.assertEqual(state(closed, 3)["scenes"], "")
+
+        short = shutil.copytree(run, self.root / "short")
+        trace = short / "trace.txt"
+        trace.write_text("\n".join(trace.read_text().splitlines()[:2]) + "\n")
+        loading = self.play("missing-state", "--replay", short, failure="differs at tick 3")
+        self.assertIn("scenes=/Loading", (loading / "difference.txt").read_text())
+
+        short = shutil.copytree(short, self.root / "short-tape")
+        (short / "input.txt").write_text("\n".join(rows[:3]) + "\n")
+        self.play("truncated", "--replay", short, failure="differs at tick 3")
+
+    def test_isolated_door(self):
+        script = SCRIPTS / "door.input"
+        scene = ("--scene", "2:object:3987")
+        run = self.play("door", "--play", script, *scene)
+        self.assertEqual(state(run, 1)["door"], "3987")
+        self.assertEqual(state(run, 6)["scenes"], "/Game/Transit")
+        self.assertEqual(state(run, 85)["door"], "3988")
+        fast = self.play("repeat", "--replay", run, "--capture", "48")
+        profile = self.play("profile", "--profile", run, "--capture", "48")
+        self.assertTrue(filecmp.cmp(fast / "frame-48.png", profile / "frame-48.png", shallow=False))
+        with (profile / "profile.csv").open(newline="") as timings:
+            ticks = [int(row["tick"]) for row in csv.DictReader(timings)]
+        with (run / "trace.txt").open() as trace:
+            self.assertEqual(ticks, [int(parse_state(row)["tick"]) for row in trace])
+        (self.root / "existing").mkdir()
+        self.play("existing", "--play", script, *scene, failure="new directory")
+        self.play("assisted", "--replay", run, "--expect-level", "2",
+                  failure="isolated scene cannot prove campaign progress")
+        no_door = self.root / "no-door.input"
+        no_door.write_text(script.read_text().replace("1 E -", "1 - -"))
+        stayed = self.play("stayed", "--play", no_door, *scene)
+        self.assertEqual(state(stayed, 85)["door"], "3987")
+        self.play("unsafe", "--play", script, "--scene", "2:at:100,100",
+                  failure="No safe landing")
+
+    def test_pause_keys_during_a_dialog(self):
+        # The dialog consumes both pause keys until #47 is fixed.
+        run = self.play("dialog", "--play", SCRIPTS / "both-pause.input")
+        for tick, key in ((54, "P"), (56, "Escape")):
+            paused = state(run, tick)
+            self.assertIn(f"+{key},-{key}", paused["input"])
+            self.assertEqual(paused["scenes"], "/Game/Dialog")
+            self.assertEqual(paused["line"], state(run, 53)["line"])
+        self.assertIn("+Return,-Return", state(run, 66)["input"])
+        self.assertNotEqual(state(run, 67)["line"], state(run, 65)["line"])
+        self.play("repeat", "--replay", run)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("client", type=Path, help="installed developer executable")
+    parser.add_argument("--output", type=Path, help="keep each test's runs and logs under DIR",
+                        metavar="DIR")
+    parser.add_argument("test", nargs="?", help="run one test, for example test_isolated_door")
+    args = parser.parse_intermixed_args()
+    ReplayTests.client = args.client.resolve(strict=True)
+    ReplayTests.output = args.output.resolve() if args.output else None
+    unittest.main(argv=[__file__], defaultTest=f"ReplayTests.{args.test}" if args.test else None,
+                  verbosity=2)

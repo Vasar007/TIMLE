@@ -119,4 +119,8 @@ class WorldContext final
         void handleCollisions(Entity& entity);
 
         bool isGolemDarkActive() const noexcept;
+#ifdef TIMLE_DEVELOPER
+        void applyScene(const PlayerInfo& player);
+        void writeTrace(std::ostream& out) const;
+#endif
 };
