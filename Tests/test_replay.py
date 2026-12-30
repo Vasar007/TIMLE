@@ -64,8 +64,13 @@ def magic_arrows(row):
 
 def magic_releases(rows, origin):
     # Homing arrows stay at the launch point until their first steering update.
-    at_origin = [any(abs(x - origin[0]) < 0.01 and abs(y - origin[1]) < 0.01
-                     for x, y in magic_arrows(row)) for row in rows]
+    at_origin = []
+    for row in rows:
+        count = sum(abs(x - origin[0]) < 0.01 and abs(y - origin[1]) < 0.01
+                    for x, y in magic_arrows(row))
+        if count > 1:
+            raise AssertionError(f"Overlapping shots at {origin} on tick {row['tick']}")
+        at_origin.append(count)
     return [i for i, present in enumerate(at_origin) if present and (i == 0 or not at_origin[i - 1])]
 
 
@@ -839,13 +844,17 @@ class ReplayTests(unittest.TestCase):
                     self.assertLess(magic_arrows(rows[tick + 6])[0][0], 2432)
 
     def test_archer_aims_at_the_hero_center_on_the_release_tick(self):
-        run = self.play_moves("center", "2:at:1200,2065", (46, "Left"))
+        run = self.play_moves("center", "2:at:1200,2065", (47, "Left"))
         before, shot = state(run, 47), state(run, 48)
         self.assertGreater(float(before["x"]) + 10, 1144)
         self.assertLess(float(shot["x"]) + 10, 1144)
         self.assertEqual(enemy_on_floor(before, 9, 2095, 0).pose.scale, -0.5)
         self.assertEqual(enemy_on_floor(shot, 9, 2095, 0).pose.scale, 0.5)
         self.assertEqual(arrow_positions(shot, 2078.5), [1144])
+        # The hero overlaps the launch point. The arrow hits before it can move.
+        self.assertIn("16@1144,2078.5:10,", shot["hits"])
+        self.assertEqual((shot["hp"], state(run, 49)["hp"]), ("990", "990"))
+        self.assertEqual(arrow_positions(state(run, 49), 2078.5), [])
 
     def test_stationary_archer_waits_outside_detection_range(self):
         run = self.play_moves("outside", "2:at:4518,1937", (150, "-"))
