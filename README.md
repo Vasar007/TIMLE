@@ -76,6 +76,11 @@ is open, close it before you press F11. If the window loses focus,
 the game pauses. After you return to the game or switch modes, release any
 keys you held down and press them again.
 
+To edit the installed game, open `Media/Texts/interface.xml` for menu and
+key labels or `Media/Texts/dialogs.xml` for speakers, lines, choices and
+triggers. Follow the comments in each file. Save your changes as UTF-8
+and restart the game.
+
 The Windows build needs the Microsoft Visual C++ Redistributable
 for the target architecture. The Linux build uses the system libraries
 for X11, Xrandr, Xcursor, OpenGL, udev, FreeType, OpenAL, FLAC,

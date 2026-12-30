@@ -505,10 +505,10 @@ void World::buildScene()
     }
     if (_currentLevelNumber == 1)
     {
-        // The knights, commander, unlocked mechanism and pedestal have no map message of their own.
-        for (const auto id : {2, 4, 5, 6, 9})
+        // The knights, commander and pedestal supply triggers outside the map.
+        for (const auto trigger : {2, 4, 6, 9})
         {
-            catalog.dialog(_currentLevelNumber, id);
+            catalog.select(_playerInfo, trigger);
         }
     }
 

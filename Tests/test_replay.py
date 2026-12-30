@@ -15,6 +15,7 @@ import sys
 import tempfile
 import time
 import unittest
+import xml.etree.ElementTree as ET
 
 
 SCRIPTS = Path(__file__).resolve().parent / "Replays"
@@ -74,6 +75,7 @@ class ReplayTests(unittest.TestCase):
     def setUp(self):
         if self.client is None:
             self.skipTest("Run test_replay.py with the installed developer executable.")
+        self.game = self.client.parent
         if self.output is None:
             directory = tempfile.TemporaryDirectory()
             self.addCleanup(directory.cleanup)
@@ -82,12 +84,22 @@ class ReplayTests(unittest.TestCase):
             self.output.mkdir(parents=True, exist_ok=True)
             self.root = Path(tempfile.mkdtemp(prefix=self._testMethodName + "-", dir=self.output))
 
+    def copy_texts(self):
+        self.game = self.root / "game"
+        media = self.game / "Media"
+        media.mkdir(parents=True)
+        (self.game / "Levels").symlink_to(self.client.parent / "Levels", target_is_directory=True)
+        for item in (self.client.parent / "Media").iterdir():
+            if item.name != "Texts":
+                (media / item.name).symlink_to(item, target_is_directory=item.is_dir())
+        return shutil.copytree(self.client.parent / "Media" / "Texts", media / "Texts")
+
     def play(self, name, mode, source, *args, failure=None, drive=None, cwd=None):
         output = self.root / name
         command = [self.client, mode, source, output, *args]
         log = self.root / f"{name}.stderr"
         with (self.root / f"{name}.stdout").open("w") as stdout, log.open("w") as stderr:
-            process = subprocess.Popen(command, cwd=cwd or self.client.parent,
+            process = subprocess.Popen(command, cwd=cwd or self.game,
                                        stdout=stdout, stderr=stderr)
             try:
                 if drive:
@@ -661,6 +673,49 @@ class ReplayTests(unittest.TestCase):
         self.assertGreater(float(playing["x"]), float(state(run, 85)["x"]))
         self.play("repeat", "--replay", run)
 
+    def test_missing_labels_stop_startup_before_the_title(self):
+        path = self.copy_texts() / "interface.xml"
+        script = self.root / "title.input"
+        script.write_text("timle.input 1 42\n1 - -\n")
+        for label in ("pause.title", "key.Return"):
+            with self.subTest(label=label):
+                labels = ET.parse(self.client.parent / "Media/Texts/interface.xml")
+                labels.getroot().remove(labels.find(f"text[@id='{label}']"))
+                labels.write(path, encoding="utf-8")
+                run = self.play(label, "--play", script, failure=f"interface.xml: Missing text {label}")
+                self.assertEqual((run / "trace.txt").read_bytes(), b"")
+
+    def test_level_load_requires_oswalds_trigger_instead_of_his_dialog_id(self):
+        path = self.copy_texts() / "dialogs.xml"
+        script = self.root / "start.input"
+        script.write_text("timle.input 1 42\n1 - -\n")
+        dialogs = ET.parse(path)
+        oswald = dialogs.find("dialog[@level='1'][@id='2']")
+        oswald.set("trigger", "27")
+        dialogs.write(path, encoding="utf-8")
+        failed = self.play("missing", "--play", script, "--scene", "1",
+                           failure="dialogs.xml: Missing trigger 2 for level 1")
+        self.assertEqual((failed / "trace.txt").read_bytes(), b"")
+
+        oswald.set("id", "27")
+        oswald.set("trigger", "2")
+        dialogs.write(path, encoding="utf-8")
+        run = self.play("renumbered", "--play", script, "--scene", "1:object:504")
+        opening = state(run, 1)
+        self.assertEqual(opening["dialog"], "27")
+        self.assertEqual(opening["speaker"], "oswald")
+        self.assertEqual(opening["text"], text_id("Сэр Освальд|Проклятье..."))
+
+    def test_a_line_that_cannot_fit_reports_the_dialog(self):
+        path = self.copy_texts() / "dialogs.xml"
+        dialogs = ET.parse(path)
+        dialogs.find("dialog[@level='1'][@id='7']/line").text = "Ш" * 512
+        dialogs.write(path, encoding="utf-8")
+        script = self.root / "long.input"
+        script.write_text("timle.input 1 42\n1 - -\n")
+        self.play("long", "--play", script, "--scene", "1:object:746",
+                  failure="dialogs.xml: Text does not fit in dialog 7 on level 1")
+
     def test_skip_requires_an_answer_before_leaving_the_bodies(self):
         script = self.root / "skip.input"
         script.write_text("timle.input 1 42\n1 - -\n1 - Down,Return\n1 - Return\n"
@@ -746,6 +801,30 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(fresh["changes"], "+Dialog,")
         self.assertEqual(fresh["x"], state(run, 53)["x"])
         self.assertEqual((fresh["dialog"], fresh["line"]), ("1", "0"))
+
+    def test_new_game_asks_the_same_question_after_returning_to_the_menu(self):
+        # Put the choice at the first map trigger in both games.
+        path = self.copy_texts() / "dialogs.xml"
+        dialogs = ET.parse(path)
+        dialogs.find("dialog[@level='1'][@id='1']").set("trigger", "7")
+        dialogs.find("dialog[@level='1'][@id='7']").set("trigger", "1")
+        dialogs.write(path, encoding="utf-8")
+        script = self.root / "new-game.input"
+        ask = "1 - Return\n8 - -\n42 Right -\n1 - Return\n"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Return\n" + ask +
+                          "1 - Return\n1 - P\n1 - Down,Return\n" + ask)
+        run = self.play("new-game", "--play", script)
+        self.assertEqual(state(run, 55)["choices"], "1,0,")
+        self.assertEqual(state(run, 56)["scenes"], "/Game/Dialog/Pause")
+        self.assertEqual(state(run, 57)["scenes"], "/Menu")
+        for tick in (54, 109):
+            opening = state(run, tick - 1)
+            self.assertEqual(opening["changes"], "+Dialog,")
+            self.assertEqual(opening["dialog"], "7")
+            question = state(run, tick)
+            self.assertEqual(question["scenes"], "/Game/Dialog/Choosing")
+            self.assertEqual(question["choices"], "0,0,")
+            self.assertEqual(question["question"], text_id("Хотите ли вы обыскать тела?"))
 
 
 if __name__ == "__main__":

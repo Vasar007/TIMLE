@@ -1,4 +1,7 @@
-﻿#include <SFML/Graphics/RectangleShape.hpp>
+﻿#include <stdexcept>
+#include <string>
+
+#include <SFML/Graphics/RectangleShape.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
@@ -75,7 +78,8 @@ void DialogState::setText()
     const auto box = _sprite.getGlobalBounds();
     // Leave room for the buttons on the right and the inset on each side.
     const float width = box.width - 260.f;
-    for (unsigned size = 18; size > 0; --size)
+    constexpr unsigned minimumSize = 14;
+    for (unsigned size = 18; size >= minimumSize; --size)
     {
         _text.setCharacterSize(size);
         sf::String wrapped = line.text;
@@ -99,9 +103,13 @@ void DialogState::setText()
         const auto bounds = _text.getLocalBounds();
         if (bounds.left + bounds.width <= width && bounds.top + bounds.height <= box.height - 15.f)
         {
-            break;
+            return;
         }
     }
+    throw std::runtime_error("dialogs.xml: Text does not fit in dialog " +
+                             std::to_string(_playerInfo.mDialogNumber) + " on level " +
+                             std::to_string(_playerInfo.getLevelNumber()) +
+                             ". Split the text into shorter lines.");
 }
 
 void DialogState::draw()

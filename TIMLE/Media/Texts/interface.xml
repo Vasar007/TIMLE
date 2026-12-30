@@ -58,6 +58,8 @@
   <text id="select.enable">Включить</text>
   <text id="select.disable">Выключить</text>
   <text id="select.error">Invalid changing type. Unknown button.</text>
+  <!-- The size and volume labels change only the text on the buttons.
+       Keep the numbers in each label consistent with its ID. -->
   <text id="size.1920x1080">1920 x 1080</text>
   <text id="size.1600x900">1600 x 900</text>
   <text id="size.1366x768">1366 x 768</text>

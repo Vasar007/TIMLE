@@ -2,6 +2,7 @@
 <dialogs>
   <!-- Save as UTF-8 and restart the game. Declare speakers and choices before use.
        The trigger defaults to the dialog ID. Put conditional dialogs before the fallback.
+       The game shows each dialog ID once per level run, even if the hero dies and retries.
        The game reads steps in order. Conditions are commander_key, loot=0 through loot=2
        and golem=0 through golem=3. Zero means no answer yet. Keep the option values. -->
   <speaker id="narrator">Повествование</speaker>

@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "TinyXML/tinyxml.h"
+#include "Utils/utility.hpp"
 
 
 namespace texts
@@ -253,7 +254,32 @@ namespace
 
 Catalog Catalog::load(const std::string& directory)
 {
-    return Catalog(read(directory + "/interface.xml"), read(directory + "/dialogs.xml"));
+    Catalog data(read(directory + "/interface.xml"), read(directory + "/dialogs.xml"));
+    for (const auto* id : {
+        "window.title", "fps", "continue", "loading",
+        "menu.play", "menu.settings", "menu.credits", "menu.exit",
+        "credits.studio", "credits.authors", "credits.first", "credits.second", "credits.third",
+        "pause.title", "pause.resume", "pause.menu", "end.game", "end.level",
+        "boss.shadow", "boss.golem", "dialog.next", "dialog.skip",
+        "controls.left", "controls.right", "controls.jump", "controls.down", "controls.attack",
+        "controls.special", "controls.interact",
+        "settings.size", "settings.mode", "settings.volume", "settings.font", "settings.language",
+        "settings.debug", "settings.apply", "settings.back",
+        "value.window", "value.fullscreen", "value.font", "value.russian", "value.english",
+        "value.unknown", "value.enabled", "value.disabled", "value.by",
+        "select.size", "select.mode", "select.volume", "select.font", "select.language",
+        "select.debug", "select.fullscreen", "select.window", "select.enable", "select.disable",
+        "select.error", "size.1920x1080", "size.1600x900", "size.1366x768", "size.1280x1024",
+        "size.1280x720", "size.1024x768", "volume.100", "volume.75", "volume.50", "volume.25",
+        "volume.0"})
+    {
+        data.label(id);
+    }
+    for (int key = sf::Keyboard::Unknown; key < sf::Keyboard::KeyCount; ++key)
+    {
+        data.label("key." + utils::toString(static_cast<sf::Keyboard::Key>(key)));
+    }
+    return data;
 }
 
 Catalog::Catalog(const std::string& interfaceXml, const std::string& dialogsXml)

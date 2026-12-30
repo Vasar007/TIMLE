@@ -262,7 +262,7 @@ TEST_CASE("Skip stops at the bodies and the golem until the player answers", "[t
     }
 }
 
-TEST_CASE("A retry remembers the choice and a fresh game asks again", "[texts]")
+TEST_CASE("A retry suppresses a repeat and a reset clears the answer", "[texts]")
 {
     PlayerInfo player;
     const auto id = shipped().select(player, 7);
@@ -426,6 +426,22 @@ TEST_CASE("The catalog identifies missing files, labels, speakers and dialog dat
                       ContainsSubstring("options numbered from 1"));
     CHECK_THROWS_WITH(texts::Catalog(R"(<texts><text id="a">Да</text><text id="a">Нет</text></texts>)",
                                      valid), ContainsSubstring("duplicate text a"));
+}
+
+TEST_CASE("Both text files accept a UTF-8 byte order mark and CRLF", "[texts]")
+{
+    const texts::Catalog data(
+        "\xEF\xBB\xBF<texts>\r\n"
+        "<text id=\"menu.play\">Играть</text>\r\n</texts>\r\n",
+        "\xEF\xBB\xBF<dialogs>\r\n"
+        "<speaker id=\"hero\">Герой</speaker>\r\n"
+        "<dialog level=\"1\" id=\"1\">\r\n"
+        "<line speaker=\"hero\">Добрый день!</line>\r\n"
+        "</dialog>\r\n</dialogs>\r\n");
+    const texts::Conversation dialog(data.dialog(1, 1));
+    CHECK(utf8(data.label("menu.play")) == "Играть");
+    CHECK(utf8(dialog.line().name) == "Герой");
+    CHECK(utf8(dialog.line().text) == "Добрый день!");
 }
 
 TEST_CASE("The catalog rejects damaged UTF-8 before parsing either file", "[texts]")
