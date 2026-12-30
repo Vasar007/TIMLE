@@ -1,4 +1,5 @@
-﻿#include <utility>
+﻿#include <iostream>
+#include <utility>
 
 #include "Mechanics/texts.hpp"
 #include "Player/checkpoints.hpp"
@@ -53,7 +54,12 @@ bool GameState::update(const sf::Time dt)
 
         if (_world.getLevelNumber() == 3)
         {
-            checkpoints::clear(checkpoints::playerFile());
+#ifndef TIMLE_DEVELOPER
+            if (!checkpoints::clear(checkpoints::playerFile()))
+            {
+                std::cerr << "Could not remove the checkpoint after the ending.\n";
+            }
+#endif
             _playerInfo.setGameStatus(PlayerInfo::GameStatus::CampaignComplete);
             _playerInfo.showDialog(texts::catalog().select(_playerInfo, PlayerInfo::Ending));
             requestStackPush(States::ID::Dialog);

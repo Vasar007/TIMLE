@@ -427,6 +427,8 @@ TEST_CASE("The castle starts with the narrator and Arantir", "[texts]")
 TEST_CASE("Editing the XML changes the visible text, speaker and trigger condition", "[texts]")
 {
     CHECK(utf8(shipped().label("menu.play")) == "Играть");
+    CHECK(utf8(shipped().label("menu.continue")) == "Продолжить");
+    CHECK(utf8(shipped().label("pause.resume")) == "Вернуться");
     CHECK(utf8(shipped().label("dialog.skip")) == "Пропустить");
     CHECK(utf8(shipped().label("key.Return")) == "Return");
     const texts::Catalog edited(

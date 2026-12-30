@@ -44,10 +44,9 @@ MenuState::MenuState(StateStack& stack, Context context)
         requestStackPush(States::ID::Loading);
     };
     const auto file = checkpoints::playerFile();
-    playButton->setCallback([this, start, file]
+    playButton->setCallback([this, start]
     {
         getContext().mPlayerInfo->resetData();
-        checkpoints::clear(file);
         start();
     });
     _guiContainer.pack(playButton);
@@ -57,8 +56,9 @@ MenuState::MenuState(StateStack& stack, Context context)
     if (canResume)
     {
         auto resume = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures, *context.mSounds);
-        resume->setPosition(100.f, 350.f);
-        resume->setText(texts::ui("pause.resume"));
+        resume->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f,
+                            windowCenter.y - (windowSize.y / 2.f) + 350.f);
+        resume->setText(texts::ui("menu.continue"));
         resume->setCallback([this, start, file]
         {
             if (checkpoints::load(file, *getContext().mPlayerInfo))

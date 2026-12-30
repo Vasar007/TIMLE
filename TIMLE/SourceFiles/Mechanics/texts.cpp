@@ -263,7 +263,7 @@ Catalog Catalog::load(const std::string& directory)
     Catalog data(read(directory + "/interface.xml"), read(directory + "/dialogs.xml"));
     for (const auto* id : {
         "window.title", "fps", "continue", "loading",
-        "menu.play", "menu.settings", "menu.credits", "menu.exit",
+        "menu.play", "menu.continue", "menu.settings", "menu.credits", "menu.exit",
         "credits.studio", "credits.authors", "credits.first", "credits.second", "credits.third",
         "pause.title", "pause.resume", "pause.menu", "end.game", "end.level",
         "boss.shadow", "boss.golem", "dialog.next", "dialog.skip",

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <string>
 
 class PlayerInfo;
 
@@ -14,4 +15,18 @@ namespace checkpoints
     bool save(const std::filesystem::path& file, const PlayerInfo& player, int id);
     bool load(const std::filesystem::path& file, PlayerInfo& player);
     bool clear(const std::filesystem::path& file);
+
+    class Visits
+    {
+    public:
+        Visits(std::filesystem::path file, PlayerInfo& player);
+        void respawn();
+        void update(int contact);
+
+    private:
+        std::filesystem::path _file;
+        PlayerInfo& _player;
+        int _contact = 0;
+        std::string _savedProgress;
+    };
 }

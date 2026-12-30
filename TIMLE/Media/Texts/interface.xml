@@ -5,6 +5,7 @@
   <text id="fps">FPS:</text>
   <text id="continue">Нажмите любую кнопку для продолжения</text>
   <text id="menu.play">Играть</text>
+  <text id="menu.continue">Продолжить</text>
   <text id="menu.settings">Настройки</text>
   <text id="menu.credits">Титры</text>
   <text id="menu.exit">Выйти</text>

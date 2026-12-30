@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
 #include <locale>
 #include <set>
 #include <sstream>
@@ -89,11 +90,11 @@ namespace
                (id < 6384 || player.canSaveAt("rune"));
     }
 
-    std::string encode(const PlayerInfo& player, int id)
+    std::string progress(const PlayerInfo& player)
     {
         std::ostringstream out;
         out.imbue(std::locale::classic());
-        out << "TIMLE1 " << player.getLevelNumber() << ' ' << id << ' ' << player.mLivesCount << ' ';
+        // Change the format version if the quest or choice order changes.
         for (const auto& quest : player.mQuests)
         {
             out << quest.second;
@@ -107,6 +108,15 @@ namespace
         {
             out << ' ' << dialog;
         }
+        return out.str();
+    }
+
+    std::string encode(const PlayerInfo& player, int id)
+    {
+        std::ostringstream out;
+        out.imbue(std::locale::classic());
+        out << "TIMLE1 " << player.getLevelNumber() << ' ' << id << ' ' << player.mLivesCount << ' '
+            << progress(player);
 
         // Detect accidental changes even when the new value is a valid checkpoint.
         std::uint32_t checksum = 2166136261u;
@@ -187,15 +197,42 @@ fs::path playerFile()
 #endif
 }
 
-bool save(const fs::path& file, const PlayerInfo& player, int id)
+Visits::Visits(fs::path file, PlayerInfo& player)
+: _file(std::move(file))
+, _player(player)
+, _savedProgress(progress(player))
 {
-    if (file.empty() || player.mCanRessurect || player.mDoTransit || player.mNeedTransit ||
-        player.mDialogNumber || player.getGameStatus() != PlayerInfo::GameStatus::GameRunning ||
-        !validProgress(player, id))
+}
+
+void Visits::respawn()
+{
+    // The automatic return is not a new visit, even after a dialog or a fight.
+    _contact = _player.mCheckpoint;
+}
+
+void Visits::update(int contact)
+{
+    const int previous = std::exchange(_contact, contact);
+    if (!contact || contact == previous)
     {
-        return false;
+        return;
     }
-    const auto bytes = encode(player, id);
+
+    // Keep the save if only the number of lives changed.
+    auto current = progress(_player);
+    if (contact == _player.mCheckpoint && current == _savedProgress)
+    {
+        return;
+    }
+    if (save(_file, _player, contact))
+    {
+        _player.mCheckpoint = contact;
+        _savedProgress = std::move(current);
+    }
+}
+
+static bool replaceFile(const fs::path& file, const std::string& bytes)
+{
     std::error_code error;
     fs::create_directories(file.parent_path(), error);
     if (error)
@@ -224,6 +261,22 @@ bool save(const fs::path& file, const PlayerInfo& player, int id)
     }
     fs::remove(temporary, error);
     return false;
+}
+
+bool save(const fs::path& file, const PlayerInfo& player, int id)
+{
+    if (player.mCanRessurect || player.mDoTransit || player.mNeedTransit ||
+        player.mDialogNumber || player.getGameStatus() != PlayerInfo::GameStatus::GameRunning ||
+        !validProgress(player, id))
+    {
+        return false;
+    }
+    if (file.empty() || !replaceFile(file, encode(player, id)))
+    {
+        std::cerr << "Could not save level " << player.getLevelNumber() << " at checkpoint " << id << ".\n";
+        return false;
+    }
+    return true;
 }
 
 bool load(const fs::path& file, PlayerInfo& player)
@@ -259,8 +312,21 @@ bool load(const fs::path& file, PlayerInfo& player)
 
 bool clear(const fs::path& file)
 {
+    if (file.empty())
+    {
+        return false;
+    }
     std::error_code error;
-    return !file.empty() && fs::is_regular_file(fs::symlink_status(file, error)) &&
-           fs::remove(file, error);
+    const auto status = fs::symlink_status(file, error);
+    if (status.type() == fs::file_type::not_found)
+    {
+        return true;
+    }
+    if (!fs::is_regular_file(status))
+    {
+        return false;
+    }
+    fs::remove(file, error);
+    return !error;
 }
 }

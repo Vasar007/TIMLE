@@ -93,8 +93,96 @@ TEST_CASE("A restart keeps the valley quests, chosen answers and completed dialo
     restart.resetData();
     CHECK(restart.mCheckpoint == 0);
     CHECK(restart.mShowedDialogs.empty());
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mCheckpoint == checkpoints::Golem);
+    REQUIRE(checkpoints::clear(slot.file));
+    CHECK_FALSE(fs::exists(slot.file));
     CHECK(checkpoints::clear(slot.file));
     CHECK_FALSE(checkpoints::load(slot.file, restart));
+}
+
+TEST_CASE("Returning through the rune door saves new progress at the same marker")
+{
+    Slot slot;
+    auto player = mountains();
+    REQUIRE(checkpoints::save(slot.file, player, 6383));
+    REQUIRE(checkpoints::load(slot.file, player));
+    checkpoints::Visits visits(slot.file, player);
+    visits.update(6383);
+    visits.update(0);
+    player.visitTrigger(29);
+    visits.update(6383);
+    PlayerInfo restart;
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK_FALSE(restart.canUseDoor(6284));
+    visits.update(0);
+    player.defeatCastleGuard(PlayerInfo::RuneGuard);
+    player.mShowedDialogs = {29, 30};
+    visits.update(6383);
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mCheckpoint == 6383);
+    CHECK(restart.canUseDoor(6284));
+    CHECK(restart.guardDefeated(PlayerInfo::RuneGuard));
+    CHECK(restart.mShowedDialogs == player.mShowedDialogs);
+
+    visits.update(0);
+    player.ressurectPlayer();
+    player.mCanRessurect = false;
+    visits.update(6383);
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mLivesCount == 3);
+}
+
+TEST_CASE("Dying after a dialog does not save it on the automatic return to the marker")
+{
+    Slot slot;
+    auto player = mountains();
+    REQUIRE(checkpoints::save(slot.file, player, 6383));
+    REQUIRE(checkpoints::load(slot.file, player));
+    checkpoints::Visits visits(slot.file, player);
+    player.visitTrigger(29);
+    player.mShowedDialogs = {29};
+    player.ressurectPlayer();
+    visits.respawn();
+    player.mCanRessurect = false;
+    visits.update(6383);
+    PlayerInfo restart;
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mShowedDialogs.empty());
+    CHECK(restart.mLivesCount == 3);
+    visits.update(0);
+    visits.update(6383);
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mShowedDialogs == player.mShowedDialogs);
+    CHECK(restart.mLivesCount == 2);
+}
+
+TEST_CASE("A failed write leaves the respawn available and retries on the next visit")
+{
+    Slot slot;
+    auto player = castle();
+    REQUIRE(checkpoints::save(slot.file, player, 4090));
+    REQUIRE(checkpoints::load(slot.file, player));
+    checkpoints::Visits visits(slot.file, player);
+    player.mLastSavePoint = {3185.f, 2993.f};
+    const auto previous = slot.home / "previous";
+    fs::rename(slot.file, previous);
+    REQUIRE(fs::create_directory(slot.file));
+    visits.update(4091);
+    CHECK(player.mCheckpoint == 4090);
+    CHECK(player.mLastSavePoint.x == 3185.f);
+    CHECK(player.mLastSavePoint.y == 2993.f);
+    REQUIRE(fs::remove(slot.file));
+    fs::rename(previous, slot.file);
+    visits.update(4091);
+    PlayerInfo restart;
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mCheckpoint == 4090);
+    visits.update(0);
+    visits.update(4091);
+    CHECK(player.mCheckpoint == 4091);
+    REQUIRE(checkpoints::load(slot.file, restart));
+    CHECK(restart.mCheckpoint == 4091);
 }
 
 TEST_CASE("Castle saves require a known checkpoint outside an active fight")
@@ -187,7 +275,11 @@ TEST_CASE("Damage and incomplete writes never replace a playable checkpoint")
     REQUIRE(checkpoints::load(slot.file, player));
     CHECK(player.mCheckpoint == 4090);
     CHECK(player.mLivesCount == 3);
-    // A valid checksum cannot turn an arena landing into a campaign checkpoint.
+    // Both records have valid checksums. Only the keep is a campaign checkpoint.
+    std::ofstream(slot.file, std::ios::binary) << "TIMLE1 3 6383 3 000001110111100000 0 0 0 1683251436\n";
+    PlayerInfo keep;
+    REQUIRE(checkpoints::load(slot.file, keep));
+    CHECK(keep.mCheckpoint == 6383);
     const std::string king = "TIMLE1 3 6372 3 000001110111100000 0 0 0 1140761792\n";
     auto changed = bytes;
     const auto offset = changed.find("4090");
