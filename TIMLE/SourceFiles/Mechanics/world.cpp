@@ -1288,14 +1288,6 @@ void World::handleCollisions(const float dt)
             {
                 if (_playerHero->mHitpoints > 0)
                 {
-                    if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
-                        (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
-                    {
-                        (*it)->mIsBack = true;
-                        (*it)->dx = -(*it)->dx;
-                        (*it)->mSprite.scale(-1.f, 1.f);
-                    }
-                    
                     (*it)->mIsAttacked = true;
                     (*it)->mCurrentFrame = 0.f;
                     

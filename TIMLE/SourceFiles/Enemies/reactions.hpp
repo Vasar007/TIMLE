@@ -39,6 +39,16 @@ namespace reactions
         });
     }
 
+    inline bool canStartChase(const sf::FloatRect& body, const std::vector<sf::FloatRect>& solids)
+    {
+        const float center = body.left + body.width / 2.f;
+        const float feet = body.top + body.height;
+        return std::any_of(solids.begin(), solids.end(), [center, feet](const auto& rect)
+        {
+            return rect.top == feet && rect.contains(center, feet);
+        });
+    }
+
     // The patrol floor bounds the descent. Solids are in left-to-right order.
     inline std::optional<float> nextFeet(const sf::FloatRect& body, float nextX, float floor,
                                          float tile, const std::vector<sf::FloatRect>& solids)

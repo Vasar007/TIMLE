@@ -102,7 +102,8 @@ void Enemy::pursue(const sf::FloatRect& hero, int facing)
 
     const float targetX = hero.left + hero.width / 2.f;
     if (canReact() && !mIsAttacked && mOnGround && (targetX - getCenter().x) * facing > 0.f &&
-        !getRect().intersects(hero) && reactions::nearby(getRect(), hero, mMap->objects))
+        !getRect().intersects(hero) && (mTerrain.empty() || reactions::canStartChase(getRect(), mTerrain)) &&
+        reactions::nearby(getRect(), hero, mMap->objects))
     {
         face(targetX);
         mPursuing = true;

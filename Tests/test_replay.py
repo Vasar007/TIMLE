@@ -812,6 +812,9 @@ class ReplayTests(unittest.TestCase):
         run = self.play_moves("distant", "2:at:1760,4753", (1, "Right,Space"), (89, "-"))
         with (run / "trace.txt").open() as trace:
             rows = [parse_state(line) for line in trace]
+        # Before the first direction key, the idle hero faces right.
+        near = [enemy_on_floor(row, 8, 4783, 1700, 1750) for row in rows[1:3]]
+        self.assertAlmostEqual(near[1].x - near[0].x, 1.8, delta=0.01)
         hit = next(i for i, row in enumerate(rows) if re.search(r"8@19[\d.]+,4756:50,", row["actors"]))
         for row in rows[hit:hit + 5]:
             far = re.search(r"8@(2[12][\d.]+),4756:75,", row["actors"])

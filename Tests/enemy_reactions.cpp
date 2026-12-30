@@ -55,3 +55,11 @@ TEST_CASE("A patrol cannot cross a gap or climb through a ceiling or wall")
     ground[1] = {80, 63, 20, 17};
     CHECK_FALSE(reactions::nextFeet(body, 42, 80, 16, ground));
 }
+
+TEST_CASE("A commander above the stairwell keeps patrolling until the floor supports a chase")
+{
+    const std::vector<sf::FloatRect> ground{{3296, 5055, 4, 18}, {3376, 5055, 60, 17}};
+    CHECK_FALSE(reactions::canStartChase({3330, 5028, 40, 27}, ground));
+    CHECK_FALSE(reactions::canStartChase({3355, 5028, 40, 27}, ground));
+    CHECK(reactions::canStartChase({3356, 5028, 40, 27}, ground));
+}
