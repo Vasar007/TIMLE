@@ -73,6 +73,23 @@ and release the left mouse button on it.
 On the tower stairs, hold Left or Right to climb. At a landing, hold
 Down with the direction key to take the stairs back down.
 
+Select `Играть` to start a new game. The first successful checkpoint
+save in the new game replaces the old save.
+To resume a saved game, press Down once and select `Продолжить`.
+This button appears only if the game can read a valid checkpoint.
+
+The game saves after the conversation with Heinrich and after the return
+from the golem's pedestal. It also saves at the next level entrance and
+at checkpoints in the castle and mountains. If you earn a rune and
+return to the same checkpoint, the game saves the rune there.
+Death and Game Over leave the last save intact. The ending clears it.
+The game keeps the hero's remaining lives, quests, choices, runes and
+completed dialogs. Ordinary enemies return when the level loads.
+
+On Linux, the game uses `$XDG_DATA_HOME/TIMLE/checkpoint` or
+`$HOME/.local/share/TIMLE/checkpoint`. On Windows, it uses
+`%LOCALAPPDATA%\TIMLE\checkpoint`. Developer builds ignore player saves.
+
 Resize the window by its edges. Press F11 to switch to fullscreen or
 return to the previous window size and position. If the resolution list
 is open, close it before you press F11. If the window loses focus,
@@ -102,6 +119,18 @@ must have focus before the test continues.
 ```sh
 sudo apt-get install xvfb xauth xdotool libgl1-mesa-dri
 LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a bash Tests/menu.sh out/game
+```
+
+To test a restart, use the normal Linux installation. This test creates
+a temporary home with a save at the castle cellar door. It selects
+`Продолжить`, presses E and waits for checkpoint 4091. It restarts the
+game, clicks `Продолжить` and takes the door back to checkpoint 4090.
+It starts a new game and makes sure that the castle save survives.
+A separate save tests the closed gate after the golem fight.
+The last run tests the menu with a damaged save.
+
+```sh
+LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a bash Tests/restart.sh out/game
 ```
 
 [![CodeFactor](https://www.codefactor.io/repository/github/vasar007/TIMLE/badge)](https://www.codefactor.io/repository/github/vasar007/TIMLE)

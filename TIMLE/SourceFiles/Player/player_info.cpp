@@ -201,6 +201,7 @@ void PlayerInfo::resetLevel()
     setPlayer(nullptr);
     mLivesCount = 3;
     mLastSavePoint = {0.f, 0.f};
+    mCheckpoint = 0;
     mNumberOfDoor = {};
     mTransitPos = {};
     mCanRessurect = false;
@@ -273,6 +274,28 @@ void PlayerInfo::defeatCastleGuard(int id)
         _defeatedGuards.insert(id);
         updateCastleFights();
     }
+}
+
+bool PlayerInfo::guardDefeated(int id) const
+{
+    if (_currentLevelNumber == 3)
+    {
+        return id == RuneGuard && mQuests.at(Quest::FinalRune);
+    }
+    if (_currentLevelNumber != 2)
+    {
+        return false;
+    }
+    if (id == RuneBearer)
+    {
+        return mQuests.at(Quest::GolemRune);
+    }
+    if (id == fireGuard)
+    {
+        return mQuests.at(Quest::ClearedFireHall);
+    }
+    return mQuests.at(Quest::TowerRune) &&
+           std::find(std::begin(towerGuards), std::end(towerGuards), id) != std::end(towerGuards);
 }
 
 void PlayerInfo::updateCastleFights()

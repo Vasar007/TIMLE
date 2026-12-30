@@ -43,6 +43,7 @@ class Player final : public Entity
 
         std::size_t mCounter;
         std::size_t mDialogNumber;
+        int         mCheckpointContact = 0;
         std::size_t mMaxHitpoints;
 
         bool        mIsShoot; 
@@ -81,6 +82,7 @@ class Player final : public Entity
                     PlayerInfo& playerInfo);
 
         void arriveAtDoor(float left, float top) noexcept;
+        bool atGolemLanding() const;
         void update(const float dt) override;
 #ifdef TIMLE_DEVELOPER
         void teleport(sf::Vector2f position);

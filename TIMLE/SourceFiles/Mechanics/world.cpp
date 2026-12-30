@@ -1,4 +1,5 @@
 ﻿#include <algorithm>
+#include <iostream>
 #include <limits>
 #include <string>
 #include <utility>
@@ -50,6 +51,9 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
 , _currentLevelNumber(_level->level_number)
 , _playerHero(nullptr)
 , _playerInfo(playerInfo)
+#ifndef TIMLE_DEVELOPER
+, _checkpointVisits(checkpoints::playerFile(), playerInfo)
+#endif
 , _lifeBar(nullptr)
 , _debug(debugMode == State::DebugMode::DebugOn)
 , _worldContext(textures, fonts, _currentLevelNumber, *_level, _debug)
@@ -199,6 +203,10 @@ void World::update(sf::Time dt)
     // Updates player's lifebar.
     _lifeBar->update(_playerHero->mHitpoints);
 
+#ifndef TIMLE_DEVELOPER
+    const bool respawning = _playerInfo.mCanRessurect;
+    const bool finishedHeinrich = _currentLevelNumber == 1 && _playerInfo.mDialogNumber == 6;
+#endif
     _playerHero->update(static_cast<float>(dt.asMilliseconds()));
     if (_currentLevelNumber == 3 && _playerHero->y >= _level->pixelSize().y)
     {
@@ -216,6 +224,39 @@ void World::update(sf::Time dt)
         _playerInfo.visitTrigger(_playerHero->mDialogNumber);
         _playerInfo.showDialog(texts::catalog().select(_playerInfo, _playerHero->mDialogNumber));
     }
+
+#ifndef TIMLE_DEVELOPER
+    int contact = _playerHero->mCheckpointContact;
+    if (_currentLevelNumber == 1)
+    {
+        // The pedestal is inside the arena. Wait for the teleport back to the surface.
+        if (_playerHero->atGolemLanding())
+        {
+            contact = checkpoints::Golem;
+        }
+        else if (finishedHeinrich)
+        {
+            contact = checkpoints::Heinrich;
+        }
+        if (contact == _playerInfo.mCheckpoint)
+        {
+            contact = 0;
+        }
+    }
+    if (_playerHero->mHitpoints <= 0 || _playerInfo.mDialogNumber || _playerInfo.mDoTransit ||
+        _playerInfo.mNeedTransit || _playerHero->mIsRichedEnd)
+    {
+        contact = 0;
+    }
+    if (respawning)
+    {
+        _checkpointVisits.respawn();
+    }
+    else
+    {
+        _checkpointVisits.update(contact);
+    }
+#endif
 }
 
 bool World::nearLever() const
@@ -679,13 +720,34 @@ void World::buildScene()
             {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
         _playerHero->x = position.x;
         _playerHero->y = position.y;
-        // A paused scene must show the landing before the first update.
-        _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
-        setPlayerCoordinateForView(position.x, position.y);
-        _worldContext.applyScene(_playerInfo);
         _playerInfo.scene.reset();
     }
+#else
+    if (_currentLevelNumber == 1 && _playerInfo.mCheckpoint)
+    {
+        _playerHero->x = _playerInfo.mLastSavePoint.x;
+        _playerHero->y = _playerInfo.mLastSavePoint.y;
+        _playerHero->mActivatedGate = _playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM);
+        _playerHero->mHasTeleported = _playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune);
+    }
+    else if (_playerInfo.mCheckpoint)
+    {
+        for (const auto& marker : _level->get_objects("checkpoint"))
+        {
+            if (marker.id == _playerInfo.mCheckpoint && _playerInfo.canSaveAt(marker.type))
+            {
+                _playerHero->x = marker.rect.left;
+                _playerHero->y = marker.rect.top + marker.rect.height - _playerHero->mHeight;
+                break;
+            }
+        }
+    }
 #endif
+    // A pause can arrive before the first world update, including on Continue.
+    _playerHero->mSprite.setPosition(_playerHero->x + HeroWidth / 2.f - 13.f,
+                                     _playerHero->y + HeroHeight / 2.f - 10.f);
+    setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
+    _worldContext.applyScene(_playerInfo);
     _playerInfo.setPlayer(_playerHero.get());
 
     _lifeBar = std::make_unique<LifeBar>(
@@ -697,6 +759,28 @@ void World::buildScene()
 
     // Add objects and enemies.
     addObjects();
+#ifndef TIMLE_DEVELOPER
+    std::clog << "Level " << _currentLevelNumber << " starts at " << _playerHero->x << ','
+              << _playerHero->y << '.' << std::endl;
+#endif
+}
+
+void World::addClosedGate(Entity& gate)
+{
+    gate.mIsSpawn = true;
+    object solid;
+    solid.id = -static_cast<int>(_level->objects.size()) - 1;
+    solid.name = "solid";
+    solid.type = gate.type;
+    solid.sprite = gate.mSprite;
+    solid.rect = gate.getRect();
+    _level->objects.push_back(solid);
+    _playerHero->mLevelObjects.emplace_back(std::move(solid));
+#ifndef TIMLE_DEVELOPER
+    const auto& barrier = _playerHero->mLevelObjects.back();
+    std::clog << "Gate " << gate.mMapId << " is " << barrier.name << " at " << barrier.rect.left << ','
+              << barrier.rect.top << " (" << barrier.rect.width << 'x' << barrier.rect.height << ").\n";
+#endif
 }
 
 void World::addObjects()
@@ -725,6 +809,10 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDarkSoldier"))
     {
+        if (_playerInfo.guardDefeated(object.id))
+        {
+            continue;
+        }
         _entities.emplace_back(
             std::make_unique<DarkSoldier>(Type::ID::DarkSoldier,  _textures, _fonts, *_level,
                                           object.rect.left, object.rect.top, 
@@ -825,12 +913,10 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDwarvenCommanderM"))
     {
-#ifdef TIMLE_DEVELOPER
-        if (_playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
+        if (_currentLevelNumber == 1 && _playerInfo.mQuests.at(PlayerInfo::Quest::KillDwarvenCommanderM))
         {
             continue;
         }
-#endif
         std::unique_ptr<Entity> dwarf = std::make_unique<Dwarf>(
             Type::ID::DwarvenCommander, _textures, _fonts, *_level,
             object.rect.left, object.rect.top, 
@@ -853,8 +939,7 @@ void World::addObjects()
 
     for (const auto& object : _level->get_objects("enemyDarkArcher"))
     {
-        if (_currentLevelNumber == 2 && object.id == PlayerInfo::RuneBearer &&
-            _playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
+        if (_playerInfo.guardDefeated(object.id))
         {
             continue;
         }
@@ -897,11 +982,17 @@ void World::addObjects()
     // Add closing gates, not enemy.
     for (const auto& object : _level->get_objects("gateC"))
     {
-        _entities.emplace_back(
-            std::make_unique<Gate>(Type::ID::ClosingGate, _textures, _fonts, *_level,
-                                   object.rect.left, object.rect.top, 16, object.type)
-        );
-        _entities.back()->mMapId = object.id;
+        auto gate = std::make_unique<Gate>(Type::ID::ClosingGate, _textures, _fonts, *_level,
+                                           object.rect.left, object.rect.top, 16, object.type);
+        gate->mMapId = object.id;
+        if (_currentLevelNumber == 1 && object.id == 678 && _playerHero->mHasTeleported)
+        {
+            gate->close();
+            gate->y = gate->mWaySizeDown;
+            gate->update(0.f);
+            addClosedGate(*gate);
+        }
+        _entities.emplace_back(std::move(gate));
     }
 
     // Add open-closing gates, not enemy.
@@ -1645,6 +1736,13 @@ void World::handleCollisions(const float dt)
         }
 #endif
         /// If faced two objects: Player and DialogPerson...
+#ifndef TIMLE_DEVELOPER
+        if (_currentLevelNumber == 1 && (*it)->mTypeID == Type::ID::Heinrich &&
+            playerRect.intersects((*it)->getRect()))
+        {
+            _playerHero->mCheckpointContact = checkpoints::Heinrich;
+        }
+#endif
         if (_currentLevelNumber == 1 && playerRect.intersects((*it)->getRect()) &&
             ((*it)->mTypeID == Type::ID::Oswald ||
             (*it)->mTypeID == Type::ID::Heinrich) && !(*it)->mIsEnd &&
@@ -1692,19 +1790,7 @@ void World::handleCollisions(const float dt)
             (*it)->mIsEnd && !(*it)->mIsSpawn &&
             _playerHero->mHitpoints > 0)
         {
-            (*it)->mIsSpawn = true;
-
-            // Temporary object.
-            object tempObject;
-            tempObject.id = -static_cast<int>(_level->objects.size()) - 1;
-            tempObject.name = "solid";
-            tempObject.type = (*it)->type;
-            tempObject.sprite = (*it)->mSprite;
-
-            tempObject.rect = sf::FloatRect((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth),
-                                            static_cast<float>((*it)->mHeight));
-            _level->objects.push_back(tempObject);
-            _playerHero->mLevelObjects.emplace_back(std::move(tempObject));
+            addClosedGate(**it);
         }
 
         /// Collision detection between objects.

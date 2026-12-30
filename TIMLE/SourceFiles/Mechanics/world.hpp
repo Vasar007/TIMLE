@@ -17,6 +17,7 @@
 #include "Mechanics/resource_identifiers.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Mechanics/world_context.hpp"
+#include "Player/checkpoints.hpp"
 #include "Player/player.hpp"
 #include "Player/player_info.hpp"
 #include "Projectiles/projectile.hpp"
@@ -49,6 +50,9 @@ class World final : private sf::NonCopyable
         sf::Vector2f                       _position;
         std::unique_ptr<Player>            _playerHero;
         PlayerInfo&                        _playerInfo;
+#ifndef TIMLE_DEVELOPER
+        checkpoints::Visits                _checkpointVisits;
+#endif
         std::unique_ptr<LifeBar>           _lifeBar;
         std::unique_ptr<LifeBar>           _runeGuardBar;
 
@@ -92,6 +96,8 @@ class World final : private sf::NonCopyable
 
         void          addObjects();
         void          updateDoorContact();
+
+        void          addClosedGate(Entity& gate);
 
         bool          nearLever() const;
         void          drawThroneObjects();

@@ -4,10 +4,16 @@ set -euo pipefail
 
 cd "${1:?pass the game install directory}"
 
+# The ordinary client reads the save on entry to the menu.
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+test_home=$(mktemp -d)
+export HOME="$test_home" XDG_DATA_HOME="$test_home/data"
+trap 'rm -rf -- "$test_home"' EXIT
+
 start_game() {
     timeout -k 2s 30s ./TIMLE &
     game=$!
-    trap 'kill "$game" 2>/dev/null || true; wait "$game" 2>/dev/null || true' EXIT
+    trap 'kill "$game" 2>/dev/null || true; wait "$game" 2>/dev/null || true; rm -rf -- "$test_home"' EXIT
     window=$(timeout 15s xdotool search --sync --onlyvisible --classname '^TIMLE$')
     timeout 5s xdotool windowfocus --sync "$window"
 }
@@ -15,7 +21,7 @@ start_game() {
 wait_for_quit() {
     local status=0
     wait "$game" || status=$?
-    trap - EXIT
+    trap 'rm -rf -- "$test_home"' EXIT
     if (( status == 124 )); then
         echo "Timed out waiting for TIMLE to quit after $1." >&2
     fi
