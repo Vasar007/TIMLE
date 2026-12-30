@@ -1,4 +1,5 @@
-﻿#include <iostream>
+﻿#include <algorithm>
+#include <iostream>
 
 #include "Player/player.hpp"
 
@@ -210,8 +211,56 @@ void Player::control(const float dt)
     }
 }
 
-void Player::checkCollisionWithMap(const float Dx, const float Dy)
+bool Player::canStepOnto(const sf::FloatRect& step, float previousX) const
 {
+    // The highest stair entrance rises 7 pixels. The next clear ledge rises 10.
+    constexpr float maxRise = 7.f;
+    const auto body = getRect();
+    const float feet = body.top + body.height;
+    const float rise = feet - step.top;
+    if (rise <= 0.f || rise > maxRise)
+    {
+        return false;
+    }
+
+    const bool right = x > previousX;
+    const float edge = right ? step.left : step.left + step.width;
+    if (right ? previousX + body.width > edge : previousX < edge)
+    {
+        return false;
+    }
+
+    // The raised body must fit both before and after the horizontal move.
+    const float left = std::min(previousX, x);
+    const sf::FloatRect path(left, step.top - body.height,
+                             body.width + (std::max(previousX, x) - left), body.height);
+    bool connected = false;
+    for (const auto& obstacle : mLevelObjects)
+    {
+        if (obstacle.name != "solid" && obstacle.name != "rock")
+        {
+            continue;
+        }
+        const auto& rect = obstacle.rect;
+        if (path.intersects(rect))
+        {
+            return false;
+        }
+
+        // A wide body can overlap both sides of a gap. Require adjoining floors.
+        if (obstacle.name == "solid" && rect.top == feet &&
+            rect.left < previousX + body.width && rect.left + rect.width > previousX &&
+            rect.left <= edge && rect.left + rect.width >= edge)
+        {
+            connected = true;
+        }
+    }
+    return connected;
+}
+
+void Player::checkCollisionWithMap(const float Dx, const float Dy, float previousX)
+{
+    bool walking = mOnGround && dy >= 0.f && x != previousX && mOnPlatform == 0.f;
     mDialogNumber = 0;
 
     bool transitFound = false;
@@ -226,6 +275,13 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy)
             // Если встретили препятствие
             if (object.name == "solid" || object.name == "rock")
             {
+                if (walking && object.name == "solid" && canStepOnto(object.rect, previousX))
+                {
+                    y = object.rect.top - mHeight;
+                    walking = false;
+                    continue;
+                }
+                walking = false;
                 if (Dy > 0.f)
                 {
                     y = object.rect.top - mHeight;
@@ -365,6 +421,7 @@ void Player::update(const float dt)
         doDelay(dt, _needFirstMiniDelay, _hadFirstMiniDelay);
     }
 
+    const float previousX = x;
     switch (mTypeID)
     {
         case Type::ID::Archer:
@@ -416,11 +473,11 @@ void Player::update(const float dt)
             }
 
             // Обрабатываем столкновения по x
-            checkCollisionWithMap(dx, 0.f);
+            checkCollisionWithMap(dx, 0.f, previousX);
             y += dy * dt;
         
             // Обрабатываем столкновения по y
-            checkCollisionWithMap(0.f, dy);
+            checkCollisionWithMap(0.f, dy, x);
 
             // Обнуляем скорость, чтобы объект остановился
             if (!mIsMove)
