@@ -143,6 +143,25 @@ Use `1:golem` for the checkpoint after the golem fight. A position
 needs solid ground and space for the hero. If the center of an object is blocked,
 the game can place the hero nearby.
 
+## Walk up the stairs in level 3
+
+The [contributor map](https://github.com/Vasar007/TIMLE/issues/34#issuecomment-497723056)
+uses the original tile sheet. It adds a third map hash, so start a new
+recording from the input script. The isolated start does not count
+as a run from the title.
+
+```sh
+./TIMLE --record 42 mountains --scene 3
+printf 'timle.input 1 42\n2 - -\n369 Left -\n10 - -\n' > left.input
+printf 'timle.input 1 42\n2 - -\n74 Right -\n10 - -\n' > right.input
+./TIMLE --play left.input climb-left --scene 3:at:6140,4290 --capture 371
+./TIMLE --play right.input climb-right --scene 3:at:6048,3842 --capture 76
+```
+
+The left flight crosses objects 5049 to 5047. The right flight uses
+rectangles that Tiled rotates 180 degrees around the object origin.
+Both climbs need only a direction key.
+
 ## Read a difference
 
 The run directory contains `run.txt` with the build revision,

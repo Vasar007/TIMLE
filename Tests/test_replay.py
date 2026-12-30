@@ -334,6 +334,26 @@ class ReplayTests(unittest.TestCase):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
 
+    def test_third_level_stairs_work_in_both_directions(self):
+        for start, direction, ticks, top_x, top_y, steps in (
+            ("6140,4290", "Left", 369, 5609, 3794, {5047, 5048, 5049}),
+            ("6048,3842", "Right", 74, 6155, 3778, {6308, 6309, 6310, 6311}),
+        ):
+            with self.subTest(start=start, direction=direction):
+                run = self.play_moves(direction, "3:at:" + start, (ticks, direction), (10, "-"))
+                landing = state(run, ticks + 2)
+                self.assertEqual(landing["level"], "3")
+                self.assertEqual(landing["ground"], "1")
+                self.assertEqual(float(landing["y"]), top_y)
+                self.assertAlmostEqual(float(landing["x"]), top_x, delta=1)
+                contacts = set()
+                with (run / "trace.txt").open() as trace:
+                    for row in trace:
+                        contacts.update(int(token) for token in parse_state(row)["contacts"].split(",")
+                                        if token)
+                self.assertTrue(steps.issubset(contacts), steps - contacts)
+                self.play(direction + "-repeat", "--replay", run)
+
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (
             ("2:at:3247,2993", "Right", 51, 3320, 2977),
