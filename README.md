@@ -118,10 +118,10 @@ On Ubuntu 24.04, run the installed game on a virtual display from the
 repository root. Use a private display without a window manager. The test
 focuses the game window before it sends keys. It tests keyboard navigation,
 resizing, F11, fullscreen in Settings and a click on Quit. Each new window
-must have focus before the test continues.
+must have focus and show the rider from the title picture as its icon.
 
 ```sh
-sudo apt-get install xvfb xauth xdotool libgl1-mesa-dri
+sudo apt-get install xvfb xauth xdotool x11-utils python3-pil libgl1-mesa-dri
 LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a bash Tests/menu.sh out/game
 ```
 

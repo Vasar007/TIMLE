@@ -5,6 +5,7 @@
 #include <optional>
 
 #include <SFML/Audio/SoundBuffer.hpp>
+#include <SFML/Graphics/Image.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Text.hpp>
 #include <SFML/System/Clock.hpp>
@@ -42,6 +43,7 @@ class Application
          * \brief Active window to using.
          */
         sf::RenderWindow                    _window;
+        sf::Image                           _windowIcon;
         std::optional<sf::Vector2u>         _windowedSize;
         sf::Vector2i                        _windowedPosition;
         sf::Clock                           _frameClock;
