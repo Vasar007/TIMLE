@@ -1196,6 +1196,87 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual((pose.left, pose.top), (1869, dead_row))
                 self.assertEqual(float(row["y"]), 2659)
 
+    def test_gray_shaft_requires_a_jump_and_retries_on_the_ledge(self):
+        fall = self.play_moves("fall", "3:at:4850,3730", (50, "Right"), (210, "-"))
+        self.assertLessEqual(int(state(fall, 52)["hp"]), 0)
+        retry = state(fall, 262)
+        self.assertEqual((retry["lives"], retry["x"], retry["y"]), ("2", "4840", "3730"))
+        jump = self.play_moves("jump", "3:at:4840,3730", (10, "Right"), (1, "Right,Up"),
+                               (29, "Right"), (1, "Right,Up"), (31, "Right"), (10, "-"))
+        landing = state(jump, 84)
+        self.assertEqual((landing["lives"], landing["y"], landing["ground"]), ("3", "3698", "1"))
+        self.assertIn("4357", landing["contacts"].split(","))
+
+    def test_gray_climb_is_open_but_neither_shortcut_door_opens_early(self):
+        for door, start in ((5334, "6678,4226"), (5335, "7638,3954"), (5336, "4598,2898")):
+            with self.subTest(door=door):
+                run = self.play_moves(str(door), "3:at:" + start, (1, "E"), (75, "-"))
+                self.assertIn(str(door), state(run, 2)["contacts"].split(","))
+                after = state(run, 78)
+                self.assertEqual(after["lever"], "0")
+                self.assertEqual(after["scenes"], "/Game")
+                if door == 5336:
+                    self.assertEqual(after["door"], "5337")
+                else:
+                    self.assertEqual(after["door"], "0")
+                    self.assertIn(str(door), after["contacts"].split(","))
+
+    def test_lever_needs_a_fresh_press_to_take_the_return_door(self):
+        run = self.play_moves("lever", "3:at:7450,3938", (1, "E"), (125, "Right,E"),
+                              (12, "-"), (1, "E"), (75, "-"))
+        self.assertEqual(state(run, 2)["leverReady"], "1")
+        pulled = state(run, 3)
+        self.assertEqual((pulled["leverReady"], pulled["lever"]), ("0", "1"))
+        waiting = state(run, 140)
+        self.assertEqual((waiting["door"], waiting["scenes"]), ("5335", "/Game"))
+        arrival = state(run, 216)
+        self.assertEqual((arrival["door"], arrival["lever"]), ("5334", "1"))
+        self.assertEqual(arrival["checkpoint"], "6664,4226")
+        self.play("repeat", "--replay", run)
+
+    def test_rune_guard_blocks_the_hall_until_the_hero_shoots(self):
+        for action in ("Right,Up", "Space"):
+            script = self.root / f"{action}.input"
+            script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n" + f"480 {action} -\n")
+            run = self.play(action, "--play", script, "--scene", "3:at:9152,1186")
+            self.assertEqual(state(run, 2)["dialog"], "29")
+            after = state(run, 483)
+            if action == "Space":
+                self.assertEqual((after["rune"], after["dialog"]), ("1", "30"))
+            else:
+                self.assertEqual(after["rune"], "0")
+                self.assertLessEqual(float(after["x"]), 9292)
+                self.assertEqual(after["end"], "0")
+
+    def test_king_attacks_and_resets_outside_the_arena_on_retry(self):
+        script = self.root / "king.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - P\n1 - Return\n1 - Down,Return\n"
+                          "1050 - -\n")
+        run = self.play("king", "--play", script, "--scene", "3:at:12864,1490")
+        self.assertEqual(state(run, 2)["dialog"], "31")
+        self.assertEqual(state(run, 3)["scenes"], "/Game/Dialog/Pause")
+        self.assertEqual(state(run, 4)["scenes"], "/Game/Dialog")
+        self.assertLess(int(state(run, 350)["hp"]), 1000)
+        retry = state(run, 1055)
+        self.assertEqual((retry["lives"], retry["kingDefeated"]), ("2", "0"))
+        self.assertEqual((retry["x"], retry["y"]), ("12968", "1490"))
+        self.assertEqual(retry["golem"], "400,12656,1460,0")
+
+    def test_king_takes_arrow_damage_and_the_exit_still_needs_the_rune(self):
+        script = self.root / "fight.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n90 Right -\n1 Left -\n"
+                          "1250 Space -\n")
+        run = self.play("fight", "--play", script, "--scene", "3:at:12864,1490")
+        health = int(state(run, 350)["golem"].split(",")[0])
+        self.assertTrue(0 < health < 400)
+        win = state(run, 1344)
+        self.assertEqual((win["kingDefeated"], win["dialog"]), ("1", "32"))
+        self.assertEqual(win["rune"], "0")
+        terrace = self.play_moves("terrace", "3:at:13480,1362", (95, "Right"))
+        end = state(terrace, 97)
+        self.assertIn("6388", end["contacts"].split(","))
+        self.assertEqual((end["x"], end["scenes"], end["end"]), ("13580", "/Game", "0"))
+
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (
             ("2:at:3247,2993", "Right", 51, 3320, 2977),

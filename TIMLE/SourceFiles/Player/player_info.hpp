@@ -2,6 +2,7 @@
 
 #include <map>
 #include <set>
+#include <string>
 
 #include <SFML/Window/Event.hpp>
 
@@ -41,7 +42,8 @@ class PlayerInfo final
         {
             GameRunning,
             LevelComplete,
-            GameOver
+            GameOver,
+            CampaignComplete
         };
 
         /**
@@ -69,7 +71,12 @@ class PlayerInfo final
             FightTower,
             TowerRune,
             FightFireHall,
-            ClearedFireHall
+            ClearedFireHall,
+            PulledLever,
+            FightRuneGuard,
+            FinalRune,
+            FightKing,
+            DefeatedKing
         };
 
         /**
@@ -335,6 +342,11 @@ class PlayerInfo final
         static constexpr int RuneBearer = 4076;
         static constexpr int FireHallEntrance = 4078;
         static constexpr int FireHallExit = 3711;
+        static constexpr int RuneGuard = 6357;
+        static constexpr int King = 6361;
+        static constexpr int Ending = 33;
+        bool              sealClosed(const std::string& type) const;
+        bool              canSaveAt(const std::string& type) const;
         void              visitTrigger(std::size_t trigger);
         void              defeatCastleGuard(int id);
         bool              canUseDoor(int id) const;

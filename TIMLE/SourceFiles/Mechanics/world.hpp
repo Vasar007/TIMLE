@@ -50,12 +50,15 @@ class World final : private sf::NonCopyable
         std::unique_ptr<Player>            _playerHero;
         PlayerInfo&                        _playerInfo;
         std::unique_ptr<LifeBar>           _lifeBar;
+        std::unique_ptr<LifeBar>           _runeGuardBar;
 
         std::list<std::unique_ptr<Entity>> _entities;
         std::list<std::unique_ptr<Effect>> _effects;
         std::list<std::unique_ptr<Projectile>> _guidedProjectiles;
         std::vector<object>                _objects;
         std::vector<object>                _doors;
+        std::vector<object>                _seals;
+        sf::Sprite                         _lever;
         std::vector<WorldContext::SpawnPoint> _enemySpawnPoints; // Not using now.
 
         std::vector<sf::RectangleShape>    _debugRectsToDraw;
@@ -89,6 +92,9 @@ class World final : private sf::NonCopyable
 
         void          addObjects();
         void          updateDoorContact();
+
+        bool          nearLever() const;
+        void          drawThroneObjects();
 
         void          addEnemy(const Type::ID type, const float relX, const float relY);
 

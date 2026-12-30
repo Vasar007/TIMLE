@@ -23,7 +23,12 @@ const std::map<PlayerInfo::Quest, bool> PlayerInfo::_defaultQuestValues{
     { Quest::FightTower,            false },
     { Quest::TowerRune,             false },
     { Quest::FightFireHall,         false },
-    { Quest::ClearedFireHall,       false }
+    { Quest::ClearedFireHall,       false },
+    { Quest::PulledLever,           false },
+    { Quest::FightRuneGuard,        false },
+    { Quest::FinalRune,             false },
+    { Quest::FightKing,             false },
+    { Quest::DefeatedKing,          false }
 };
 const std::map<PlayerInfo::Solution, std::size_t> PlayerInfo::_defaultSolutionValues{
     { Solution::LootKnightAndDwarven, 0 },
@@ -183,6 +188,10 @@ void PlayerInfo::resetData()
 
 void PlayerInfo::advanceLevel()
 {
+    if (_currentLevelNumber >= 3)
+    {
+        return;
+    }
     ++_currentLevelNumber;
     resetLevel();
 }
@@ -203,6 +212,18 @@ void PlayerInfo::resetLevel()
 
 void PlayerInfo::visitTrigger(std::size_t trigger)
 {
+    if (_currentLevelNumber == 3)
+    {
+        if (trigger == 29 && !mQuests.at(Quest::FinalRune))
+        {
+            mQuests.at(Quest::FightRuneGuard) = true;
+        }
+        if (trigger == 31 && !mQuests.at(Quest::DefeatedKing))
+        {
+            mQuests.at(Quest::FightKing) = true;
+        }
+        return;
+    }
     if (_currentLevelNumber == 1 && trigger == 9 && mQuests.at(Quest::KillGolemDark))
     {
         mQuests.at(Quest::GolemRune) = true;
@@ -224,6 +245,20 @@ void PlayerInfo::visitTrigger(std::size_t trigger)
 
 void PlayerInfo::defeatCastleGuard(int id)
 {
+    if (_currentLevelNumber == 3)
+    {
+        if (id == RuneGuard && mQuests.at(Quest::FightRuneGuard))
+        {
+            mQuests.at(Quest::FightRuneGuard) = false;
+            mQuests.at(Quest::FinalRune) = true;
+        }
+        if (id == King && mQuests.at(Quest::FightKing))
+        {
+            mQuests.at(Quest::FightKing) = false;
+            mQuests.at(Quest::DefeatedKing) = true;
+        }
+        return;
+    }
     if (_currentLevelNumber != 2)
     {
         return;
@@ -256,8 +291,39 @@ void PlayerInfo::updateCastleFights()
 
 bool PlayerInfo::canUseDoor(int id) const
 {
+    if (_currentLevelNumber == 3)
+    {
+        if (id == 5334 || id == 5335)
+        {
+            return mQuests.at(Quest::PulledLever);
+        }
+        return id != 6284 || mQuests.at(Quest::FinalRune);
+    }
     return _currentLevelNumber != 2 || (id != 3991 && id != 3992 && id != 3994) ||
            mQuests.at(Quest::TowerRune);
+}
+
+bool PlayerInfo::sealClosed(const std::string& type) const
+{
+    if (type == "rune")
+    {
+        return !mQuests.at(Quest::FinalRune);
+    }
+    if (type == "shaft")
+    {
+        return mQuests.at(Quest::FightKing) || mQuests.at(Quest::DefeatedKing);
+    }
+    return type == "throne" && !mQuests.at(Quest::DefeatedKing);
+}
+
+bool PlayerInfo::canSaveAt(const std::string& type) const
+{
+    if (_currentLevelNumber == 3)
+    {
+        return (type != "lever" || mQuests.at(Quest::PulledLever)) &&
+               (type != "rune" || mQuests.at(Quest::FinalRune));
+    }
+    return _currentLevelNumber == 2 && (type != "runes" || canOpenCastleGate(FireHallEntrance));
 }
 
 bool PlayerInfo::canOpenCastleGate(int id) const
@@ -280,6 +346,10 @@ bool PlayerInfo::castleGateClosed(int id) const
 
 bool PlayerInfo::canLeaveLevel() const
 {
+    if (_currentLevelNumber == 3)
+    {
+        return mQuests.at(Quest::FinalRune) && mQuests.at(Quest::DefeatedKing);
+    }
     return _currentLevelNumber != 2 || canOpenCastleGate(FireHallExit);
 }
 
@@ -296,6 +366,13 @@ void PlayerInfo::ressurectPlayer()
 
     --mLivesCount;
     mCanRessurect = true;
+
+    if (_currentLevelNumber == 3)
+    {
+        mQuests.at(Quest::FightRuneGuard) = false;
+        mQuests.at(Quest::FightKing) = false;
+        return;
+    }
 
     if (_currentLevelNumber != 1)
     {

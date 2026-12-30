@@ -267,6 +267,7 @@ Catalog Catalog::load(const std::string& directory)
         "credits.studio", "credits.authors", "credits.first", "credits.second", "credits.third",
         "pause.title", "pause.resume", "pause.menu", "end.game", "end.level",
         "boss.shadow", "boss.golem", "dialog.next", "dialog.skip",
+        "boss.king", "lever.pull",
         "controls.left", "controls.right", "controls.jump", "controls.down", "controls.attack",
         "controls.special", "controls.interact",
         "settings.size", "settings.mode", "settings.volume", "settings.font", "settings.language",

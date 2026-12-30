@@ -21,6 +21,8 @@
   <text id="end.level">Уровень пройден!</text>
   <text id="boss.shadow">Страж крепости</text>
   <text id="boss.golem">Хранитель руны</text>
+  <text id="boss.king">Король Кархаваль</text>
+  <text id="lever.pull">Потянуть рычаг</text>
   <text id="dialog.next">Дальше</text>
   <text id="dialog.skip">Пропустить</text>
   <text id="controls.left">Двигаться влево</text>

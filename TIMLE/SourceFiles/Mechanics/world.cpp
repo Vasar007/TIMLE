@@ -87,6 +87,10 @@ std::size_t World::getLevelNumber() const noexcept
 void World::update(sf::Time dt)
 {
     _debugRectsToDraw.clear();
+    if (_playerInfo.mDoorPressed && nearLever())
+    {
+        _playerInfo.mQuests.at(PlayerInfo::Quest::PulledLever) = true;
+    }
     // Pass the coordinates of the player in the camera control feature.
     setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
     if (_currentLevelNumber == 1)
@@ -162,6 +166,10 @@ void World::update(sf::Time dt)
         {
             _entities.back()->mDamage += 10;
         }
+        if (_playerInfo.mQuests.at(PlayerInfo::Quest::FinalRune))
+        {
+            _entities.back()->mDamage += 10;
+        }
         // Play bullet's sound.
         _sound.play();
     }
@@ -192,16 +200,85 @@ void World::update(sf::Time dt)
     _lifeBar->update(_playerHero->mHitpoints);
 
     _playerHero->update(static_cast<float>(dt.asMilliseconds()));
+    if (_currentLevelNumber == 3 && _playerHero->y >= _level->pixelSize().y)
+    {
+        _playerHero->mHitpoints = 0;
+    }
 
     // Checks collision between different objects.
     handleCollisions(static_cast<float>(dt.asMilliseconds()));
     guideMissiles();
 
     _playerInfo.mDialogNumber = 0;
-    if (_playerHero->mDialogNumber != 0 && _playerHero->mHitpoints > 0)
+    if (_playerHero->mDialogNumber != 0 && _playerHero->mHitpoints > 0 &&
+        (_currentLevelNumber != 3 || !_playerInfo.mDoTransit))
     {
         _playerInfo.visitTrigger(_playerHero->mDialogNumber);
         _playerInfo.showDialog(texts::catalog().select(_playerInfo, _playerHero->mDialogNumber));
+    }
+}
+
+bool World::nearLever() const
+{
+    if (_currentLevelNumber != 3 || _playerHero->mHitpoints <= 0 ||
+        _playerInfo.mQuests.at(PlayerInfo::Quest::PulledLever))
+    {
+        return false;
+    }
+    auto reach = _lever.getGlobalBounds();
+    reach.left -= 16.f;
+    reach.width += 32.f;
+    return reach.intersects(_playerHero->getRect());
+}
+
+void World::drawThroneObjects()
+{
+    for (const auto& seal : _seals)
+    {
+        if (_playerInfo.sealClosed(seal.type))
+        {
+            _window.draw(seal.sprite);
+        }
+    }
+
+    auto lever = _lever;
+    if (_playerInfo.mQuests.at(PlayerInfo::Quest::PulledLever))
+    {
+        // The next tile on the sheet shows the handle tipped the other way.
+        auto tile = lever.getTextureRect();
+        tile.left += tile.width;
+        lever.setTextureRect(tile);
+    }
+    else
+    {
+        for (const auto& door : _doors)
+        {
+            if (door.type == "1")
+            {
+                sf::Sprite bars(_textures.get(Textures::ID::GateDarkRock), {0, 0, 16, 39});
+                bars.setPosition(door.rect.left, door.rect.top);
+                bars.setScale(door.rect.width / 16.f, door.rect.height / 39.f);
+                _window.draw(bars);
+            }
+        }
+    }
+    _window.draw(lever);
+
+    if (_runeGuardBar && _playerInfo.mQuests.at(PlayerInfo::Quest::FightRuneGuard))
+    {
+        _runeGuardBar->draw(_window);
+    }
+
+    if (nearLever())
+    {
+        const auto key = _playerInfo.getAssignedKey(PlayerInfo::Action::UseDoor);
+        sf::Text prompt(texts::ui("key." + utils::toString(key)) + "  " + texts::ui("lever.pull"),
+                        _fonts.get(Fonts::ID::Main), 14);
+        prompt.setOutlineThickness(1.5f);
+        prompt.setOutlineColor(sf::Color::Black);
+        utils::centerOrigin(prompt);
+        prompt.setPosition(lever.getPosition() + sf::Vector2f(8.f, -32.f));
+        _window.draw(prompt);
     }
 }
 
@@ -435,6 +512,10 @@ void World::draw()
     _lifeBar->draw(_window);
 
     _playerHero->draw(_window);
+    if (_currentLevelNumber == 3)
+    {
+        drawThroneObjects();
+    }
 }
 
 bool World::hasAlivePlayer() const
@@ -562,6 +643,24 @@ void World::buildScene()
     if (_currentLevelNumber == 2)
     {
         catalog.select(_playerInfo, 27);
+    }
+    if (_currentLevelNumber == 3)
+    {
+        for (const auto trigger : {30, 32, PlayerInfo::Ending})
+        {
+            catalog.select(_playerInfo, trigger);
+        }
+        _lever = _level->get_object("lever").sprite;
+        // Tiled anchors tile objects at the lower left.
+        _lever.move(0.f, -_lever.getLocalBounds().height);
+        _seals = _level->get_objects("seal");
+        for (auto& seal : _seals)
+        {
+            const auto texture = seal.type == "shaft" ? Textures::ID::MovingPlatform : Textures::ID::GateDarkRock;
+            seal.sprite.setTexture(_textures.get(texture), true);
+            const auto bounds = seal.sprite.getLocalBounds();
+            seal.sprite.setScale(seal.rect.width / bounds.width, seal.rect.height / bounds.height);
+        }
     }
 
     _worldContext.buildBossData();
@@ -766,6 +865,14 @@ void World::addObjects()
                                          static_cast<int>(object.rect.height), object.type)
         );
         _entities.back()->mMapId = object.id;
+        if (_currentLevelNumber == 3 && object.id == PlayerInfo::RuneGuard)
+        {
+            auto& guard = *_entities.back();
+            guard.mHitpoints *= 2;
+            _runeGuardBar = std::make_unique<LifeBar>(
+                Type::ID::GolemDarkBossBar, _textures, _fonts, guard.mHitpoints
+            );
+        }
     }
 
     // Add falling rocks, not enemy.
@@ -1777,13 +1884,26 @@ void World::handleCollisions(const float dt)
                     (*it)->mTypeID == Type::ID::DarkArcher &&
                     (*it2)->mTypeID == Type::ID::AlliedBullet && (*it)->mHitpoints > 0)
                 {
+                    const bool runeGuard = _currentLevelNumber == 3 && (*it)->mMapId == PlayerInfo::RuneGuard;
+                    if (runeGuard && !_playerInfo.mQuests.at(PlayerInfo::Quest::FightRuneGuard))
+                    {
+                        continue;
+                    }
                     (*it)->mHitpoints -= (*it2)->mDamage;
+                    if (runeGuard)
+                    {
+                        _runeGuardBar->update((*it)->mHitpoints);
+                    }
                     if ((*it)->mHitpoints <= 0)
                     {
                         _playerInfo.defeatCastleGuard((*it)->mMapId);
                         if (_currentLevelNumber == 2 && (*it)->mMapId == PlayerInfo::RuneBearer)
                         {
                             _playerHero->mDialogNumber = 27;
+                        }
+                        if (runeGuard)
+                        {
+                            _playerHero->mDialogNumber = 30;
                         }
                         _effects.emplace_back(
                             std::make_unique<Bloodsplat>(Type::ID::Bloodsplat,

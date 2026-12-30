@@ -16,6 +16,7 @@
   <speaker id="commander">Командир дворфов</speaker>
   <speaker id="guard">Тёмный страж</speaker>
   <speaker id="voice">Голос</speaker>
+  <speaker id="king">Кархаваль</speaker>
 
   <choice id="1" question="Хотите ли вы обыскать тела?">
     <option value="1">Да</option>
@@ -205,5 +206,36 @@
 
   <dialog level="2" id="27">
     <line speaker="narrator">Вы снимаете с пояса лучника руну голема. Тетива под пальцами звенит. Теперь ваши стрелы бьют сильнее.</line>
+  </dialog>
+
+  <dialog level="3" id="28">
+    <line speaker="narrator">На камне две стрелки. Вверх, по уступам, к синим пещерам. Направо, через караульню, к рычагу.</line>
+    <line speaker="arantir">А снизу приписали: «Рычаг открывает дверь на обратную лестницу». Хорошо хоть обратно прыгать не надо.</line>
+  </dialog>
+
+  <dialog level="3" id="29">
+    <line speaker="guard">Назад дороги нет. А за решётку без королевской руны не пройти.</line>
+    <line speaker="arantir">Вижу. У тебя на шее.</line>
+  </dialog>
+
+  <dialog level="3" id="30">
+    <line speaker="narrator">Руна стража ложится в паз на луке. Тетива звенит громче прежнего. Решётка уходит в пол.</line>
+  </dialog>
+
+  <dialog level="3" id="31">
+    <line speaker="narrator">Король встаёт с трона. Каменные плиты сходятся над шахтой.</line>
+    <line speaker="king">За короной, Арантир?</line>
+    <line speaker="arantir">За тобой.</line>
+  </dialog>
+
+  <dialog level="3" id="32">
+    <line speaker="narrator">Кархаваль падает. Корона со звоном катится по плитам. Справа открывается проход на верхнюю террасу.</line>
+  </dialog>
+
+  <dialog level="3" id="33">
+    <line speaker="narrator">Вы победили Кархаваля. На рассвете вы поднимаете корону и возвращаетесь в опустевший зал.</line>
+    <line speaker="arantir">Да я же здесь и минуты не усижу.</line>
+    <line speaker="narrator">Вы надеваете корону и садитесь на трон. Проходит минута. Потом ещё одна.</line>
+    <line speaker="arantir">Пожалуй, это была моя последняя вылазка.</line>
   </dialog>
 </dialogs>
