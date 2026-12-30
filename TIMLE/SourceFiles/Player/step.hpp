@@ -30,17 +30,14 @@ namespace movement
         float support = right ? previousX : previousX + body.width;
         for (const auto& obstacle : obstacles)
         {
-            if (obstacle.name != "solid" && obstacle.name != "rock")
-            {
-                continue;
-            }
             const auto& rect = obstacle.rect;
-            if (path.intersects(rect))
+            if ((obstacle.name == "solid" || obstacle.name == "rock") && path.intersects(rect))
             {
                 return false;
             }
 
-            if (obstacle.name != "solid")
+            // A one-way tread supports the feet but never blocks the head.
+            if (obstacle.name != "solid" && obstacle.name != "stair")
             {
                 continue;
             }

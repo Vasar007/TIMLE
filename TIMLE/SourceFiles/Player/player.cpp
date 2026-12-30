@@ -195,9 +195,9 @@ void Player::control(const float dt)
     }
 }
 
-void Player::checkCollisionWithMap(const float Dx, const float Dy, float previousX)
+void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::FloatRect& previous)
 {
-    bool walking = mOnGround && dy >= 0.f && x != previousX && mOnPlatform == 0.f;
+    bool walking = mOnGround && dy >= 0.f && x != previous.left && mOnPlatform == 0.f;
     mDialogNumber = 0;
 
     bool transitFound = false;
@@ -206,14 +206,22 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, float previou
         // Проверяем пересечение с объектом
         if (getRect().intersects(object.rect))
         {
+            const bool tread = object.name == "stair";
+            const bool uphill = tread && object.type == (x < previous.left ? "left" : "right");
+            const bool stepUp = walking && (object.name == "solid" || uphill) &&
+                                movement::canStepOnto(getRect(), previous.left, object.rect, mLevelObjects);
+            // On the lower flight the hero can already be inside the next flight.
+            if (tread && !stepUp && (Dy <= 0.f || previous.top + previous.height > object.rect.top))
+            {
+                continue;
+            }
 #ifdef TIMLE_DEVELOPER
             mPlayerInfo.contacts.push_back(object.id);
 #endif
             // Если встретили препятствие
-            if (object.name == "solid" || object.name == "rock")
+            if (object.name == "solid" || object.name == "rock" || tread)
             {
-                if (walking && object.name == "solid" &&
-                    movement::canStepOnto(getRect(), previousX, object.rect, mLevelObjects))
+                if (stepUp)
                 {
                     y = object.rect.top - mHeight;
                     walking = false;
@@ -374,7 +382,7 @@ void Player::update(const float dt)
         doDelay(dt, _needFirstMiniDelay, _hadFirstMiniDelay);
     }
 
-    const float previousX = x;
+    auto previous = getRect();
     switch (mTypeID)
     {
         case Type::ID::Archer:
@@ -426,11 +434,12 @@ void Player::update(const float dt)
             }
 
             // Обрабатываем столкновения по x
-            checkCollisionWithMap(dx, 0.f, previousX);
+            checkCollisionWithMap(dx, 0.f, previous);
+            previous = getRect();
             y += dy * dt;
         
             // Обрабатываем столкновения по y
-            checkCollisionWithMap(0.f, dy, x);
+            checkCollisionWithMap(0.f, dy, previous);
 
             // Обнуляем скорость, чтобы объект остановился
             if (!mIsMove)

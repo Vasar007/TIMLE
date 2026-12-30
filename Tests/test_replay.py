@@ -814,6 +814,51 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(float(top["y"]), top_y)
                 self.assertEqual(top["ground"], "1")
 
+    def test_walk_up_the_tower_switchbacks(self):
+        run = self.play_moves("tower", "2:at:2300,1121", (175, "Right"), (149, "Left"),
+                              (149, "Right"), (149, "Left"), (174, "Right"), (14, "-"))
+        self.assert_tower_landings(run, ((177, 2722), (326, 2723), (475, 2721),
+                                         (624, 2720), (750, 2725)))
+        self.assertIn("2724", state(run, 812)["contacts"].split(","))
+
+    def test_walk_up_the_east_tower(self):
+        run = self.play_moves("east-tower", "2:at:3612,1121", (175, "Left"), (149, "Right"),
+                              (149, "Left"), (149, "Right"), (135, "Left"), (14, "-"))
+        self.assert_tower_landings(run, ((177, 2742), (326, 2754), (475, 2753),
+                                         (624, 2752), (750, 2744)))
+        self.assertIn("4069", state(run, 751)["contacts"].split(","))
+
+    def assert_tower_landings(self, run, landings):
+        for (tick, floor), y in zip(landings, (1009, 897, 785, 673, 561)):
+            landing = state(run, tick)
+            self.assertEqual(float(landing["y"]), y, tick)
+            self.assertIn(str(floor), landing["contacts"].split(","), tick)
+
+        previous_y = 1121
+        with (run / "trace.txt").open() as trace:
+            next(trace)  # The hero settles on the floor on tick 2.
+            for row in trace:
+                frame = parse_state(row)
+                self.assertEqual(frame["ground"], "1", frame["tick"])
+                y = float(frame["y"])
+                self.assertTrue(0 <= previous_y - y <= 7, frame["tick"])
+                previous_y = y
+
+    def test_stop_and_descend_the_tower_steps(self):
+        run = self.play_moves("tower-turn", "2:at:2508,1009",
+                              (49, "Left"), (14, "-"), (49, "Right"), (14, "-"))
+        stopped = state(run, 65)
+        self.assertEqual(stopped["x"], state(run, 63)["x"])
+        self.assertEqual((stopped["y"], stopped["ground"]), ("973", "1"))
+        with (run / "trace.txt").open() as trace:
+            frames = (parse_state(row) for row in trace)
+            self.assertTrue(any(int(frame["tick"]) > 65 and frame["ground"] == "1"
+                                and 973 < float(frame["y"]) < 1009 for frame in frames))
+        bottom = state(run, 128)
+        self.assertAlmostEqual(float(bottom["x"]), 2508, delta=0.1)
+        self.assertEqual((bottom["y"], bottom["ground"]), ("1009", "1"))
+        self.assertIn("2722", bottom["contacts"].split(","))
+
     def test_return_to_the_upper_door(self):
         run = self.play_moves("return", "2:at:2672,1537",
                               (82, "Left"), (14, "-"), (106, "Right"))

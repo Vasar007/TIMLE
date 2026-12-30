@@ -37,6 +37,27 @@ TEST_CASE("The hero can walk up a seven-pixel step but not an eight-pixel step")
     CHECK_FALSE(movement::canStepOnto(body, 6060, blocks[1].rect, blocks));
 }
 
+TEST_CASE("A one-way tread supports the next step only across a continuous floor")
+{
+    const sf::FloatRect body(2407, 953, 20, 30);
+    std::vector<object> blocks{solid(2408, 983, 4, 10), solid(2404, 979, 4, 18)};
+    blocks[0].name = "stair";
+    blocks[0].type = "left";
+    REQUIRE(movement::canStepOnto(body, 2408, blocks[1].rect, blocks));
+
+    SECTION("A one-pixel gap stops the climb")
+    {
+        blocks[0].rect.left += 1;
+        CHECK_FALSE(movement::canStepOnto(body, 2408, blocks[1].rect, blocks));
+    }
+
+    SECTION("A solid ceiling blocks the raised body")
+    {
+        blocks.push_back(solid(2427, 945, 4, 5));
+        CHECK_FALSE(movement::canStepOnto(body, 2408, blocks[1].rect, blocks));
+    }
+}
+
 TEST_CASE("Overlapping parts of the same landing work in either map order")
 {
     // Tread 1229 meets step 1218 and the overlapping landing 2872 in level 2.
