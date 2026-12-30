@@ -1,134 +1,283 @@
-﻿#include "States/parallel_task.hpp"
+#include "States/parallel_task.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include <SFML/Audio/InputSoundFile.hpp>
+#include <SFML/Audio/SoundBuffer.hpp>
+
+#include "Interface/level.hpp"
+#include "Mechanics/resource_holder.hpp"
 
 
-ParallelTask::ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
-                           PlayerInfo& playerInfo)
-: _thread(&ParallelTask::loadTextures, this)
-, _threadClock(&ParallelTask::runTask, this)
-, _finished(false)
-, _finishedLoading(false)
-, _textures(textures)
-, _sounds(sounds)
-, _playerInfo(playerInfo)
+namespace
 {
-}
-
-ParallelTask::~ParallelTask()
-{
-    // Both workers use the clock and mutex until they leave their entry points.
-    _thread.wait();
-    _threadClock.wait();
-}
-
-void ParallelTask::execute()
-{
-    _finished = false;
-    _finishedLoading = false;
-    _elapsedTime.restart();
-    _thread.launch();
-    _threadClock.launch();
-}
-
-bool ParallelTask::isFinished()
-{
-    sf::Lock lock(_mutex);
-    return _finished && _finishedLoading;
-}
-
-float ParallelTask::getCompletion()
-{
-    sf::Lock lock(_mutex);
-
-    // 100% at 3 seconds of elapsed time.
-    return _elapsedTime.getElapsedTime().asSeconds() / 3.f;
-}
-
-void ParallelTask::runTask()
-{
-    // Dummy task - stall 3 seconds.
-    bool ended = false;
-    while (!ended)
+    struct TextureFile
     {
-        sf::Lock lock(_mutex); // Protect the clock.
-        if (_elapsedTime.getElapsedTime().asSeconds() >= 3.f)
+        Textures::ID id;
+        const char* path;
+    };
+
+    constexpr TextureFile files[] = {
+        {Textures::ID::Archer, "Media/Textures/Player/male_lightT.png"},
+        {Textures::ID::Swordsman, "Media/Textures/Player/male_heavy.png"},
+        {Textures::ID::Ghost, "Media/Textures/Enemies/Ghost.png"},
+        {Textures::ID::GhostDeath, "Media/Textures/Enemies/Lightning.png"},
+        {Textures::ID::Golem, "Media/Textures/Enemies/GolemWalk.png"},
+        {Textures::ID::GolemAttack, "Media/Textures/Enemies/GolemAtk.png"},
+        {Textures::ID::GolemDeath, "Media/Textures/Enemies/GolemDie.png"},
+        {Textures::ID::GolemDark, "Media/Textures/Enemies/GolemDarkWalk.png"},
+        {Textures::ID::GolemDarkAttack, "Media/Textures/Enemies/GolemDarkAtk.png"},
+        {Textures::ID::GolemDarkDeath, "Media/Textures/Enemies/GolemDarkDie.png"},
+        {Textures::ID::DarkSoldier, "Media/Textures/Enemies/DarkSoldier.png"},
+        {Textures::ID::Goblin, "Media/Textures/Enemies/GoblinSword.png"},
+        {Textures::ID::MinotaurMage, "Media/Textures/Enemies/MinotaurMage.png"},
+        {Textures::ID::Dwarf, "Media/Textures/Enemies/Dwarves.png"},
+        {Textures::ID::Shadow, "Media/Textures/Enemies/Shadow.png"},
+        {Textures::ID::Tentacle, "Media/Textures/Enemies/Tentacles.png"},
+        {Textures::ID::DarkArcher, "Media/Textures/Enemies/DarkArcher.png"},
+        {Textures::ID::Bullet, "Media/Textures/Projectiles/MageBullet.png"},
+        {Textures::ID::Fire, "Media/Textures/Projectiles/Fire01.png"},
+        {Textures::ID::MagicArrow, "Media/Textures/Projectiles/MagicArrow.png"},
+        {Textures::ID::MovingPlatform, "Media/Textures/Objects/MovingPlatformCastle.png"},
+        {Textures::ID::Quest, "Media/Textures/Interface/missionbg.jpg"},
+        {Textures::ID::HealthBar, "Media/Textures/Interface/RedBar.png"},
+        {Textures::ID::ManaBar, "Media/Textures/Interface/BlueBar.png"},
+        {Textures::ID::EmptyBar, "Media/Textures/Interface/EmptyBar.png"},
+        {Textures::ID::BossBar, "Media/Textures/Interface/HealthBar.png"},
+        {Textures::ID::RockDirt, "Media/Textures/Objects/FallStoneDirt.png"},
+        {Textures::ID::RockCastle, "Media/Textures/Objects/FallingStoneCastle.png"},
+        {Textures::ID::RockCristal, "Media/Textures/Objects/FallingStoneCristal.png"},
+        {Textures::ID::RockDarkStone, "Media/Textures/Objects/FallingStoneDarkRock.png"},
+        {Textures::ID::RockHellStone, "Media/Textures/Objects/FallingStoneHellRock.png"},
+        {Textures::ID::GateDirt, "Media/Textures/Objects/GateDirt.png"},
+        {Textures::ID::GateCristal, "Media/Textures/Objects/GateCristal.png"},
+        {Textures::ID::GateDarkRock, "Media/Textures/Objects/GateDarkRock.png"},
+        {Textures::ID::GateHellRock, "Media/Textures/Objects/GateHellRock.png"},
+        {Textures::ID::GateWood, "Media/Textures/Objects/GateWood.png"},
+        {Textures::ID::Knight, "Media/Textures/Objects/Knights.png"},
+        {Textures::ID::Bloodsplat, "Media/Textures/Effects/Bloodsplat.png"},
+    };
+
+    const char* mapPath(std::size_t number)
+    {
+        switch (number)
         {
-            ended = true;
+            case 1: return "Levels/Level1.tmx";
+            case 2: return "Levels/Level2.tmx";
+            case 3: return "Levels/Level3.tmx";
+            case 4: return "Levels/test_map.tmx";
+            case 5: return "Levels/supertest_map.tmx";
+            default: throw std::invalid_argument("Unknown level " + std::to_string(number));
         }
     }
 
-    // _finished may be accessed from multiple threads, protect it.
+    ParallelTask::Job mapJob(std::size_t number, std::unique_ptr<level>& destination)
     {
-        sf::Lock lock(_mutex);
-        _finished = true;
-    }    
-}
-
-void ParallelTask::loadTextures()
-{
-    sf::Lock lock(_mutex);
-    if (!_playerInfo.mLoaded)
-    {
-        // Load textures.
-        _textures.load(Textures::ID::Archer,          "Media/Textures/Player/male_lightT.png");
-                                                      
-        _textures.load(Textures::ID::Swordsman,       "Media/Textures/Player/male_heavy.png");
-                                                      
-        _textures.load(Textures::ID::Ghost,           "Media/Textures/Enemies/Ghost.png");
-        _textures.load(Textures::ID::GhostDeath,      "Media/Textures/Enemies/Lightning.png");
-                                                      
-        _textures.load(Textures::ID::Golem,           "Media/Textures/Enemies/GolemWalk.png");
-        _textures.load(Textures::ID::GolemAttack,     "Media/Textures/Enemies/GolemAtk.png");
-        _textures.load(Textures::ID::GolemDeath,      "Media/Textures/Enemies/GolemDie.png");
-
-        _textures.load(Textures::ID::GolemDark,       "Media/Textures/Enemies/GolemDarkWalk.png");
-        _textures.load(Textures::ID::GolemDarkAttack, "Media/Textures/Enemies/GolemDarkAtk.png");
-        _textures.load(Textures::ID::GolemDarkDeath,  "Media/Textures/Enemies/GolemDarkDie.png");
-
-        _textures.load(Textures::ID::DarkSoldier,     "Media/Textures/Enemies/DarkSoldier.png");
-
-        _textures.load(Textures::ID::Goblin,          "Media/Textures/Enemies/GoblinSword.png");
-
-        _textures.load(Textures::ID::MinotaurMage,    "Media/Textures/Enemies/MinotaurMage.png");
-
-        _textures.load(Textures::ID::Dwarf,           "Media/Textures/Enemies/Dwarves.png");
-
-        _textures.load(Textures::ID::Shadow,          "Media/Textures/Enemies/Shadow.png");
-        _textures.load(Textures::ID::Tentacle,        "Media/Textures/Enemies/Tentacles.png");
-
-        _textures.load(Textures::ID::DarkArcher,      "Media/Textures/Enemies/DarkArcher.png");
-
-        _textures.load(Textures::ID::Bullet,          "Media/Textures/Projectiles/MageBullet.png");
-        _textures.load(Textures::ID::Fire,            "Media/Textures/Projectiles/Fire01.png");
-        _textures.load(Textures::ID::MagicArrow,      "Media/Textures/Projectiles/MagicArrow.png");
-        _textures.load(Textures::ID::MovingPlatform,  "Media/Textures/Objects/MovingPlatformCastle.png");
-        _textures.load(Textures::ID::Quest,           "Media/Textures/Interface/missionbg.jpg");
-
-        _textures.load(Textures::ID::HealthBar,       "Media/Textures/Interface/RedBar.png");
-        _textures.load(Textures::ID::ManaBar,         "Media/Textures/Interface/BlueBar.png");
-        _textures.load(Textures::ID::EmptyBar,        "Media/Textures/Interface/EmptyBar.png");
-        _textures.load(Textures::ID::BossBar,         "Media/Textures/Interface/HealthBar.png");
-
-        _textures.load(Textures::ID::RockDirt,        "Media/Textures/Objects/FallStoneDirt.png");
-        _textures.load(Textures::ID::RockCastle,      "Media/Textures/Objects/FallingStoneCastle.png");
-        _textures.load(Textures::ID::RockCristal,     "Media/Textures/Objects/FallingStoneCristal.png");
-        _textures.load(Textures::ID::RockDarkStone,   "Media/Textures/Objects/FallingStoneDarkRock.png");
-        _textures.load(Textures::ID::RockHellStone,   "Media/Textures/Objects/FallingStoneHellRock.png");
-
-        _textures.load(Textures::ID::GateDirt,        "Media/Textures/Objects/GateDirt.png");
-        _textures.load(Textures::ID::GateCristal,     "Media/Textures/Objects/GateCristal.png");
-        _textures.load(Textures::ID::GateDarkRock,    "Media/Textures/Objects/GateDarkRock.png");
-        _textures.load(Textures::ID::GateHellRock,    "Media/Textures/Objects/GateHellRock.png");
-        _textures.load(Textures::ID::GateWood,        "Media/Textures/Objects/GateWood.png");
-
-        _textures.load(Textures::ID::Knight,          "Media/Textures/Objects/Knights.png");
-
-        _textures.load(Textures::ID::Bloodsplat,      "Media/Textures/Effects/Bloodsplat.png");
-
-        // Load sounds.
-        _sounds.load(Sounds::ID::Bullet,              "Media/Sounds/firebol3.ogg");
-
-        _playerInfo.mLoaded = true;
+        const auto path = mapPath(number);
+        auto data = std::make_shared<std::string>();
+        return {
+            [data, path]
+            {
+                std::ifstream input(path, std::ios::binary | std::ios::ate);
+                const auto size = input.tellg();
+                if (size <= 0)
+                {
+                    throw std::runtime_error(std::string("Failed to load ") + path);
+                }
+                data->resize(static_cast<std::size_t>(size));
+                if (!input.seekg(0).read(data->data(), size))
+                {
+                    throw std::runtime_error(std::string("Failed to read ") + path);
+                }
+            },
+            [data, path, number, &destination]
+            {
+                TiXmlDocument document(path);
+                document.Parse(data->c_str());
+                // TinyXML owns its values now. Release the file before building the layers.
+                std::string{}.swap(*data);
+                auto result = std::make_unique<level>();
+                if (document.Error() || !document.FirstChildElement("map") ||
+                    !result->load_from_document(document, "Levels/"))
+                {
+                    throw std::runtime_error(std::string("Failed to build ") + path);
+                }
+                result->level_number = number;
+                destination = std::move(result);
+            }
+        };
     }
 
-    _finishedLoading = true;
+    ParallelTask::Job textureJob(TextureFile file, TextureHolder& textures)
+    {
+        auto image = std::make_shared<sf::Image>();
+        return {
+            [image, file]
+            {
+                if (!image->loadFromFile(file.path))
+                {
+                    throw std::runtime_error(std::string("Failed to load ") + file.path);
+                }
+            },
+            [image, file, &textures]
+            {
+                auto texture = std::make_unique<sf::Texture>();
+                if (!texture->loadFromImage(*image))
+                {
+                    throw std::runtime_error(std::string("Failed to upload ") + file.path);
+                }
+                textures.insertResource(file.id, std::move(texture));
+            }
+        };
+    }
+
+    struct AudioData
+    {
+        std::vector<sf::Int16> samples;
+        unsigned int channels;
+        unsigned int rate;
+    };
+
+    ParallelTask::Job soundJob(SoundBufferHolder& sounds)
+    {
+        static constexpr auto path = "Media/Sounds/firebol3.ogg";
+        auto data = std::make_shared<AudioData>();
+        return {
+            [data]
+            {
+                sf::InputSoundFile input;
+                if (!input.openFromFile(path) || !input.getSampleCount())
+                {
+                    throw std::runtime_error(std::string("Failed to load ") + path);
+                }
+                data->channels = input.getChannelCount();
+                data->rate = input.getSampleRate();
+                data->samples.resize(input.getSampleCount());
+                if (input.read(data->samples.data(), data->samples.size()) != data->samples.size())
+                {
+                    throw std::runtime_error(std::string("Failed to read ") + path);
+                }
+            },
+            [data, &sounds]
+            {
+                auto buffer = std::make_unique<sf::SoundBuffer>();
+                if (!buffer->loadFromSamples(data->samples.data(), data->samples.size(),
+                                             data->channels, data->rate))
+                {
+                    throw std::runtime_error(std::string("Failed to upload ") + path);
+                }
+                sounds.insertResource(Sounds::ID::Bullet, std::move(buffer));
+            }
+        };
+    }
+
+    std::vector<ParallelTask::Job> mediaJobs(TextureHolder& textures, SoundBufferHolder& sounds)
+    {
+        std::vector<ParallelTask::Job> jobs;
+        for (const auto& file : files)
+        {
+            if (!textures.contains(file.id))
+            {
+                jobs.push_back(textureJob(file, textures));
+            }
+        }
+        if (!sounds.contains(Sounds::ID::Bullet))
+        {
+            jobs.push_back(soundJob(sounds));
+        }
+        return jobs;
+    }
+
+    bool ready(std::future<void>& worker)
+    {
+        return worker.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
+    }
+}
+
+ParallelTask::ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
+                           std::size_t levelNumber, std::unique_ptr<level>& destination)
+: ParallelTask(mapJob(levelNumber, destination), mediaJobs(textures, sounds))
+{
+}
+
+ParallelTask::ParallelTask(Job map, std::vector<Job> media)
+: _map(std::move(map))
+, _media(std::move(media))
+{
+}
+
+void ParallelTask::startBatch()
+{
+    // Keep SFML decoders on one worker. SFML 2 shares its error stream.
+    constexpr std::size_t batchSize = 8;
+    _batchEnd = std::min(_published + batchSize, _media.size());
+    _mediaWorker = std::async(std::launch::async, [this, first = _published, last = _batchEnd]
+    {
+        for (auto i = first; i < last; ++i)
+        {
+            _media[i].decode();
+            ++_decoded;
+        }
+    });
+}
+
+bool ParallelTask::update()
+{
+    if (!_started)
+    {
+        _started = true;
+        _mapWorker = std::async(std::launch::async, [this]
+        {
+            _map.decode();
+            ++_decoded;
+        });
+        if (!_media.empty())
+        {
+            startBatch();
+        }
+        // The input that opened this state must still record a loading tick.
+        return false;
+    }
+
+    if (_mapWorker.valid() && ready(_mapWorker))
+    {
+        _mapWorker.get();
+    }
+    if (_mediaWorker.valid() && ready(_mediaWorker))
+    {
+        _mediaWorker.get();
+        while (_published < _batchEnd)
+        {
+            _media[_published].publish();
+            _media[_published] = {};
+            ++_published;
+        }
+        if (_published < _media.size())
+        {
+            startBatch();
+        }
+    }
+    if (_mapWorker.valid() || _mediaWorker.valid())
+    {
+        return false;
+    }
+
+    if (_published == _media.size())
+    {
+        _map.publish();
+        _map = {};
+        ++_published;
+    }
+    return true;
+}
+
+float ParallelTask::getCompletion() const
+{
+    const auto steps = 2 * (_media.size() + 1);
+    return static_cast<float>(_decoded.load() + _published) / static_cast<float>(steps);
 }

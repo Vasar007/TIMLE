@@ -6,6 +6,7 @@ with xdotool, OpenGL and audio. Discovery skips the suite without a client.
 import argparse
 import csv
 import filecmp
+import os
 from pathlib import Path
 import re
 import shutil
@@ -73,12 +74,12 @@ class ReplayTests(unittest.TestCase):
             self.output.mkdir(parents=True, exist_ok=True)
             self.root = Path(tempfile.mkdtemp(prefix=self._testMethodName + "-", dir=self.output))
 
-    def play(self, name, mode, source, *args, failure=None, drive=None):
+    def play(self, name, mode, source, *args, failure=None, drive=None, cwd=None):
         output = self.root / name
         command = [self.client, mode, source, output, *args]
         log = self.root / f"{name}.stderr"
         with (self.root / f"{name}.stdout").open("w") as stdout, log.open("w") as stderr:
-            process = subprocess.Popen(command, cwd=self.client.parent,
+            process = subprocess.Popen(command, cwd=cwd or self.client.parent,
                                        stdout=stdout, stderr=stderr)
             try:
                 if drive:
@@ -146,6 +147,56 @@ class ReplayTests(unittest.TestCase):
         with (run / "input.txt").open("a") as tape:
             tape.write("1 - -\n")
         self.play("extra", "--replay", run, failure="after the last recorded tick")
+
+    def linked_game(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        shutil.copytree(self.client.parent / "Media", root / "Media", copy_function=os.symlink)
+        shutil.copytree(self.client.parent / "Levels", root / "Levels", copy_function=os.symlink)
+        return root
+
+    def test_missing_game_resource(self):
+        for name in ("Textures/Player/male_lightT.png", "Sounds/firebol3.ogg"):
+            with self.subTest(name=name):
+                root = self.linked_game()
+                (root / "Media" / name).unlink()
+                self.play(Path(name).stem, "--play", SCRIPTS / "jump.input", cwd=root,
+                          failure=f"TIMLE: Failed to load Media/{name}")
+
+    def test_map_load_errors_reach_the_caller(self):
+        for name, data, error in (("empty", b"", "Failed to load"),
+                                  ("wrong-root", b"<level/>", "Failed to build")):
+            with self.subTest(name=name):
+                root = self.linked_game()
+                path = root / "Levels/Level1.tmx"
+                path.unlink()
+                with path.open("xb") as file:
+                    file.write(data)
+                self.play(name, "--play", SCRIPTS / "jump.input", cwd=root,
+                          failure=f"TIMLE: {error} Levels/Level1.tmx")
+
+    def test_play_again_reuses_textures_and_sound(self):
+        root = self.linked_game()
+
+        def restart(process, run):
+            self.enter_game(process, run)
+            wait_for(process, run, "game", lambda s: s["scenes"] == "/Game")
+            xdotool("key", "Escape")
+            wait_for(process, run, "pause", lambda s: s["scenes"] == "/Game/Pause")
+            xdotool("key", "Down", "Return")
+            menu = wait_for(process, run, "return to menu", lambda s: s["changes"] == "clear,+Menu,")
+            (root / "Media/Textures/Player/male_lightT.png").unlink()
+            (root / "Media/Sounds/firebol3.ogg").unlink()
+            xdotool("key", "Return")
+            loaded = wait_for(process, run, "second game",
+                              lambda s: int(s["tick"]) > int(menu["tick"]) and s["scenes"] == "/Game")
+            self.assertEqual(state(run, int(loaded["tick"]) - 1)["scenes"], "/Loading")
+            self.assertEqual(loaded["changes"], "-Loading,+Game,")
+            xdotool("key", "F10")
+
+        run = self.play("restart", "--record", "42", drive=restart, cwd=root)
+        self.play("repeat", "--replay", run)
 
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 14007, 14392
@@ -443,6 +494,9 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 6)["scenes"], "/Game/Pause")
         self.assertEqual(state(run, 7)["scenes"], "/Menu")
         self.assertEqual(state(run, 8)["scenes"], "/Loading")
+        self.assertEqual(state(run, 8)["changes"], "-Menu,+Loading,")
+        self.assertEqual(state(run, 9)["changes"], "-Loading,+Game,")
+        self.play("repeat-restart", "--replay", run)
         with (run / "trace.txt").open() as trace:
             for row in trace:
                 self.assertNotIn("+Transit,", parse_state(row)["changes"])

@@ -12,7 +12,8 @@ LoadingState::LoadingState(StateStack& stack, Context context)
 : State(stack, context)
 , _progressBarBackground()
 , _progressBar()
-, _loadingTask(*context.mTextures, *context.mSounds, *context.mPlayerInfo)
+, _loadingTask(*context.mTextures, *context.mSounds, context.mPlayerInfo->getLevelNumber(),
+               *context.mPendingLevel)
 {
     const auto& font = context.mFonts->get(Fonts::ID::Main);
     const auto& viewSize = GUI::logicalSize;
@@ -31,8 +32,6 @@ LoadingState::LoadingState(StateStack& stack, Context context)
     _progressBar.setPosition(10.f, _loadingText.getPosition().y + 40.f);
 
     setCompletion(0.f);
-
-    _loadingTask.execute();
 }
 
 void LoadingState::draw()
@@ -48,15 +47,12 @@ void LoadingState::draw()
 
 bool LoadingState::update(sf::Time)
 {
-    // Update the progress bar from the remote task or finish it.
-    if (_loadingTask.isFinished())
+    const bool finished = _loadingTask.update();
+    setCompletion(_loadingTask.getCompletion());
+    if (finished)
     {
         requestStackPop();
         requestStackPush(States::ID::Game);
-    }
-    else
-    {
-        setCompletion(_loadingTask.getCompletion());
     }
     return true;
 }

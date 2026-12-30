@@ -1,5 +1,6 @@
 ﻿#include <limits>
 #include <string>
+#include <utility>
 
 #include <SFML/Graphics/RenderWindow.hpp>
 
@@ -30,20 +31,20 @@
 
 World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& fonts,
              SoundBufferHolder& sounds, PlayerInfo& playerInfo, AudioManager& audioManager, 
-             const State::DebugMode debugMode, const std::size_t levelNumber)
+             const State::DebugMode debugMode, std::unique_ptr<level> loadedLevel)
 : _window(window)
 , _worldView(GUI::logicalCenter, GUI::logicalSize)
 , _textures(textures)
 , _fonts(fonts)
 , _sounds(sounds)
 , _audioManager(audioManager)
-, _level(std::make_unique<level>())
-, _currentLevelNumber(levelNumber)
+, _level(std::move(loadedLevel))
+, _currentLevelNumber(_level->level_number)
 , _playerHero(nullptr)
 , _playerInfo(playerInfo)
 , _lifeBar(nullptr)
 , _debug(debugMode == State::DebugMode::DebugOn)
-, _worldContext(textures, fonts, levelNumber, *_level, _debug)
+, _worldContext(textures, fonts, _currentLevelNumber, *_level, _debug)
 {
     _sound.setBuffer(sounds.get(Sounds::ID::Bullet));
 
@@ -51,55 +52,6 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
 
     buildScene();
     _worldView.zoom(0.5f);
-}
-
-void World::loadLevel()
-{
-    std::string level_path;
-    std::string tile_sheet_path;
-    std::string error_message;
-
-    switch (_currentLevelNumber)
-    {
-        case 1:
-            level_path = "Levels/Level1.tmx";
-            tile_sheet_path = "Levels/";
-            error_message = "Error ocured during level 1 loading.";
-            break;
-
-        case 2:
-            level_path = "Levels/Level2.tmx";
-            tile_sheet_path = "Levels/";
-            error_message = "Error ocured during level 2 loading.";
-            break;
-
-        case 3:
-            level_path = "Levels/Level3.tmx";
-            tile_sheet_path = "Levels/";
-            error_message = "Error ocured during level 3 loading.";
-            break;
-
-        case 4:
-            level_path = "Levels/test_map.tmx"; // Test level for Vasilyev.
-            tile_sheet_path = "Levels/";
-            error_message = "Error ocured during test level loading.";
-            break;
-
-        case 5:
-            level_path = "Levels/supertest_map.tmx"; // Test level for Gusev.
-            tile_sheet_path = "Levels/";
-            error_message = "Error ocured during AI test level loading.";
-            break;
-
-        default:
-            std::cerr << "Error! Out of range level.\n";
-            throw std::invalid_argument(std::to_string(_currentLevelNumber));
-    }
-
-    if (!_level->load_from_file(level_path, tile_sheet_path))
-    {
-        throw std::invalid_argument(error_message);
-    }
 }
 
 std::size_t World::getLevelNumber() const noexcept
@@ -535,9 +487,6 @@ void World::setPlayerCoordinateForView(const float x, const float y)
 
 void World::buildScene()
 {
-    // Initialization of level.
-    loadLevel();
-
     _worldContext.buildBossData();
 
     // Add player.

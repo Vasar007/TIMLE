@@ -23,6 +23,11 @@ class ResourceHolder
 
 
     public:
+        bool contains(Identifier id) const
+        {
+            return _resourceMap.count(id) != 0;
+        }
+
         /**
          * \brief               Insert new resource (moving pointer to this resource map) and check
          *                      success.

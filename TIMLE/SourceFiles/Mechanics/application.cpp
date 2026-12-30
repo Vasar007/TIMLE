@@ -31,7 +31,8 @@ Application::Application()
 : _window(sf::VideoMode(1280, 720), "TIMLE", sf::Style::Default)
 , _currentSettings(_window.getSize(), State::WindowStyle::Default, 100.f,
                    Fonts::ID::Main, State::ActualLanguage::Russian, State::DebugMode::DebugOff)
-, _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo, _currentSettings))
+, _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo,
+                            _currentSettings, _pendingLevel))
 , _statisticsNumFrames(0)
 {
     const auto desktop = sf::VideoMode::getDesktopMode();

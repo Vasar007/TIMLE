@@ -1,11 +1,13 @@
-﻿#include "States/game_state.hpp"
+﻿#include <utility>
+
+#include "States/game_state.hpp"
 
 
 GameState::GameState(StateStack& stack, const Context context)
 : State(stack, context)
 , _world(*context.mWindow, *context.mTextures, *context.mFonts, *context.mSounds, 
          *context.mPlayerInfo, *context.mAudio, context.mCurrentSettings->mDebugMode,
-         context.mPlayerInfo->getLevelNumber())
+         std::move(*context.mPendingLevel))
 , _playerInfo(*context.mPlayerInfo)
 {
     _playerInfo.setGameStatus(PlayerInfo::GameStatus::GameRunning);
