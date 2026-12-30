@@ -184,7 +184,13 @@ bool ChoosingState::update(const sf::Time) noexcept
 
 bool ChoosingState::handleEvent(const sf::Event& event)
 {
-    if (event.key.code == sf::Keyboard::Return)
+    if (handlePauseEvent(event))
+    {
+        return false;
+    }
+
+    if ((event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased) &&
+        event.key.code == sf::Keyboard::Return)
     {
         _sound.play();
     }

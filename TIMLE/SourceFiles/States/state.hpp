@@ -114,6 +114,7 @@ class State
 
 
     protected:
+        bool    handlePauseEvent(const sf::Event& event) const;
         void    requestStackPush(const States::ID stateID) const;
         void    requestStackPop() const;
         void    requestStateClear() const;

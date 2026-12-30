@@ -39,6 +39,8 @@ PauseState::PauseState(StateStack& stack, Context context)
     backToMenuButton->setText(L"Выйти в меню");
     backToMenuButton->setCallback([this] ()
     {
+        _playerInfo.mDialogNumber = 0;
+        _playerInfo.mChoosingNumber = 0;
         _playerInfo.mShowedDialogs.clear();
         _playerInfo.resetData();
         requestStateClear();
@@ -69,7 +71,8 @@ bool PauseState::update(const sf::Time) noexcept
 
 bool PauseState::handleEvent(const sf::Event& event)
 {
-    if (event.key.code == sf::Keyboard::Return)
+    if ((event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased) &&
+        event.key.code == sf::Keyboard::Return)
     {
         _sound.play();
     }

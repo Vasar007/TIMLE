@@ -66,6 +66,7 @@ SettingsState::SettingsState(StateStack& stack, Context context)
             _window.create(sf::VideoMode(_currentSettings->mWindowSize.x, 
                                          _currentSettings->mWindowSize.y),
                                         "TIMLE", _currentSettings->mWindowStyle);
+            _window.setKeyRepeatEnabled(false);
             _window.setVerticalSyncEnabled(true);
 
             getContext().mAudio->setMusicVolume(_currentSettings->mMusicVolume);
