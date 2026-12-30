@@ -15,6 +15,9 @@ class GameState final : public State
     public:
              GameState(StateStack& stack, const Context context);
 
+#ifdef TIMLE_DEVELOPER
+        void writeTrace(std::ostream& out) const override;
+#endif
         void draw() override;
         bool update(const sf::Time dt) override;
         bool handleEvent(const sf::Event& event) override;

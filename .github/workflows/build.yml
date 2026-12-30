@@ -83,3 +83,15 @@ jobs:
           name: TIMLE-${{ matrix.os }}
           path: ${{ runner.os == 'Linux' && 'out/TIMLE.tar.gz' || 'out/game' }}
           if-no-files-found: error
+
+      - name: Build the developer client and test input recording
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+        run: |
+          cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
+          cmake --build out/build --config Release --parallel 2
+          ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
+          cmake --install out/build --config Release --prefix out/build/developer-game
+          xvfb-run -a python3 -B Tests/test_replay.py out/build/developer-game/TIMLE

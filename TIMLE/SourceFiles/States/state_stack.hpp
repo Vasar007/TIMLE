@@ -37,7 +37,13 @@ class StateStack : private sf::NonCopyable
     
     
     private:
-        std::vector<State::unPtr>                           _stack;
+        struct Entry
+        {
+            States::ID id;
+            State::unPtr state;
+        };
+
+        std::vector<Entry>                                  _stack;
         std::vector<PendingChange>                          _pendingList;
     
         State::Context                                      _context;
@@ -73,6 +79,10 @@ class StateStack : private sf::NonCopyable
         void         clearStates();
 
         bool         isEmpty() const noexcept;
+        States::ID   top() const noexcept;
+#ifdef TIMLE_DEVELOPER
+        void         writeTrace(std::ostream& out) const;
+#endif
 };
 
 

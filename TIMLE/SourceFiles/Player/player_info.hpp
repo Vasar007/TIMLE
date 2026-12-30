@@ -5,6 +5,10 @@
 #include <SFML/Window/Event.hpp>
 
 #include "Mechanics/data_tables.hpp"
+#include "Mechanics/game_input.hpp"
+#ifdef TIMLE_DEVELOPER
+#include "Replay/scene.hpp"
+#endif
 
 
 /**
@@ -107,7 +111,7 @@ class PlayerInfo final
          */
         std::map<sf::Keyboard::Key, Action>    _keyBinding;
 
-        //std::map<Action, Command>            mActionBinding; // Not using now.
+        std::bitset<sf::Keyboard::KeyCount>    _heldKeys;
 
         /**
          * \brief Current game status, using for interactiving with world.
@@ -240,6 +244,15 @@ class PlayerInfo final
          */
         void              showDialog(const std::size_t number);
 
+        void              pollKeys(GameInput& input) const;
+        void              applyInput(const GameInput& input);
+        bool              isPressed(Action action) const;
+
+#ifdef TIMLE_DEVELOPER
+        std::vector<int>  contacts;
+        std::optional<replay::Scene> scene;
+#endif
+
         /**
          * \brief            Bind action with key.
          * \param[in] action Action for binding.
@@ -300,6 +313,9 @@ class PlayerInfo final
          * \brief Reset some player's data (not reset ALL data) and ressurect at last save point.
          */
         void              ressurectPlayer();
+
+        static const SavePoint AfterHeinrich;
+        static const SavePoint AfterGolem;
 
         /**
          * \brief  Check if player fight with some of the bosses.

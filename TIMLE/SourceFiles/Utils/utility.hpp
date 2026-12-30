@@ -49,6 +49,9 @@ float              toRadian(const float degree);
 // Random number generation.
 
 int                randomInt(const int exclusiveMax);
+#ifdef TIMLE_DEVELOPER
+void               seedRandom(unsigned int seed);
+#endif
 
 
 // Mathematic cector operations.

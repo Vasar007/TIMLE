@@ -135,3 +135,26 @@ if(OPENAL_DLL)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${OPENAL_DLL}" "$<TARGET_FILE_DIR:TIMLE>"
         VERBATIM)
 endif()
+
+option(TIMLE_DEVELOPER "Enable input recording and replay diagnostics" OFF)
+if(TIMLE_DEVELOPER)
+    find_package(Git REQUIRED)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE revision OUTPUT_STRIP_TRAILING_WHITESPACE
+        COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" status --porcelain
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+        OUTPUT_VARIABLE changes COMMAND_ERROR_IS_FATAL ANY)
+    if(changes)
+        string(APPEND revision "-dirty")
+    endif()
+    target_compile_definitions(timle_core PUBLIC TIMLE_DEVELOPER)
+    target_compile_definitions(timle_core PRIVATE TIMLE_REVISION="${revision}")
+    target_sources(timle_core PRIVATE
+        SourceFiles/Replay/scene.cpp
+        SourceFiles/Replay/session.cpp
+        SourceFiles/Replay/tape.cpp
+        SourceFiles/Replay/trace.cpp
+    )
+endif()

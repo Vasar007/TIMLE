@@ -13,7 +13,7 @@ void StateStack::update(const sf::Time dt)
     // Iterate from top to bottom, stop as soon as update() returns false.
     for (auto itr = _stack.rbegin(); itr != _stack.rend(); ++itr)
     {
-        if (!(*itr)->update(dt))
+        if (!itr->state->update(dt))
         {
             break;
         }
@@ -25,9 +25,9 @@ void StateStack::update(const sf::Time dt)
 void StateStack::draw()
 {
     // Draw all active states from bottom to top.
-    for (auto& state : _stack)
+    for (auto& entry : _stack)
     {
-        state->draw();
+        entry.state->draw();
     }
 }
 
@@ -36,7 +36,7 @@ void StateStack::handleEvent(const sf::Event& event)
     // Iterate from top to bottom, stop as soon as handleEvent() returns false.
     for (auto itr = _stack.rbegin(); itr != _stack.rend(); ++itr)
     {
-        if (!(*itr)->handleEvent(event))
+        if (!itr->state->handleEvent(event))
         {
             break;
         }
@@ -80,7 +80,7 @@ void StateStack::applyPendingChanges()
         switch (change.mAction)
         {
             case Action::Push:
-                _stack.emplace_back(createState(change.mStateID));
+                _stack.push_back({change.mStateID, createState(change.mStateID)});
                 break;
 
             case Action::Pop:
@@ -100,4 +100,9 @@ StateStack::PendingChange::PendingChange(const Action action, const States::ID s
 : mAction(action)
 , mStateID(stateID)
 {
+}
+
+States::ID StateStack::top() const noexcept
+{
+    return _stack.empty() ? States::ID::None : _stack.back().id;
 }

@@ -4,6 +4,7 @@
 
 This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
 [Build the game and run the tests](#build-and-test) on Linux or Windows.
+See [how to record and replay the game](Docs/TIMLE%20-%20Replays.md).
 
 ## Screenshots
 

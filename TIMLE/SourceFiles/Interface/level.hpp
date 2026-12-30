@@ -145,4 +145,9 @@ public:
      * \return Vector2u, which contains tile size.
      */
     sf::Vector2u        get_tile_size() const noexcept;
+
+    sf::Vector2u pixelSize() const noexcept
+    {
+        return {_width * _tile_width, _height * _tile_height};
+    }
 };

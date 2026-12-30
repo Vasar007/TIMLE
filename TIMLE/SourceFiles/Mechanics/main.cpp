@@ -1,20 +1,33 @@
-﻿#include <iostream>
+#include <cstdlib>
+#include <iostream>
 #include <stdexcept>
 
 #include "Mechanics/application.hpp"
 
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
-        Application app;
-        app.run();
+        if (argc > 1)
+        {
+#ifdef TIMLE_DEVELOPER
+            Application app;
+            app.runReplay(argc, argv);
+#else
+            std::cerr << "Build with TIMLE_DEVELOPER=ON to use " << argv[1] << ".\n";
+            return EXIT_FAILURE;
+#endif
+        }
+        else
+        {
+            Application app;
+            app.run();
+        }
     }
-    catch (std::exception& e)
+    catch (const std::exception& e)
     {
-        std::cout << "\nEXCEPTION: " << e.what() << std::endl;
-        std::cin.get();
+        std::cerr << "TIMLE: " << e.what() << '\n';
         return EXIT_FAILURE;
     }
 

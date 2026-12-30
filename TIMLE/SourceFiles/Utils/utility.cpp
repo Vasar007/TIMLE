@@ -168,6 +168,13 @@ float toRadian(const float degree)
     return 3.141592653589793238462643383f / 180.f * degree;
 }
 
+#ifdef TIMLE_DEVELOPER
+void seedRandom(unsigned int seed)
+{
+    RandomEngine.seed(seed);
+}
+#endif
+
 int randomInt(const int exclusiveMax)
 {
     std::uniform_int_distribution<> distr(0, exclusiveMax - 1);

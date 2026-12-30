@@ -63,13 +63,10 @@ void Application::run()
         {
             timeSinceLastUpdate -= TimePerFrame;
 
-            processInput();
-            update(TimePerFrame);
-
-            // Check inside this loop, because stack might be empty before update() call.
-            if (_stateStack.isEmpty())
+            advance(readInput());
+            if (!_window.isOpen())
             {
-                _window.close();
+                return;
             }
         }
 
@@ -78,17 +75,35 @@ void Application::run()
     }
 }
 
-void Application::processInput()
+GameInput Application::readInput()
 {
+    GameInput input;
     sf::Event event{};
     while (_window.pollEvent(event))
     {
-        _stateStack.handleEvent(event);
+        input.events.push_back(event);
+    }
+    _playerInfo.pollKeys(input);
+    return input;
+}
 
+void Application::advance(const GameInput& input)
+{
+    _playerInfo.applyInput(input);
+    for (const auto& event : input.events)
+    {
         if (event.type == sf::Event::Closed)
         {
             _window.close();
+            return;
         }
+        _stateStack.handleEvent(event);
+    }
+
+    update(TimePerFrame);
+    if (_stateStack.isEmpty())
+    {
+        _window.close();
     }
 }
 

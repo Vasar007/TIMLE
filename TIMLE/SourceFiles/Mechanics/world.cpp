@@ -546,6 +546,16 @@ void World::buildScene()
         20, 30, _playerInfo
     );
 
+#ifdef TIMLE_DEVELOPER
+    if (_playerInfo.scene)
+    {
+        const auto position = _playerInfo.scene->landing(*_level, {_playerHero->x, _playerHero->y},
+            {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
+        _playerHero->x = position.x;
+        _playerHero->y = position.y;
+        _playerInfo.scene.reset();
+    }
+#endif
     _playerInfo.setPlayer(_playerHero.get());
 
     _lifeBar = std::make_unique<LifeBar>(
