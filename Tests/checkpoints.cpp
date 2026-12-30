@@ -171,6 +171,7 @@ TEST_CASE("A failed write leaves the respawn available and retries on the next v
     CHECK(player.mCheckpoint == 4090);
     REQUIRE(fs::remove(slot.file));
     fs::rename(previous, slot.file);
+    visits.update(0);
     player.ressurectPlayer();
     visits.respawn();
     player.mCanRessurect = false;
@@ -185,7 +186,7 @@ TEST_CASE("A failed write leaves the respawn available and retries on the next v
     CHECK(restart.mCheckpoint == 4091);
 }
 
-TEST_CASE("A retry after the tower keeps the saved lives until the hero earns new progress")
+TEST_CASE("A retry after a castle fight keeps the saved lives until the hero earns new progress")
 {
     Slot slot;
     auto player = castle();
@@ -196,20 +197,40 @@ TEST_CASE("A retry after the tower keeps the saved lives until the hero earns ne
     }
     player.defeatCastleGuard(4075);
     REQUIRE(player.mQuests.at(Quest::TowerRune));
-    REQUIRE(checkpoints::save(slot.file, player, 4095));
+    REQUIRE(player.mQuests.at(Quest::FightTower));
+    int marker = 4095;
+    SECTION("Return to the tower")
+    {
+        REQUIRE(checkpoints::save(slot.file, player, marker));
+    }
+    SECTION("Return to the fire hall entrance")
+    {
+        marker = 4102;
+        player.defeatCastleGuard(4076);
+        REQUIRE(checkpoints::save(slot.file, player, marker));
+    }
     REQUIRE(checkpoints::load(slot.file, player));
     checkpoints::Visits visits(slot.file, player);
+    if (marker == 4102)
+    {
+        player.visitTrigger(26);
+        REQUIRE(player.mQuests.at(Quest::FightFireHall));
+        CHECK_FALSE(checkpoints::save(slot.file, player, marker));
+    }
     player.ressurectPlayer();
     player.mCanRessurect = false;
     REQUIRE(player.mLivesCount == 2);
     visits.respawn();
-    visits.update(4095);
+    visits.update(marker);
     visits.update(0);
-    visits.update(4095);
+    visits.update(marker);
     PlayerInfo restart;
     REQUIRE(checkpoints::load(slot.file, restart));
     CHECK(restart.mLivesCount == 3);
     CHECK(restart.mQuests.at(Quest::TowerRune));
+    CHECK(restart.mCheckpoint == marker);
+    CHECK_FALSE(restart.mQuests.at(Quest::FightFireHall));
+    CHECK(restart.mQuests.at(Quest::GolemRune) == (marker == 4102));
 }
 
 TEST_CASE("Castle saves require a known checkpoint outside an active fight")
