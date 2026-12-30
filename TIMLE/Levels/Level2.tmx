@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.2" tiledversion="1.2.2" orientation="orthogonal" renderorder="right-down" width="470" height="350" tilewidth="16" tileheight="16" infinite="0" backgroundcolor="#1a1a1a" nextlayerid="15" nextobjectid="4302">
+<map version="1.2" tiledversion="1.2.2" orientation="orthogonal" renderorder="right-down" width="470" height="350" tilewidth="16" tileheight="16" infinite="0" backgroundcolor="#1a1a1a" nextlayerid="15" nextobjectid="4316">
  <tileset firstgid="1" name="tileset" tilewidth="16" tileheight="16" tilecount="7565" columns="85">
   <image source="tileset.png" trans="98ace2" width="1360" height="1424"/>
   <terraintypes>
@@ -822575,7 +822575,7 @@
   <object id="3344" name="enemyGhost" type="2" x="3188" y="3211" width="51" height="36"/>
   <object id="3345" name="enemyGhost" type="30" x="1300" y="1658" width="51" height="36"/>
   <object id="3346" name="enemyGhost" type="51" x="3894" y="2058" width="51" height="36"/>
-  <object id="3347" name="enemyGhost" type="3" x="5719" y="2394" width="51" height="36"/>
+  <object id="3347" name="enemyGhost" type="104" x="5719" y="2394" width="51" height="36"/>
   <object id="3349" name="enemyDarkSoldier" type="63" x="5293" y="2497" width="20" height="30"/>
   <object id="3350" name="enemyDarkSoldier" type="64" x="5583" y="2496" width="20" height="30"/>
   <object id="3352" name="enemyDarkSoldier" type="4" x="4589" y="2000" width="20" height="30"/>
@@ -822835,6 +822835,9 @@
   <object id="4009" name="enemyBorder" type="100" x="2608" y="1550" width="16" height="64"/>
   <object id="4010" name="enemyBorder" type="100" x="2415" y="1614" width="209" height="16"/>
   <object id="4011" name="enemyBorder" type="100" x="2415" y="1550" width="17" height="64"/>
+  <object id="4313" name="enemyBorder" type="104" x="5680" y="2367" width="16" height="64"/>
+  <object id="4314" name="enemyBorder" type="104" x="5696" y="2431" width="99" height="16"/>
+  <object id="4315" name="enemyBorder" type="104" x="5792" y="2367" width="16" height="64"/>
  </objectgroup>
  <objectgroup id="7" name="Doors" visible="0">
   <object id="3987" name="door" type="1" x="3185" y="3209" width="30" height="38"/>
@@ -824167,28 +824170,28 @@
   <object id="3733" name="solid" x="6560" y="2831" width="32" height="130"/>
   <object id="3734" name="solid" x="6352" y="2799" width="112" height="17"/>
   <object id="3735" name="solid" x="6368" y="2815" width="81" height="17"/>
-  <object id="3736" x="5351" y="2259" width="5" height="10"/>
-  <object id="3737" x="5347" y="2263" width="5" height="10"/>
-  <object id="3738" x="5344" y="2267" width="5" height="10"/>
-  <object id="3739" x="5340" y="2271" width="5" height="10"/>
-  <object id="3740" x="5336" y="2275" width="5" height="10"/>
-  <object id="3741" x="5332" y="2279" width="5" height="10"/>
-  <object id="3742" x="5328" y="2283" width="5" height="10"/>
-  <object id="3743" x="5324" y="2287" width="5" height="10"/>
-  <object id="3744" x="5320" y="2291" width="5" height="10"/>
-  <object id="3745" x="5316" y="2295" width="5" height="10"/>
-  <object id="3746" x="5312" y="2299" width="5" height="10"/>
-  <object id="3750" x="4860" y="1823" width="5" height="10"/>
-  <object id="3751" x="4852" y="1831" width="5" height="10"/>
-  <object id="3752" x="4840" y="1843" width="5" height="10"/>
-  <object id="3753" x="4867" y="1815" width="5" height="10"/>
-  <object id="3754" x="4864" y="1819" width="5" height="10"/>
-  <object id="3755" x="4836" y="1847" width="5" height="10"/>
-  <object id="3756" x="4856" y="1827" width="5" height="10"/>
-  <object id="3757" x="4832" y="1851" width="5" height="10"/>
-  <object id="3758" x="4871" y="1811" width="5" height="10"/>
-  <object id="3759" x="4844" y="1839" width="5" height="10"/>
-  <object id="3760" x="4848" y="1835" width="5" height="10"/>
+  <object id="3736" name="solid" x="5351" y="2259" width="5" height="10"/>
+  <object id="3737" name="solid" x="5347" y="2263" width="5" height="10"/>
+  <object id="3738" name="solid" x="5344" y="2267" width="5" height="10"/>
+  <object id="3739" name="solid" x="5340" y="2271" width="5" height="10"/>
+  <object id="3740" name="solid" x="5336" y="2275" width="5" height="10"/>
+  <object id="3741" name="solid" x="5332" y="2279" width="5" height="10"/>
+  <object id="3742" name="solid" x="5328" y="2283" width="5" height="10"/>
+  <object id="3743" name="solid" x="5324" y="2287" width="5" height="10"/>
+  <object id="3744" name="solid" x="5320" y="2291" width="5" height="10"/>
+  <object id="3745" name="solid" x="5316" y="2295" width="5" height="10"/>
+  <object id="3746" name="solid" x="5312" y="2299" width="5" height="10"/>
+  <object id="3750" name="solid" x="4860" y="1823" width="5" height="10"/>
+  <object id="3751" name="solid" x="4852" y="1831" width="5" height="10"/>
+  <object id="3752" name="solid" x="4840" y="1843" width="5" height="10"/>
+  <object id="3753" name="solid" x="4867" y="1815" width="5" height="10"/>
+  <object id="3754" name="solid" x="4864" y="1819" width="5" height="10"/>
+  <object id="3755" name="solid" x="4836" y="1847" width="5" height="10"/>
+  <object id="3756" name="solid" x="4856" y="1827" width="5" height="10"/>
+  <object id="3757" name="solid" x="4832" y="1851" width="5" height="10"/>
+  <object id="3758" name="solid" x="4871" y="1811" width="6" height="10"/>
+  <object id="3759" name="solid" x="4844" y="1839" width="5" height="10"/>
+  <object id="3760" name="solid" x="4848" y="1835" width="5" height="10"/>
   <object id="3761" name="solid" x="3581" y="943" width="5" height="10"/>
   <object id="3762" name="solid" x="3573" y="951" width="5" height="10"/>
   <object id="3763" name="solid" x="3561" y="963" width="5" height="10"/>
@@ -824248,22 +824251,33 @@
   <object id="3874" name="solid" x="2408" y="867" width="5" height="10"/>
   <object id="3875" name="solid" x="2405" y="871" width="5" height="10"/>
   <object id="3879" name="solid" x="2412" y="863" width="5" height="10"/>
-  <object id="3912" x="4215" y="4659" width="5" height="10"/>
-  <object id="3913" x="4256" y="4619" width="5" height="10"/>
-  <object id="3914" x="4208" y="4667" width="5" height="10"/>
-  <object id="3915" x="4240" y="4635" width="5" height="10"/>
-  <object id="3916" x="4228" y="4647" width="5" height="10"/>
-  <object id="3917" x="4211" y="4663" width="5" height="10"/>
-  <object id="3918" x="4259" y="4615" width="5" height="10"/>
-  <object id="3919" x="4252" y="4623" width="5" height="10"/>
-  <object id="3920" x="4224" y="4651" width="5" height="10"/>
-  <object id="3921" x="4248" y="4627" width="5" height="10"/>
-  <object id="3922" x="4236" y="4639" width="5" height="10"/>
-  <object id="3923" x="4219" y="4655" width="5" height="10"/>
-  <object id="3924" x="4244" y="4631" width="5" height="10"/>
-  <object id="3925" x="4232" y="4643" width="5" height="10"/>
-  <object id="3926" x="4263" y="4611" width="5" height="10"/>
-  <object id="3956" x="4203" y="4671" width="5" height="10"/>
+  <object id="3912" name="solid" x="4215" y="4659" width="5" height="10"/>
+  <object id="3913" name="solid" x="4256" y="4619" width="5" height="10"/>
+  <object id="3914" name="solid" x="4208" y="4667" width="5" height="10"/>
+  <object id="3915" name="solid" x="4240" y="4635" width="5" height="10"/>
+  <object id="3916" name="solid" x="4228" y="4647" width="5" height="10"/>
+  <object id="3917" name="solid" x="4211" y="4663" width="5" height="10"/>
+  <object id="3918" name="solid" x="4259" y="4615" width="5" height="10"/>
+  <object id="3919" name="solid" x="4252" y="4623" width="5" height="10"/>
+  <object id="3920" name="solid" x="4224" y="4651" width="5" height="10"/>
+  <object id="3921" name="solid" x="4248" y="4627" width="5" height="10"/>
+  <object id="3922" name="solid" x="4236" y="4639" width="5" height="10"/>
+  <object id="3923" name="solid" x="4219" y="4655" width="5" height="10"/>
+  <object id="3924" name="solid" x="4244" y="4631" width="5" height="10"/>
+  <object id="3925" name="solid" x="4232" y="4643" width="5" height="10"/>
+  <object id="3926" name="solid" x="4263" y="4611" width="5" height="10"/>
+  <object id="4302" name="stair" type="right" x="4164" y="4715" width="3" height="10"/>
+  <object id="4303" name="stair" type="right" x="4167" y="4711" width="3" height="10"/>
+  <object id="4304" name="stair" type="right" x="4170" y="4707" width="3" height="10"/>
+  <object id="4305" name="stair" type="right" x="4173" y="4703" width="3" height="10"/>
+  <object id="4306" name="stair" type="right" x="4176" y="4699" width="3" height="10"/>
+  <object id="4307" name="stair" type="right" x="4179" y="4695" width="4" height="10"/>
+  <object id="4308" name="stair" type="right" x="4183" y="4691" width="4" height="10"/>
+  <object id="4309" name="stair" type="right" x="4187" y="4687" width="4" height="10"/>
+  <object id="4310" name="stair" type="right" x="4191" y="4683" width="4" height="10"/>
+  <object id="4311" name="stair" type="right" x="4195" y="4679" width="4" height="10"/>
+  <object id="4312" name="stair" type="right" x="4199" y="4675" width="4" height="10"/>
+  <object id="3956" name="stair" type="right" x="4203" y="4671" width="5" height="10"/>
   <object id="3961" name="solid" x="2560" y="3081" width="5" height="18"/>
   <object id="3962" name="solid" x="2564" y="3077" width="5" height="18"/>
   <object id="3963" name="solid" x="2568" y="3073" width="5" height="18"/>

@@ -37,6 +37,15 @@ TEST_CASE("The hero can walk up a seven-pixel step but not an eight-pixel step")
     CHECK_FALSE(movement::canStepOnto(body, 6060, blocks[1], blocks));
 }
 
+TEST_CASE("A one-pixel rise cannot bridge a fourteen-pixel gap")
+{
+    const sf::FloatRect body(4859, 1825, 20, 30);
+    std::vector<object> blocks{solid(4720, 1855, 144, 49), solid(4878, 1854, 18, 18)};
+    CHECK_FALSE(movement::canStepOnto(body, 4858, blocks[1], blocks));
+    blocks[0].rect.width += 14;
+    CHECK(movement::canStepOnto(body, 4858, blocks[1], blocks));
+}
+
 TEST_CASE("A one-way tread supports the next step only across a continuous floor")
 {
     const sf::FloatRect body(2407, 953, 20, 30);
