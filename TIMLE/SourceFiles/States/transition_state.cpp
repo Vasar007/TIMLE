@@ -48,8 +48,8 @@ bool TransitionState::update(const sf::Time dt)
     if (!_appearence && _elapsedTime > sf::seconds(1))
     {
         _appearence = true;
-        _playerInfo.getPlayer()->x = _playerInfo.mTransitPos.first;
-        _playerInfo.getPlayer()->y = _playerInfo.mTransitPos.second;
+        _playerInfo.getPlayer()->arriveAtDoor(_playerInfo.mTransitPos.first,
+                                              _playerInfo.mTransitPos.second);
     }
     else if (_appearence)
     {
