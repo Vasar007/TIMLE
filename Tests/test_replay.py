@@ -1426,7 +1426,14 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(state(run, 68)["scenes"], "/Game")
                 settled = state(run, 205)
                 self.assertEqual(settled["lives"], "3")
-                self.assertEqual(settled["hp"], "1000")
+                self.assertEqual(state(run, 99)["hp"], "1000")
+                if source == 3988:
+                    # The ghost beside door 3987 catches the idle hero after landing.
+                    self.assert_ghost_strike(run, 125)
+                    self.assert_ghost_strike(run, 194)
+                    self.assertEqual(settled["hp"], "900")
+                else:
+                    self.assertEqual(settled["hp"], "1000")
                 self.assertEqual(settled["ground"], "1")
                 self.assertAlmostEqual(float(settled["y"]), y + 8, delta=1)
 
@@ -1439,6 +1446,11 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((arrival["door"], arrival["y"], arrival["ground"]), ("3988", "5017", "0"))
         self.assertEqual(state(run, 99)["y"], "5025")
 
+    def assert_ghost_strike(self, run, tick):
+        strike = state(run, tick)
+        self.assertRegex(strike["hits"], r"^3@3134[.0-9]*,3211:50,$")
+        self.assertEqual(int(state(run, tick - 1)["hp"]) - int(strike["hp"]), 50)
+
     def test_immediate_return_does_not_count_as_a_fall_between_rooms(self):
         run = self.play("quick-return", "--play", SCRIPTS / "door-return.input",
                         "--scene", "2:object:3988")
@@ -1446,7 +1458,9 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 132)["door"], "3988")
         settled = state(run, 169)
         self.assertEqual((settled["ground"], settled["y"]), ("1", "5025"))
-        self.assertEqual((settled["lives"], settled["hp"]), ("3", "1000"))
+        self.assert_ghost_strike(run, 125)
+        self.assertEqual(state(run, 132)["hp"], "950")
+        self.assertEqual((settled["lives"], settled["hp"]), ("3", "950"))
 
     def test_door_presses(self):
         scene = ("--scene", "2:object:3987")
