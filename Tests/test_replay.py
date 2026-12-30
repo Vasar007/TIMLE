@@ -330,6 +330,40 @@ class ReplayTests(unittest.TestCase):
                 else:
                     self.assertLessEqual(float(landed["x"]), wall_x - 20)
 
+    def assert_door_trip(self, run, ticks, return_press=None):
+        changes = {6: "+Transit,", 68: "-Transit,"}
+        if return_press:
+            changes[return_press + 1] = "+Transit,"
+            changes[return_press + 63] = "-Transit,"
+        scenes = "/Game"
+        with (run / "trace.txt").open() as trace:
+            for tick in range(1, ticks + 1):
+                row = parse_state(next(trace))
+                if tick in changes:
+                    scenes = "/Game/Transit" if changes[tick] == "+Transit," else "/Game"
+                if tick > 1:
+                    self.assertEqual(row["changes"], changes.get(tick, ""), tick)
+                self.assertEqual(row["scenes"], scenes, tick)
+                returned = return_press and tick >= return_press + 62
+                door = "3987" if tick < 67 or returned else "3988"
+                self.assertEqual(row["door"], door, tick)
+                self.assertIn(door, row["contacts"].split(","), tick)
+            self.assertIsNone(next(trace, None))
+
+    def test_door_presses(self):
+        scene = ("--scene", "2:object:3987")
+        for name, return_press in (("held", None), ("during", None), ("return", 70)):
+            with self.subTest(name=name):
+                run = self.play(name, "--play", SCRIPTS / f"door-{name}.input", *scene)
+                self.assert_door_trip(run, 169, return_press)
+                self.play(f"{name}-repeat", "--replay", run)
+
+    def test_door_with_poll_only_then_event_only(self):
+        tape = self.root / "taps.input"
+        tape.write_text("timle.tape 1 42\n4 - -\n1 E -\n63 - -\n101 - +E,-E\n")
+        run = self.play("taps", "--play", tape, "--scene", "2:object:3987")
+        self.assert_door_trip(run, 169, return_press=69)
+
     def test_isolated_door(self):
         script = SCRIPTS / "door.input"
         scene = ("--scene", "2:object:3987")
@@ -337,6 +371,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 1)["door"], "3987")
         self.assertEqual(state(run, 6)["scenes"], "/Game/Transit")
         self.assertEqual(state(run, 85)["door"], "3988")
+        self.assert_door_trip(run, 85)
         fast = self.play("repeat", "--replay", run, "--capture", "48")
         profile = self.play("profile", "--profile", run, "--capture", "48")
         self.assertTrue(filecmp.cmp(fast / "frame-48.png", profile / "frame-48.png", shallow=False))

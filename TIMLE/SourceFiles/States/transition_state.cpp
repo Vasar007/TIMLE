@@ -57,6 +57,7 @@ bool TransitionState::update(const sf::Time dt)
     }
     else if (_appearence)
     {
+        _playerInfo.mDoTransit = false;
         requestStackPop();
     }
 

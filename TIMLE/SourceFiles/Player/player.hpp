@@ -40,7 +40,6 @@ class Player final : public Entity
         float       mShootTimer;
         float       mJumpTimer;
         float       mDelayTimer;
-        float       mTransitTimer;
 
         std::size_t mCounter;
         std::size_t mDialogNumber;
