@@ -114,7 +114,9 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
           ALSOFT_DRIVERS: "null"
-        run: xvfb-run -a python3 -B Tests/test_replay.py out/build/developer-game/TIMLE --output out/build/replay-evidence
+        run: |
+          xvfb-run -a python3 -B Tests/test_replay.py out/build/developer-game/TIMLE --output out/build/replay-evidence
+          grep -Fx "build=$GITHUB_SHA" out/build/replay-evidence/test_title_to_dungeon-*/first/run.txt
 
       - name: Save the failed replay runs
         if: failure() && steps.replay.outcome == 'failure'

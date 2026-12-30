@@ -379,12 +379,13 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                     if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                     {
+#ifdef TIMLE_DEVELOPER
+                        playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
+                            static_cast<int>(tentacle.mDamage) : 0);
+#endif
                         tentacle.mIsAttacked = true;
                         if (tentacle.mIsHitted)
                         {
-#ifdef TIMLE_DEVELOPER
-                            playerInfo.noteContact(tentacle, static_cast<int>(tentacle.mDamage));
-#endif
                             playerHero->mHitpoints -= tentacle.mDamage;
                             tentacle.mIsHitted = false;
                             std::cout << "Hit\n";
@@ -405,12 +406,13 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
 
                         if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                         {
+#ifdef TIMLE_DEVELOPER
+                            playerInfo.noteContact(tentacle, tentacle.mIsHitted ?
+                                static_cast<int>(tentacle.mDamage) : 0);
+#endif
                             tentacle.mIsAttacked = true;
                             if (tentacle.mIsHitted)
                             {
-#ifdef TIMLE_DEVELOPER
-                                playerInfo.noteContact(tentacle, static_cast<int>(tentacle.mDamage));
-#endif
                                 playerHero->mHitpoints -= tentacle.mDamage;
                                 tentacle.mIsHitted = false;
                                 std::cout << "Hit\n";
@@ -463,11 +465,12 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                             }
                             _golemBoss.mGolem->mIsAttacked = true;
                             _golemBoss.mGolem->mCurrentFrame = 0.f;
+#ifdef TIMLE_DEVELOPER
+                            const auto& golem = *_golemBoss.mGolem;
+                            playerInfo.noteContact(golem, golem.mIsHitted ? static_cast<int>(golem.mDamage) : 0);
+#endif
                             if (_golemBoss.mGolem->mIsHitted)
                             {
-#ifdef TIMLE_DEVELOPER
-                                playerInfo.noteContact(*_golemBoss.mGolem, static_cast<int>(_golemBoss.mGolem->mDamage));
-#endif
                                 playerHero->mHitpoints -= _golemBoss.mGolem->mDamage;
                                 _golemBoss.mGolem->mIsHitted = false;
                                 _golemBoss.mIsShaked = true;

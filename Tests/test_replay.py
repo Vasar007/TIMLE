@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -87,6 +88,8 @@ class ReplayTests(unittest.TestCase):
                 if process.poll() is None:
                     process.kill()
                     process.wait()
+                if drive and sys.exc_info()[0] is not None:
+                    print(log.read_text(errors="replace"), file=sys.stderr)
         errors = log.read_text(errors="replace")
         diff = output / "difference.txt"
         message = f"{output}\n{errors}"
@@ -140,6 +143,9 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(parse_state(last)["scenes"], "/Loading")
         watched = self.play("watch", "--watch", run)
         self.assertTrue(filecmp.cmp(run / "trace.txt", watched / "trace.txt", shallow=False))
+        with (run / "input.txt").open("a") as tape:
+            tape.write("1 - -\n")
+        self.play("extra", "--replay", run, failure="after the last recorded tick")
 
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 6822, 6823, 13885, 14270
@@ -151,7 +157,10 @@ class ReplayTests(unittest.TestCase):
         self.assertLess(float(state(run, jump)["dy"]), 0)
         damage = state(run, hit)
         self.assertLess(int(damage["hp"]), int(state(run, hit - 1)["hp"]))
-        self.assertIn(":30,", damage["hits"])
+        self.assertRegex(damage["hits"], r"6@[0-9.]+,[0-9.]+:30,")
+        contact, attack = 12832, 12858
+        self.assertIn("13@12324,1073:0,", state(run, contact)["hits"])
+        self.assertIn("13@12324,1073:10,", state(run, attack)["hits"])
         self.assertEqual(state(run, death)["retry"], "1")
         self.assertEqual(state(run, checkpoint)["x"], "5056")
         self.assertEqual(state(run, exit_gate)["end"], "1")

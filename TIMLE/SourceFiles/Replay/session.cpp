@@ -312,6 +312,14 @@ void Application::runReplay(int argc, char** argv)
     GameInput input;
     while (app._window.isOpen())
     {
+        if (recordedTicks && tick == *recordedTicks)
+        {
+            if (tape->next(input))
+            {
+                throw std::runtime_error("Input continues after the last recorded tick.");
+            }
+            break;
+        }
         sf::Clock frame;
         const bool loading = app._stateStack.top() == States::ID::Loading;
         if (options.record)
@@ -395,15 +403,17 @@ void Application::runReplay(int argc, char** argv)
         {
             timer.restart();
             app.drawFrame();
+            const auto drawTime = timer.restart();
             if (save)
             {
                 capture(app._window, options.output / ("frame-" + std::to_string(tick) + ".png"));
+                timer.restart();
             }
             app._window.display();
             if (options.profile)
             {
                 profile << tick << ',' << updateTime.asMicroseconds() << ','
-                        << timer.getElapsedTime().asMicroseconds() << '\n';
+                        << (drawTime + timer.getElapsedTime()).asMicroseconds() << '\n';
             }
         }
         if (difference)

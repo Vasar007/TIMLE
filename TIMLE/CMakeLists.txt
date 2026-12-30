@@ -143,6 +143,7 @@ if(TIMLE_DEVELOPER)
         COMMAND "${CMAKE_COMMAND}"
             "-DGIT_EXECUTABLE=${GIT_EXECUTABLE}"
             "-DREPOSITORY=${PROJECT_SOURCE_DIR}"
+            "-DOUTPUT=${CMAKE_CURRENT_BINARY_DIR}/replay_revision.hpp"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/ReplayRevision.cmake"
         BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/replay_revision.hpp"
         VERBATIM)

@@ -30,11 +30,11 @@ Test discovery skips these tests without a client.
 
 ```sh
 LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a python3 -B Tests/test_replay.py \
-  out/developer-game/TIMLE --output out/developer-build/replay-evidence
+  out/developer-game/TIMLE
 ```
 
-The `--output` argument keeps the runs and logs. If you omit it,
-the test removes them when it finishes.
+By default, the test removes its files at the end. To keep the runs
+and logs, add `--output out/developer-build/replay-evidence`.
 
 For the remaining examples, change to `out/developer-game`.
 On Windows, use `.\TIMLE.exe` in place of `./TIMLE`.
@@ -147,3 +147,12 @@ Open `difference.txt` in the new output directory and compare
 the two build revisions and the expected and actual state. If the
 window is open at the first differing tick, the client also saves
 the frame for that tick.
+
+The `changes` field records pushes, pops and clears in order.
+The `contacts` field lists map object IDs. Negative IDs identify
+objects created during play. The `hits` field lists actor contacts
+as `type@x,y:damage`. Zero means contact without damage.
+A fall can cost health with only a ground contact.
+The `actors` field uses the same format with remaining health
+in place of damage. Type numbers follow
+[`Type::ID`](../TIMLE/SourceFiles/Mechanics/data_tables.hpp).
