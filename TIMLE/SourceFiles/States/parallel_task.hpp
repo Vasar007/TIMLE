@@ -1,42 +1,44 @@
-﻿#pragma once
+#pragma once
 
-#include <SFML/Audio/SoundBuffer.hpp>
-#include <SFML/Graphics/Texture.hpp>
-#include <SFML/System/Clock.hpp>
-#include <SFML/System/Lock.hpp>
-#include <SFML/System/Mutex.hpp>
-#include <SFML/System/Thread.hpp>
+#include <atomic>
+#include <cstddef>
+#include <functional>
+#include <future>
+#include <memory>
+#include <vector>
 
 #include "Mechanics/resource_identifiers.hpp"
-#include "Mechanics/resource_holder.hpp"
-#include "Player/player_info.hpp"
 
+
+class level;
 
 class ParallelTask
 {
-    private:
-        sf::Thread         _thread;
-        sf::Thread         _threadClock;
-        bool               _finished;
-        bool               _finishedLoading;
-        sf::Clock          _elapsedTime;
-        sf::Mutex          _mutex;
-
-        TextureHolder&     _textures;
-        SoundBufferHolder& _sounds;
-
-        PlayerInfo&        _playerInfo;
-    
-    
-    private:
-        void runTask();
-        void loadTextures();
-
-
     public:
-        explicit ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds, PlayerInfo& playerInfo);
-        ~ParallelTask();
-        void     execute();
-        bool     isFinished();
-        float    getCompletion();
+        struct Job
+        {
+            std::function<void()> decode;
+            std::function<void()> publish;
+        };
+
+        ParallelTask(Job map, std::vector<Job> media);
+        ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
+                     std::size_t levelNumber, std::unique_ptr<level>& destination);
+
+        bool update();
+        float getCompletion() const;
+
+    private:
+        void startBatch();
+
+        Job _map;
+        std::vector<Job> _media;
+        std::atomic<std::size_t> _decoded{0};
+        std::size_t _published = 0;
+        std::size_t _batchEnd = 0;
+        bool _started = false;
+
+        // Futures from launch::async join before the jobs and counters are destroyed.
+        std::future<void> _mapWorker;
+        std::future<void> _mediaWorker;
 };

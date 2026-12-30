@@ -108,15 +108,13 @@ class World final : private sf::NonCopyable
          * \param[out] playerInfo   Class that contains player's data.
          * \param[out] audioManager Audio manager for manipulating app's music.
          * \param[in] debugMode     Parameter used to define debug mode.
-         * \param[in] levelNumer    Define number of loaded level.
+         * \param[in] loadedLevel   The map prepared by the loading state.
          */
                     World(sf::RenderWindow& window, TextureHolder& textures,
                           FontHolder& fonts, SoundBufferHolder& sounds,
                           PlayerInfo& playerInfo, AudioManager& audioManager,
                           const State::DebugMode debugMode,
-                          const std::size_t levelNumber);
-
-        void        loadLevel();
+                          std::unique_ptr<level> loadedLevel);
 
         void        update(sf::Time dt);
 

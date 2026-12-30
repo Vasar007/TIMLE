@@ -169,11 +169,6 @@ class PlayerInfo final
         std::map<Quest, bool>           mQuests;
 
         /**
-         * \brief Boolean flag for notification of completion downloading level and resources.
-         */
-        bool                            mLoaded;
-
-        /**
          * \brief Lives counter of the player's hero.
          */
         std::size_t                     mLivesCount;

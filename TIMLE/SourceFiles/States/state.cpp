@@ -21,7 +21,8 @@ State::CurrentSettings::CurrentSettings(const sf::Vector2u windowSize,
 
 State::Context::Context(sf::RenderWindow& window, TextureHolder& textures, FontHolder& fonts,
                         SoundBufferHolder& sounds, AudioManager& audio,
-                        PlayerInfo& playerInfo, CurrentSettings& currentSettings)
+                        PlayerInfo& playerInfo, CurrentSettings& currentSettings,
+                        std::unique_ptr<level>& pendingLevel)
 : mWindow(&window)
 , mTextures(&textures)
 , mFonts(&fonts)
@@ -29,6 +30,7 @@ State::Context::Context(sf::RenderWindow& window, TextureHolder& textures, FontH
 , mAudio(&audio)
 , mPlayerInfo(&playerInfo)
 , mCurrentSettings(&currentSettings)
+, mPendingLevel(&pendingLevel)
 {
 }
 

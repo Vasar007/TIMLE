@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <bitset>
+#include <memory>
 #include <optional>
 
 #include <SFML/Audio/SoundBuffer.hpp>
@@ -9,6 +10,7 @@
 #include <SFML/System/Clock.hpp>
 #include <SFML/System/Time.hpp>
 
+#include "Interface/level.hpp"
 #include "Mechanics/resource_identifiers.hpp"
 #include "Mechanics/audio_manager.hpp"
 #include "Mechanics/resource_holder.hpp"
@@ -70,8 +72,9 @@ class Application
         State::CurrentSettings              _currentSettings;
     
         /**
-         * \brief State stack, can contain and update different states (section "States").
+         * \brief Loading hands each level to the next game state.
          */
+        std::unique_ptr<level>              _pendingLevel;
         StateStack                          _stateStack;
     
         /**

@@ -17,6 +17,7 @@ namespace sf
     class RenderWindow;
 }
 
+class level;
 class StateStack;
 class Player;
 
@@ -78,7 +79,8 @@ class State
                                Context(sf::RenderWindow& window, TextureHolder& textures, 
                                        FontHolder& fonts, SoundBufferHolder& sounds,
                                        AudioManager& audio, PlayerInfo& playerInfo,
-                                       CurrentSettings& currentSettings);
+                                       CurrentSettings& currentSettings,
+                                       std::unique_ptr<level>& pendingLevel);
 
             sf::RenderWindow*  mWindow;
             TextureHolder*     mTextures;
@@ -87,6 +89,7 @@ class State
             AudioManager*      mAudio;
             PlayerInfo*        mPlayerInfo;
             CurrentSettings*   mCurrentSettings;
+            std::unique_ptr<level>* mPendingLevel;
             
         };
 

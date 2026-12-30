@@ -99,14 +99,8 @@ public:
      */
                         level();
 
-    /**
-     * \brief                     Loading data from map.
-     * \param[in] filename        Name of the map.
-     * \param[in] tile_sheet_path Additional path of the tile sheet.
-     * \return                    If loading was successful returns true, false otherwise.
-     */
-    bool                load_from_file(const std::string& filename,
-                                       const std::string& tile_sheet_path = "");
+    bool                load_from_document(const TiXmlDocument& level_file,
+                                           const std::string& tile_sheet_path);
 
     /**
      * \brief          Get first object with this name from map.

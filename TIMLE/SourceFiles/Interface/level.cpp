@@ -1,4 +1,5 @@
 ﻿#include <iostream>
+#include <stdexcept>
 
 #include "Utils/utility.hpp"
 
@@ -15,18 +16,8 @@ level::level()
 {
 }
 
-bool level::load_from_file(const std::string& filename, const std::string& tile_sheet_path)
+bool level::load_from_document(const TiXmlDocument& level_file, const std::string& tile_sheet_path)
 {
-    //Загружаем файл в TiXmlDocument
-    TiXmlDocument level_file(filename.c_str());
-
-    if (!level_file.LoadFile())
-    {
-        // Если не удалось загрузить карту, выдаем ошибку
-        std::cerr << "Loading level \"" << filename << "\" failed.\n";
-        return false;
-    }
-
     const TiXmlElement* const map = level_file.FirstChildElement("map");
 
     // Пример карты: <map version="1.0" orientation="orthogonal"
@@ -52,14 +43,15 @@ bool level::load_from_file(const std::string& filename, const std::string& tile_
 
     if (!img.loadFromFile(imagepath))
     {
-        // Если не удалось загрузить тайлсет-выводим ошибку в консоль
-        std::cerr << "Failed to load tile sheet.\n";
-        return false;
+        throw std::runtime_error("Failed to load " + imagepath);
     }
 
     // Для маски цвета
     img.createMaskFromColor(sf::Color(152, 172, 226));
-    _tileset.loadFromImage(img);
+    if (!_tileset.loadFromImage(img))
+    {
+        throw std::runtime_error("Failed to upload " + imagepath);
+    }
     //Сглаживание
     _tileset.setSmooth(false);
 
