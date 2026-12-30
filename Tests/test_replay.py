@@ -1489,10 +1489,10 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(settled["lives"], "3")
                 self.assertEqual(state(run, 99)["hp"], "1000")
                 if source == 3988:
-                    # The ghost beside door 3987 catches the idle hero after landing.
+                    # The ghost hits the idle hero from behind after landing.
                     self.assert_ghost_strike(run, 125)
                     self.assert_ghost_strike(run, 194)
-                    self.assertEqual(settled["hp"], "900")
+                    self.assertEqual(settled["hp"], "850")
                 else:
                     self.assertEqual(settled["hp"], "1000")
                 self.assertEqual(settled["ground"], "1")
@@ -1509,8 +1509,8 @@ class ReplayTests(unittest.TestCase):
 
     def assert_ghost_strike(self, run, tick):
         strike = state(run, tick)
-        self.assertRegex(strike["hits"], r"^3@3134[.0-9]*,3211:50,$")
-        self.assertEqual(int(state(run, tick - 1)["hp"]) - int(strike["hp"]), 50)
+        self.assertRegex(strike["hits"], r"^3@3134[.0-9]*,3211:75,$")
+        self.assertEqual(int(state(run, tick - 1)["hp"]) - int(strike["hp"]), 75)
 
     def test_immediate_return_does_not_count_as_a_fall_between_rooms(self):
         run = self.play("quick-return", "--play", SCRIPTS / "door-return.input",
@@ -1520,8 +1520,8 @@ class ReplayTests(unittest.TestCase):
         settled = state(run, 169)
         self.assertEqual((settled["ground"], settled["y"]), ("1", "5025"))
         self.assert_ghost_strike(run, 125)
-        self.assertEqual(state(run, 132)["hp"], "950")
-        self.assertEqual((settled["lives"], settled["hp"]), ("3", "950"))
+        self.assertEqual(state(run, 132)["hp"], "925")
+        self.assertEqual((settled["lives"], settled["hp"]), ("3", "925"))
 
     def test_door_presses(self):
         scene = ("--scene", "2:object:3987")
