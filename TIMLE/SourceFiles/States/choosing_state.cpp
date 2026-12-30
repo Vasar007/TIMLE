@@ -3,6 +3,7 @@
 #include <SFML/Graphics/View.hpp>
 
 #include "Interface/button.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -15,8 +16,8 @@ ChoosingState::ChoosingState(StateStack& stack, Context context)
 , _playerInfo(*context.mPlayerInfo)
 {
     // Define some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
 
@@ -161,7 +162,7 @@ void ChoosingState::setText(const std::size_t number)
 void ChoosingState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     const auto& center = window.getView().getCenter();
     //const auto& size = window.getView().getSize();
@@ -195,6 +196,6 @@ bool ChoosingState::handleEvent(const sf::Event& event)
         _sound.play();
     }
 
-    _guiContainer.handleEvent(event);
+    _guiContainer.handleEvent(event, *getContext().mWindow);
     return false;
 }

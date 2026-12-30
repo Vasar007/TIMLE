@@ -3,12 +3,14 @@
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Text.hpp>
 
+#include "Interface/layout.hpp"
 #include "States/state.hpp"
 
 
 class TitleState final : public State
 {
     private:
+        GUI::ContinuePrompt _prompt;
         sf::Sprite _backgroundSprite;
         sf::Text   _text;
 

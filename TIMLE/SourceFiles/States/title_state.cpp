@@ -1,5 +1,6 @@
 ﻿#include <SFML/Graphics/RenderWindow.hpp>
 
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -16,13 +17,13 @@ TitleState::TitleState(StateStack& stack, Context context)
     _text.setFont(context.mFonts->get(Fonts::ID::Main));
     _text.setString(L"Нажмите любую кнопку для продолжения");
     utils::centerOrigin(_text);
-    _text.setPosition(sf::Vector2f(context.mWindow->getSize() / 2u));
+    _text.setPosition(GUI::logicalCenter);
 }
 
 void TitleState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.draw(_backgroundSprite);
+    GUI::drawBackground(window, _backgroundSprite);
 
     if (_showText)
     {
@@ -45,8 +46,7 @@ bool TitleState::update(const sf::Time dt)
 
 bool TitleState::handleEvent(const sf::Event& event)
 {
-    // If any key is pressed, trigger the next screen.
-    if (event.type == sf::Event::KeyReleased)
+    if (_prompt.handleEvent(event, *getContext().mWindow))
     {
         requestStackPop();
         requestStackPush(States::ID::Menu);

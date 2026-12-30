@@ -2,6 +2,7 @@
 #include <SFML/Graphics/View.hpp>
 
 #include "Interface/button.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -12,8 +13,8 @@ MenuState::MenuState(StateStack& stack, Context context)
 : State(stack, context)
 {
     // Define some variables for convenience.
-    const auto& windowSize(context.mWindow->getView().getSize());
-    const auto& windowCenter(context.mWindow->getView().getCenter());
+    const auto& windowSize = GUI::logicalSize;
+    const auto& windowCenter = GUI::logicalCenter;
 
     if (getContext().mAudio->isPlaying())
     {
@@ -82,9 +83,7 @@ void MenuState::draw()
 {
     auto& window = *getContext().mWindow;
 
-    window.setView(window.getDefaultView());
-
-    window.draw(_backgroundSprite);
+    GUI::drawBackground(window, _backgroundSprite);
     window.draw(_guiContainer);
 }
 
@@ -95,11 +94,11 @@ bool MenuState::update(const sf::Time) noexcept
 
 bool MenuState::handleEvent(const sf::Event& event)
 {
-    if (event.key.code == sf::Keyboard::Return)
+    if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Return)
     {
         _sound.play();
     }
     
-    _guiContainer.handleEvent(event);
+    _guiContainer.handleEvent(event, *getContext().mWindow);
     return false;
 }

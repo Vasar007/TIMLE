@@ -66,8 +66,15 @@ its tile IDs fit the PNG tile sheet.
 
 In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
 Start the game from the folder that contains `Media` and `Levels`.
-Press Space to open the menu. Use the arrow keys to select an
-item and Enter to choose it.
+Press Space or click the title screen to open the menu. Use the arrow
+keys to select an item and Enter to choose it. To click a button, press
+and release the left mouse button on it.
+
+Resize the window by its edges. Press F11 to switch to fullscreen or
+return to the previous window size and position. If the resolution list
+is open, close it before you press F11. If the window loses focus,
+the game pauses. After you return to the game or switch modes, release any
+keys you held down and press them again.
 
 The Windows build needs the Microsoft Visual C++ Redistributable
 for the target architecture. The Linux build uses the system libraries
@@ -79,8 +86,10 @@ to the first command. Make its runtime libraries available on your
 system. To build without tests, add `-DBUILD_TESTING=OFF`.
 
 On Ubuntu 24.04, run the installed game on a virtual display from the
-repository root. This test opens the menu, selects Quit and waits
-for the game to exit.
+repository root. Use a private display without a window manager. The test
+focuses the game window before it sends keys. It tests keyboard navigation,
+resizing, F11, fullscreen in Settings and a click on Quit. Each new window
+must have focus before the test continues.
 
 ```sh
 sudo apt-get install xvfb xauth xdotool libgl1-mesa-dri

@@ -47,6 +47,11 @@ bool Button::isSelectable() const noexcept
     return true;
 }
 
+bool Button::contains(sf::Vector2f point) const
+{
+    return _sprite.getGlobalBounds().contains(getInverseTransform().transformPoint(point));
+}
+
 void Button::select()
 {
     Component::select();

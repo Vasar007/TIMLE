@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "Interface/component.hpp"
@@ -34,6 +35,8 @@ class Container final : public Component
          * \brief Number of the selected child.
          */
         int                           _selectedChild;
+        int                           _pressedChild = -1;
+        std::optional<int>            _returnChild;
     
     
     private:
@@ -90,6 +93,7 @@ class Container final : public Component
          * \param[in] event The event that was sent.
          */
         void handleEvent(const sf::Event& event) override;
+        void handleEvent(const sf::Event& event, const sf::RenderTarget& target);
 };
 
 }

@@ -1,6 +1,7 @@
 ﻿#include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -13,9 +14,8 @@ LoadingState::LoadingState(StateStack& stack, Context context)
 , _progressBar()
 , _loadingTask(*context.mTextures, *context.mSounds, *context.mPlayerInfo)
 {
-    auto& window = *getContext().mWindow;
     const auto& font = context.mFonts->get(Fonts::ID::Main);
-    const auto& viewSize = window.getView().getSize();
+    const auto& viewSize = GUI::logicalSize;
 
     _loadingText.setFont(font);
     _loadingText.setString(L"Загрузка...");
@@ -39,7 +39,7 @@ void LoadingState::draw()
 {
     auto& window = *getContext().mWindow;
 
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     window.draw(_loadingText);
     window.draw(_progressBarBackground);

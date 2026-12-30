@@ -1,18 +1,87 @@
 #!/usr/bin/env bash
-# Run in a private Xvfb display so no other window receives these keys.
+# Run on a private Xvfb display without a window manager.
 set -euo pipefail
 
 cd "${1:?pass the game install directory}"
-timeout 30s ./TIMLE &
-game=$!
-trap 'kill "$game" 2>/dev/null || true' EXIT
 
-echo "Wait for the game window."
-window=$(timeout 15s xdotool search --sync --onlyvisible --name '^TIMLE$')
-echo "Focus the game window."
-timeout 5s xdotool windowfocus --sync "$window"
+start_game() {
+    timeout -k 2s 30s ./TIMLE &
+    game=$!
+    trap 'kill "$game" 2>/dev/null || true; wait "$game" 2>/dev/null || true' EXIT
+    window=$(timeout 15s xdotool search --sync --onlyvisible --name '^TIMLE$')
+    timeout 5s xdotool windowfocus --sync "$window"
+}
+
+wait_for_quit() {
+    local status=0
+    wait "$game" || status=$?
+    trap - EXIT
+    if (( status == 124 )); then
+        echo "Timed out waiting for TIMLE to quit after $1." >&2
+    fi
+    return "$status"
+}
+
+# SFML replaces the X11 window even when both modes have the same size.
+wait_for_replacement() {
+    local width=$1 height=$2 position=${3:-} candidate geometry
+    local deadline=$((SECONDS + 10))
+    while (( SECONDS < deadline )); do
+        if ! kill -0 "$game" 2>/dev/null; then
+            echo "TIMLE exited before it opened a new window." >&2
+            return 1
+        fi
+        if candidate=$(timeout 2s xdotool search --onlyvisible --name '^TIMLE$') &&
+           [[ $candidate != "$window" ]] &&
+           [[ $(timeout 2s xdotool getwindowfocus -f) == "$candidate" ]] &&
+           geometry=$(timeout 2s xdotool getwindowgeometry --shell "$candidate") &&
+           [[ $geometry == *"WIDTH=$width"$'\n'"HEIGHT=$height"$'\n'* ]] &&
+           [[ $geometry == *"$position"* ]]; then
+            window=$candidate
+            return
+        fi
+        sleep 0.05
+    done
+    echo "Timed out waiting for a new focused ${width}x${height} window after $window." >&2
+    echo "${geometry:-No replacement had focus.}" >&2
+    return 1
+}
+
+click_at() {
+    timeout 5s xdotool mousemove --window "$window" "$1" "$2" click 1
+}
+
+start_game
 echo "Open the menu and choose Quit."
-xdotool key --window "$window" space Up Return
-echo "Wait for the game to exit."
-wait "$game"
-trap - EXIT
+timeout 5s xdotool key --window "$window" space Up Return
+wait_for_quit "the keyboard shortcut"
+
+start_game
+desktop=$(timeout 5s xdotool getdisplaygeometry)
+read -r width height <<< "$desktop"
+echo "Resize the menu and switch to fullscreen and back with F11."
+timeout 5s xdotool windowmove "$window" 31 23
+timeout 5s xdotool key --window "$window" space
+timeout 5s xdotool windowsize --sync "$window" 1024 768
+timeout 5s xdotool key --window "$window" F11
+wait_for_replacement "$width" "$height"
+timeout 5s xdotool key --window "$window" F11
+wait_for_replacement 1024 768 $'X=31\nY=23\n'
+
+# At 1024 by 768 the interface starts 96 pixels below the top.
+echo "Apply fullscreen in Settings and return to the same window with F11."
+# A release from the menu must not start a key binding in Settings.
+timeout 5s xdotool keydown Return
+click_at 160 396  # Settings
+timeout 5s xdotool keyup Return
+click_at 480 236  # Window mode
+click_at 512 236  # Fullscreen
+click_at 160 572  # Apply
+wait_for_replacement "$width" "$height"
+timeout 5s xdotool key --window "$window" F11
+wait_for_replacement 1024 768 $'X=31\nY=23\n'
+click_at 160 612  # Back to menu
+
+echo "Click Quit on the scaled menu."
+click_at 96 476
+wait_for_quit "the click on Quit at (96, 476)"

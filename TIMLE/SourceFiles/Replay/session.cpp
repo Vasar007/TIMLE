@@ -305,7 +305,12 @@ void Application::runReplay(int argc, char** argv)
         app.advance({});
     }
 
+    app._verticalSync = false;
     app._window.setVerticalSyncEnabled(false);
+    if (options.record)
+    {
+        app._focused = app._window.hasFocus();
+    }
     const bool realTime = options.watch || options.record;
     std::uint64_t tick = 0;
     bool reached = false;
@@ -328,6 +333,13 @@ void Application::runReplay(int argc, char** argv)
             if (std::any_of(input.events.begin(), input.events.end(), stop))
             {
                 break;
+            }
+            if (!app._focused)
+            {
+                app.drawFrame();
+                app._window.display();
+                sf::sleep(TimePerFrame);
+                continue;
             }
             input.events.erase(std::remove_if(input.events.begin(), input.events.end(),
                 [](const sf::Event& event)

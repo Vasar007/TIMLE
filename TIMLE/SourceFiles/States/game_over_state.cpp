@@ -3,6 +3,7 @@
 #include <SFML/Graphics/View.hpp>
 
 #include "Player/player.hpp"
+#include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -16,7 +17,7 @@ GameOverState::GameOverState(StateStack& stack, Context context)
 , _playerInfo(*context.mPlayerInfo)
 {
     const auto& font = context.mFonts->get(Fonts::ID::Main);
-    const sf::Vector2f windowSize(context.mWindow->getSize());
+    const auto& windowSize = GUI::logicalSize;
 
     _gameOverText.setFont(font);
     if (context.mPlayerInfo->getGameStatus() == PlayerInfo::GameStatus::GameOver)
@@ -36,7 +37,7 @@ GameOverState::GameOverState(StateStack& stack, Context context)
 void GameOverState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(window.getDefaultView());
+    window.setView(GUI::uiView(window.getSize()));
 
     // Create dark, semitransparent background.
     sf::RectangleShape backgroundShape(window.getView().getSize());

@@ -124,6 +124,7 @@ class Button final : public Component
          * \return True if button is selectable or false otherwise.
          */
         bool isSelectable() const noexcept override;
+        bool contains(sf::Vector2f point) const override;
 
         /**
          * \brief Call parent method, play sound and update button sprite.

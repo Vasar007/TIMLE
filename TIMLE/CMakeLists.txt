@@ -36,6 +36,8 @@ add_library(timle_core STATIC
     "SourceFiles/Interface/container.cpp"
     "SourceFiles/Interface/label.hpp"
     "SourceFiles/Interface/label.cpp"
+    "SourceFiles/Interface/layout.hpp"
+    "SourceFiles/Interface/layout.cpp"
     "SourceFiles/Interface/level.hpp"
     "SourceFiles/Interface/level.cpp"
     "SourceFiles/Interface/life_bar.hpp"
