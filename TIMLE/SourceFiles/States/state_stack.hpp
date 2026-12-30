@@ -20,6 +20,10 @@ namespace sf
     class RenderWindow;
 }
 
+#ifdef TIMLE_DEVELOPER
+class GameState;
+#endif
+
 class StateStack : private sf::NonCopyable
 {
     private:
@@ -89,6 +93,8 @@ class StateStack : private sf::NonCopyable
         States::ID   top() const noexcept;
 #ifdef TIMLE_DEVELOPER
         void         startTrace() { _changes.emplace(); }
+        void         resetForScene();
+        GameState*   game() const;
         void         writeTrace(std::ostream& out);
 #endif
 };

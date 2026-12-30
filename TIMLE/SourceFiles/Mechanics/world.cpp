@@ -5,6 +5,10 @@
 
 #include <SFML/Graphics/RenderWindow.hpp>
 
+#ifdef TIMLE_DEVELOPER
+#include "States/parallel_task.hpp"
+#endif
+
 #include "Effects/bloodsplat.hpp"
 #include "Enemies/dark_archer.hpp"
 #include "Enemies/dark_soldier.hpp"
@@ -55,6 +59,23 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
     buildScene();
     _worldView.zoom(0.5f);
 }
+
+namespace
+{
+    constexpr int HeroWidth = 20;
+    constexpr int HeroHeight = 30;
+}
+
+#ifdef TIMLE_DEVELOPER
+void World::validateScene(const replay::Scene& scene)
+{
+    PlayerInfo candidate;
+    scene.start(candidate);
+    const auto map = ParallelTask::sceneMap(candidate.getLevelNumber());
+    const auto start = map->get_object("player").rect;
+    scene.landing(*map, {start.left, start.top}, {HeroWidth, HeroHeight});
+}
+#endif
 
 std::size_t World::getLevelNumber() const noexcept
 {
@@ -518,7 +539,7 @@ void World::buildScene()
     const auto playerObj = _level->get_object("player");
     _playerHero = std::make_unique<Player>(
         Type::ID::Archer, _textures, _fonts, *_level, playerObj.rect.left, playerObj.rect.top,
-        20, 30, _playerInfo
+        HeroWidth, HeroHeight, _playerInfo
     );
 
 #ifdef TIMLE_DEVELOPER
@@ -528,6 +549,9 @@ void World::buildScene()
             {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
         _playerHero->x = position.x;
         _playerHero->y = position.y;
+        // A paused scene must show the landing before the first update.
+        _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
+        _worldView.setCenter(position);
         _worldContext.applyScene(_playerInfo);
         _playerInfo.scene.reset();
     }
@@ -822,6 +846,11 @@ void World::addObjects()
     utils::append(_objects, _level->get_objects("dialogMessage"));
     utils::append(_objects, _level->get_objects("door"));
     _doors = _level->get_objects("door");
+    updateDoorContact();
+}
+
+void World::updateDoorContact()
+{
     // A level or scene can start in a doorway. Accept input on the first update.
     for (const auto& door : _doors)
     {

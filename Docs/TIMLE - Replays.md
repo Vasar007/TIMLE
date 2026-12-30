@@ -7,6 +7,7 @@ a working OpenGL driver and a new output directory.
 - [Build the developer client](#build-the-developer-client)
 - [Follow the campaign](#follow-the-campaign)
 - [Record keys and watch a run](#record-keys-and-watch-a-run)
+- [Use the developer console](#use-the-developer-console)
 - [Rebuild an input tape](#rebuild-an-input-tape)
 - [Start near a fault](#start-near-a-fault)
 - [Walk up the stairs in level 3](#walk-up-the-stairs-in-level-3)
@@ -94,6 +95,42 @@ microseconds to `timing/profile.csv`.
 ./TIMLE --watch live viewer
 ./TIMLE --profile live timing
 ```
+
+## Use the developer console
+
+Start `./TIMLE` without arguments in the developer build. Press the
+key left of 1 (grave, tilde or Ё). Play stops while you type. Press
+Enter to run a command. Press Esc or the same key to close the panel.
+Up and Down recall commands from this process. Left, Right, Home and End
+move the cursor. Backspace removes one character. Delete clears the line.
+The panel stays open across focus changes. Press a movement key again
+after you close it.
+
+| Command | Result |
+| --- | --- |
+| `help` | List commands in the panel. |
+| `status` | Show the map, hero, quests, tick and seed. Print the state to standard output. |
+| `scene 2:object:3987` | Start a new game at a [scene location](#start-near-a-fault). |
+| `checkpoint heinrich` or `checkpoint golem` | Start at a level 1 checkpoint. |
+| `teleport 1121 5025` | Move the hero on level 2. Use the top left corner in pixels on the current map. |
+| `retry` | Restart at the last earned checkpoint, the selected scene on this map or the map start, in that order. |
+| `pause` | Keep the game still after the panel closes. |
+| `step` | Run one update with no keys held and stay paused. |
+| `resume` | Resume play after you close the panel. |
+| `capture take` | Restart the selected scene and record game input in a new folder named `take`. |
+
+Wait for the map to load before you move the hero or start a recording.
+For example, enter `scene 2:object:3987`, then `capture take`. The recording
+uses the original seed and default keys. It starts at the selected scene,
+so it excludes earlier steps and teleports. For the folder name, use
+letters A to Z or a to z, digits, `-` or `_`.
+Press F10 to finish and exit.
+Run `./TIMLE --replay take repeat` to compare the result.
+
+The console locks during recording and playback. A console recording
+always includes its starting scene in `run.txt`, so it cannot satisfy
+`--expect-level`. To record a campaign from the title, use
+[`--record` without a scene](#record-keys-and-watch-a-run).
 
 ## Rebuild an input tape
 

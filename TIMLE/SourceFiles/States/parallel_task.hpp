@@ -25,6 +25,9 @@ class ParallelTask
         ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
                      std::size_t levelNumber, std::unique_ptr<level>& destination);
 
+#ifdef TIMLE_DEVELOPER
+        static std::unique_ptr<level> sceneMap(std::size_t number);
+#endif
         bool update();
         float getCompletion() const;
 

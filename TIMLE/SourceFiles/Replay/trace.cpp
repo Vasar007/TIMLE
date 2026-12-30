@@ -26,6 +26,26 @@ void PlayerInfo::noteContact(const Entity& actor, int damage)
     actorContacts.push_back({actor.mTypeID, actor.x, actor.y, damage});
 }
 
+void StateStack::resetForScene()
+{
+    clearStates();
+    applyPendingChanges();
+    // Reproduce the pending title push of a fresh command-line run.
+    pushState(States::ID::Title);
+}
+
+GameState* StateStack::game() const
+{
+    for (const auto& entry : _stack)
+    {
+        if (entry.id == States::ID::Game)
+        {
+            return static_cast<GameState*>(entry.state.get());
+        }
+    }
+    return nullptr;
+}
+
 void StateStack::writeTrace(std::ostream& out)
 {
     static constexpr std::array names{

@@ -112,13 +112,20 @@ class ReplayTests(unittest.TestCase):
                 (media / item.name).symlink_to(item, target_is_directory=item.is_dir())
         return shutil.copytree(self.client.parent / "Media" / "Texts", media / "Texts")
 
-    def play(self, name, mode, source, *args, failure=None, drive=None, cwd=None):
+    def play(self, name, mode=None, source=None, *args, failure=None, drive=None, cwd=None):
         output = self.root / name
-        command = [self.client, mode, source, output, *args]
+        command = [self.client]
+        cwd = cwd or self.game
+        if mode:
+            command.extend([mode, source, output, *args])
+        else:
+            cwd = self.root
+            for folder in ("Levels", "Media"):
+                (cwd / folder).symlink_to(self.client.parent / folder, target_is_directory=True)
+                self.addCleanup((cwd / folder).unlink)
         log = self.root / f"{name}.stderr"
         with (self.root / f"{name}.stdout").open("w") as stdout, log.open("w") as stderr:
-            process = subprocess.Popen(command, cwd=cwd or self.game,
-                                       stdout=stdout, stderr=stderr)
+            process = subprocess.Popen(command, cwd=cwd, stdout=stdout, stderr=stderr)
             try:
                 if drive:
                     drive(process, output)
@@ -154,6 +161,11 @@ class ReplayTests(unittest.TestCase):
 
     def test_record_and_replay(self):
         def move(process, run):
+            window = xdotool("search", "--sync", "--onlyvisible", "--classname", "^TIMLE$")
+            xdotool("windowfocus", "--sync", window)
+            wait_for(process, run, "title", lambda s: s["scenes"] == "/Title")
+            # A recording must ignore the console key and still accept game input.
+            xdotool("key", "grave")
             self.enter_game(process, run)
             start = wait_for(process, run, "game", lambda s: s["scenes"] == "/Game")
             try:
@@ -169,6 +181,106 @@ class ReplayTests(unittest.TestCase):
         tape = (run / "input.txt").read_text().splitlines()
         self.assertIn("1 Right -", tape)
         self.assertIn("1 - -Right", tape)
+        repeat = self.play("repeat", "--replay", run)
+        self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+
+    def test_console(self):
+        run = self.root / "take"
+        existing = self.root / "existing"
+        existing.mkdir()
+        (existing / "run.txt").write_text("keep")
+
+        def drive(process, output):
+            window = xdotool("search", "--sync", "--onlyvisible", "--classname", "^TIMLE$")
+            xdotool("windowfocus", "--sync", window)
+            xdotool("key", "shift+grave")
+
+            def submit(line):
+                xdotool("type", "--delay", "8", line)
+                xdotool("key", "Return")
+
+            def status(ready=False):
+                log = output.with_suffix(".stdout")
+                offset = log.stat().st_size
+                deadline = time.monotonic() + 30
+                last = "no reply"
+                submit("status")
+                while time.monotonic() < deadline and process.poll() is None:
+                    with log.open() as stream:
+                        stream.seek(offset)
+                        while (line := stream.readline()).endswith("\n"):
+                            offset = stream.tell()
+                            if line.startswith("tick="):
+                                current = parse_state(line)
+                                last = current["scenes"]
+                                if not ready or last == "/Game":
+                                    return current
+                                self.assertEqual(last, "/Loading")
+                                submit("status")
+                                break
+                    time.sleep(0.1)
+                self.fail(f"No console status in {log}, last saw {last}")
+
+            self.assertEqual(status()["assisted"], "0")
+            submit("capture unselected")
+            xdotool("type", "scene 2")
+            xdotool("windowunmap", "--sync", window)
+            xdotool("windowmap", "--sync", window)
+            xdotool("windowfocus", "--sync", window)
+            submit(":at:3247,2993")
+            start = status(ready=True)
+            self.assertEqual((start["tick"], start["x"], start["y"]), ("0", "3247", "2993"))
+            self.assertEqual(start["assisted"], "1")
+            submit("step")
+            xdotool("key", "Up", "Return")
+            self.assertEqual(status()["tick"], "2")
+            submit("teleport 1121 5025")
+            moved = status()
+            self.assertEqual((moved["x"], moved["y"], moved["tick"]), ("1121", "5025", "2"))
+            for bad in ("teleport 0 0", "teleport 3247 3023", "teleport 3247 2993 extra",
+                        "checkpoint unknown", "scene 1:at:0,0",
+                        "scene 2:object:999999", "scene 1;quit", "step now",
+                        "capture bad/name", "capture existing"):
+                submit(bad)
+            self.assertEqual(status(), moved)
+            self.assertEqual((existing / "run.txt").read_text(), "keep")
+            self.assertFalse((self.root / "bad").exists())
+            self.assertFalse((self.root / "unselected").exists())
+
+            submit("pause")
+            xdotool("key", "Escape", "Right")
+            time.sleep(0.2)
+            xdotool("key", "grave")
+            self.assertEqual(status()["tick"], "2")
+            submit("resume")
+            try:
+                xdotool("keydown", "Right")
+                xdotool("key", "Escape")
+                time.sleep(0.5)
+                xdotool("key", "grave")
+                resumed = status()
+                self.assertGreater(int(resumed["tick"]), 2)
+                self.assertEqual(resumed["x"], "1121")
+            finally:
+                xdotool("keyup", "Right")
+
+            submit("retry")
+            self.assertEqual(status(ready=True)["x"], "3247")
+            submit("checkpoint heinrich")
+            checkpoint = status(ready=True)
+            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "1110000"))
+            submit("step")
+            submit("capture take")
+            wait_for(process, run, "fresh capture", lambda s: s["scenes"] == "/Game")
+            xdotool("key", "grave", "Right")
+            wait_for(process, run, "recorded press", lambda s: "+Right" in s["input"])
+            xdotool("key", "F10")
+
+        self.play("console", drive=drive)
+        self.assertIn("scene=1:heinrich", (run / "run.txt").read_text().splitlines())
+        self.assertEqual(state(run, 1)["x"], "5056")
+        self.play("proof", "--replay", run, "--expect-level", "1",
+                  failure="An isolated scene cannot prove campaign progress")
         repeat = self.play("repeat", "--replay", run)
         self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
 

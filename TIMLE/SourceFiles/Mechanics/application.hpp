@@ -16,6 +16,10 @@
 #include "Mechanics/resource_holder.hpp"
 #include "Player/player.hpp"
 #include "States/state_stack.hpp"
+#ifdef TIMLE_DEVELOPER
+#include "Replay/console.hpp"
+#include "Replay/recording.hpp"
+#endif
 
 
 /**
@@ -77,6 +81,21 @@ class Application
         std::unique_ptr<level>              _pendingLevel;
         // Destroy the states and join their workers before releasing the pending level.
         StateStack                          _stateStack;
+#ifdef TIMLE_DEVELOPER
+        replay::Console                     _console;
+        std::optional<replay::Recording>     _capture;
+        std::string                         _selectedScene;
+        std::uint32_t                       _seed = 0;
+        std::uint64_t                       _tick = 0;
+        bool                                _assisted = false;
+
+        void advanceLive(GameInput input);
+        void beginCapture(const std::string& directory);
+        void startScene(const replay::Scene& scene);
+        void command(const std::string& line);
+        void printStatus();
+        std::wstring status() const;
+#endif
     
         /**
          * \brief Text for appearing current FPS of this app.

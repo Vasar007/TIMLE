@@ -17,6 +17,7 @@ class GameState final : public State
 
 #ifdef TIMLE_DEVELOPER
         void writeTrace(std::ostream& out) const override;
+        void teleport(const replay::Scene& point) { _world.teleport(point); }
 #endif
         void draw() override;
         bool update(const sf::Time dt) override;
