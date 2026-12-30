@@ -815,6 +815,22 @@ class ReplayTests(unittest.TestCase):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
 
+    def test_arrow_hits_the_squad_in_either_spawn_order(self):
+        for name, summon, shot, impact, moves in (
+                ("early", 40, 35, 46, ((1, "Left,Space"), (37, "Left"), (40, "-"))),
+                ("late", 4, 46, 58, ((11, "Left"), (1, "Left,Space"), (70, "-")))):
+            with self.subTest(name=name):
+                run = self.play_moves(name, "1:at:8867,1234", *moves)
+                self.assertIn("8@8795,1237:75,", state(run, summon)["actors"])
+                self.assertIn("15@", state(run, shot)["actors"])
+                # Only the moving reinforcement takes a hit. The other dwarf is asleep.
+                for tick in (impact - 1, impact, impact + 1, 61):
+                    actors = state(run, tick)["actors"]
+                    self.assertIn("8@8780,1237:75,", actors)
+                    health = re.findall(r"(?:^|,)8@[0-9.]+,1237:(\d+)(?=,)", actors)
+                    self.assertCountEqual(health, ["75", "75" if tick < impact else "50"])
+                self.assertNotIn("15@", state(run, impact + 1)["actors"])
+
     def floor_pixels(self, capture, center):
         from PIL import Image
 
