@@ -21,7 +21,7 @@ namespace movement
             return false;
         }
 
-        const bool right = body.left > previousX;
+        const bool right = target.name == "stair" ? target.type == "right" : body.left > previousX;
         float edge = right ? step.left : step.left + step.width;
 
         // The raised body must fit both before and after the horizontal move.
@@ -53,7 +53,8 @@ namespace movement
             if (rect.top == feet && rect.left < previousX + body.width && end > previousX)
             {
                 // A turn during descent can put the leading foot inside the next tread.
-                if (target.name == "stair" && obstacle.name == "stair" && target.type == obstacle.type &&
+                const bool landing = obstacle.name == "solid" && rect.width >= body.width;
+                if (target.name == "stair" && (landing || (obstacle.name == "stair" && target.type == obstacle.type)) &&
                     (right ? end == step.left : rect.left == step.left + step.width))
                 {
                     joinedTread = true;

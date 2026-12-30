@@ -69,7 +69,7 @@ TEST_CASE("Overlapping parts of the same landing work in either map order")
     CHECK(movement::canStepOnto(body, 5044, blocks[1], blocks));
 }
 
-TEST_CASE("Only neighbouring stairs can recover a turn inside an uphill tread")
+TEST_CASE("An adjacent stair or landing can recover a turn inside an uphill tread")
 {
     const sf::FloatRect body(2436, 985, 20, 30);
     std::vector<object> blocks{solid(2440, 1015, 4, 10), solid(2436, 1011, 4, 10)};
@@ -84,4 +84,6 @@ TEST_CASE("Only neighbouring stairs can recover a turn inside an uphill tread")
     blocks[0].rect.left -= 1;
     blocks[0].name = "solid";
     CHECK_FALSE(movement::canStepOnto(body, 2437.8f, blocks[1], blocks));
+    blocks[0].rect.width = body.width;
+    CHECK(movement::canStepOnto(body, 2437.8f, blocks[1], blocks));
 }

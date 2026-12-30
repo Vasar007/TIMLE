@@ -197,7 +197,8 @@ void Player::control(const float dt)
 
 void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::FloatRect& previous)
 {
-    bool walking = mOnGround && dy >= 0.f && x != previous.left && mOnPlatform == 0.f;
+    const bool walking = mOnGround && dy >= 0.f && x != previous.left && mOnPlatform == 0.f;
+    bool canStepOnSolid = walking;
     mDialogNumber = 0;
 
     bool transitFound = false;
@@ -207,9 +208,11 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
         if (getRect().intersects(object.rect))
         {
             const bool tread = object.name == "stair";
-            const bool uphill = tread && !mPlayerInfo.isPressed(PlayerInfo::Action::MoveDown) &&
-                                object.type == (x < previous.left ? "left" : "right");
-            const bool stepUp = walking && (object.name == "solid" || uphill) &&
+            // A solid can stop x before the last tread lifts the hero onto it.
+            const bool uphill = tread && walking && y == previous.top &&
+                                !mPlayerInfo.isPressed(PlayerInfo::Action::MoveDown) &&
+                                object.type == (Dx < 0.f ? "left" : "right");
+            const bool stepUp = ((canStepOnSolid && object.name == "solid") || uphill) &&
                                 movement::canStepOnto(getRect(), previous.left, object, mLevelObjects);
             // On the lower flight the hero can already be inside the next flight.
             if (tread && !stepUp && (Dy <= 0.f || previous.top + previous.height > object.rect.top))
@@ -225,10 +228,10 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                 if (stepUp)
                 {
                     y = object.rect.top - mHeight;
-                    walking = false;
+                    canStepOnSolid = false;
                     continue;
                 }
-                walking = false;
+                canStepOnSolid = false;
                 if (Dy > 0.f)
                 {
                     y = object.rect.top - mHeight;

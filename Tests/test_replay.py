@@ -862,12 +862,26 @@ class ReplayTests(unittest.TestCase):
         self.assertIn("2722", bottom["contacts"].split(","))
 
     def test_reverse_partway_down_a_tower_flight(self):
-        run = self.play_moves("reverse", "2:at:2508,1009", (49, "Left"), (14, "-"),
-                              (8, "Right"), (105, "Left"), (14, "-"))
-        self.assertEqual(state(run, 73)["ground"], "0")
-        with (run / "trace.txt").open() as trace:
-            self.assertLessEqual(max(float(parse_state(row)["y"]) for row in trace), 1009)
-        self.assertIn("2723", state(run, 192)["contacts"].split(","))
+        for ticks in (8, 22):
+            with self.subTest(ticks=ticks):
+                run = self.play_moves(f"reverse-{ticks}", "2:at:2508,1009", (49, "Left"), (14, "-"),
+                                      (ticks, "Right"), (105, "Left"), (14, "-"))
+                self.assertEqual(state(run, 65 + ticks)["ground"], "0")
+                with (run / "trace.txt").open() as trace:
+                    self.assertLessEqual(max(float(parse_state(row)["y"]) for row in trace), 1009)
+                self.assertIn("2723", state(run, 184 + ticks)["contacts"].split(","))
+
+    def test_reverse_where_the_treads_meet_solid_steps(self):
+        for name, x, direction, ticks, back, reverse, floor in (
+            ("west", 2488, "Left", 60, "Right", 8, 2723),
+            ("east", 3445, "Right", 52, "Left", 2, 2754),
+        ):
+            with self.subTest(tower=name):
+                run = self.play_moves(name, f"2:at:{x},1009", (ticks, direction), (reverse, back),
+                                      (100, direction), (14, "-"))
+                top = state(run, 116 + ticks + reverse)
+                self.assertEqual((top["ground"], top["y"]), ("1", "897"))
+                self.assertIn(str(floor), top["contacts"].split(","))
 
     def test_walk_back_down_both_towers(self):
         for name, x, first, turn, door in (("west", 2488, "Left", "Right", "3991"),
