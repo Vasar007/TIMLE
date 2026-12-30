@@ -547,6 +547,7 @@ void WorldContext::handleCollisions(Entity& entity)
                     _shadowBoss.mIsFinished = true;
                 }
                 entity.mLife = false;
+                return;
             }
 
             /// Damage on the first mini-boss GolemDark.
