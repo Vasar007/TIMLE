@@ -9,10 +9,11 @@
 namespace movement
 {
     inline bool canStepOnto(const sf::FloatRect& body, float previousX,
-                            const sf::FloatRect& step, const std::vector<object>& obstacles)
+                            const object& target, const std::vector<object>& obstacles)
     {
         // The stair entrances in level 3 rise 7 pixels. A ledge in level 2 rises 10.
         constexpr float maxRise = 7.f;
+        const auto& step = target.rect;
         const float feet = body.top + body.height;
         const float rise = feet - step.top;
         if (rise <= 0.f || rise > maxRise)
@@ -27,6 +28,7 @@ namespace movement
         const float left = std::min(previousX, body.left);
         const sf::FloatRect path(left, step.top - body.height,
                                  body.width + (std::max(previousX, body.left) - left), body.height);
+        bool joinedTread = false;
         float support = right ? previousX : previousX + body.width;
         for (const auto& obstacle : obstacles)
         {
@@ -50,11 +52,21 @@ namespace movement
             }
             if (rect.top == feet && rect.left < previousX + body.width && end > previousX)
             {
+                // A turn during descent can put the leading foot inside the next tread.
+                if (target.name == "stair" && obstacle.name == "stair" && target.type == obstacle.type &&
+                    (right ? end == step.left : rect.left == step.left + step.width))
+                {
+                    joinedTread = true;
+                }
                 support = right ? std::max(support, end) : std::min(support, rect.left);
             }
         }
 
         // A wide body can overlap both sides of a gap. The floors must meet.
+        if (joinedTread)
+        {
+            return true;
+        }
         return right ? previousX + body.width <= edge && support >= edge
                      : previousX >= edge && support <= edge;
     }

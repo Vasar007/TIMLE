@@ -70,6 +70,9 @@ Press Space or click the title screen to open the menu. Use the arrow
 keys to select an item and Enter to choose it. To click a button, press
 and release the left mouse button on it.
 
+On the tower stairs, hold Left or Right to climb. At a landing, hold
+Down with the direction key to take the stairs back down.
+
 Resize the window by its edges. Press F11 to switch to fullscreen or
 return to the previous window size and position. If the resolution list
 is open, close it before you press F11. If the window loses focus,

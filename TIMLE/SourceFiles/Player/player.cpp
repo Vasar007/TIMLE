@@ -207,9 +207,10 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
         if (getRect().intersects(object.rect))
         {
             const bool tread = object.name == "stair";
-            const bool uphill = tread && object.type == (x < previous.left ? "left" : "right");
+            const bool uphill = tread && !mPlayerInfo.isPressed(PlayerInfo::Action::MoveDown) &&
+                                object.type == (x < previous.left ? "left" : "right");
             const bool stepUp = walking && (object.name == "solid" || uphill) &&
-                                movement::canStepOnto(getRect(), previous.left, object.rect, mLevelObjects);
+                                movement::canStepOnto(getRect(), previous.left, object, mLevelObjects);
             // On the lower flight the hero can already be inside the next flight.
             if (tread && !stepUp && (Dy <= 0.f || previous.top + previous.height > object.rect.top))
             {

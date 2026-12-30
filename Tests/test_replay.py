@@ -826,7 +826,9 @@ class ReplayTests(unittest.TestCase):
                               (149, "Left"), (149, "Right"), (135, "Left"), (14, "-"))
         self.assert_tower_landings(run, ((177, 2742), (326, 2754), (475, 2753),
                                          (624, 2752), (750, 2744)))
-        self.assertIn("4069", state(run, 751)["contacts"].split(","))
+        arrival = state(run, 751)
+        self.assertIn("4069", arrival["contacts"].split(","))
+        self.assertEqual((arrival["scenes"], arrival["dialog"]), ("/Game/Dialog", "22"))
 
     def assert_tower_landings(self, run, landings):
         for (tick, floor), y in zip(landings, (1009, 897, 785, 673, 561)):
@@ -858,6 +860,29 @@ class ReplayTests(unittest.TestCase):
         self.assertAlmostEqual(float(bottom["x"]), 2508, delta=0.1)
         self.assertEqual((bottom["y"], bottom["ground"]), ("1009", "1"))
         self.assertIn("2722", bottom["contacts"].split(","))
+
+    def test_reverse_partway_down_a_tower_flight(self):
+        run = self.play_moves("reverse", "2:at:2508,1009", (49, "Left"), (14, "-"),
+                              (8, "Right"), (105, "Left"), (14, "-"))
+        self.assertEqual(state(run, 73)["ground"], "0")
+        with (run / "trace.txt").open() as trace:
+            self.assertLessEqual(max(float(parse_state(row)["y"]) for row in trace), 1009)
+        self.assertIn("2723", state(run, 192)["contacts"].split(","))
+
+    def test_walk_back_down_both_towers(self):
+        for name, x, first, turn, door in (("west", 2488, "Left", "Right", "3991"),
+                                          ("east", 3465, "Right", "Left", "3992")):
+            with self.subTest(tower=name):
+                run = self.play_moves(name, f"2:at:{x},561", (130, first + ",Down"),
+                                      (147, turn + ",Down"), (147, first + ",Down"),
+                                      (147, turn + ",Down"), (147, first + ",Down"), (14, "-"))
+                for tick, y in ((132, 673), (279, 785), (426, 897), (573, 1009), (720, 1121)):
+                    landing = state(run, tick)
+                    self.assertEqual(float(landing["y"]), y, tick)
+                    self.assertEqual(landing["ground"], "1", tick)
+                bottom = state(run, 734)
+                self.assertEqual(bottom["hp"], "1000")
+                self.assertIn(door, bottom["contacts"].split(","))
 
     def test_return_to_the_upper_door(self):
         run = self.play_moves("return", "2:at:2672,1537",
