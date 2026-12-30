@@ -261,6 +261,7 @@ class PlayerInfo final
         void noteContact(const Entity& actor, int damage);
         std::vector<int>  contacts;
         std::optional<replay::Scene> scene;
+        void resetForScene(bool capture);
 #endif
 
         /**

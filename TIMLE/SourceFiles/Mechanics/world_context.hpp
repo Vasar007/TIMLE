@@ -121,6 +121,7 @@ class WorldContext final
         bool isGolemDarkActive() const noexcept;
 #ifdef TIMLE_DEVELOPER
         void applyScene(const PlayerInfo& player);
+        bool blocksLanding(const sf::FloatRect& target) const;
         void writeTrace(std::ostream& out) const;
 #endif
 };

@@ -31,6 +31,9 @@ bool GameState::update(const sf::Time dt)
                 getContext().mAudio->stopAllMusics();
             }
             _playerInfo.setGameStatus(PlayerInfo::GameStatus::GameOver);
+#ifdef TIMLE_DEVELOPER
+            _checkpointAtEnd = checkpoint();
+#endif
             _playerInfo.resetData();
             requestStackPush(States::ID::GameOver);
         }
@@ -48,6 +51,9 @@ bool GameState::update(const sf::Time dt)
         }
 
         _playerInfo.setGameStatus(PlayerInfo::GameStatus::LevelComplete);
+#ifdef TIMLE_DEVELOPER
+        _checkpointAtEnd = checkpoint();
+#endif
         // TODO: make the transfer progress to the next levels.
         _playerInfo.resetData();
         requestStackPush(States::ID::GameOver);

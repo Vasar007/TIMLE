@@ -86,6 +86,7 @@ class World final : private sf::NonCopyable
         void          buildScene();
 
         void          addObjects();
+        void          updateDoorContact();
 
         void          addEnemy(const Type::ID type, const float relX, const float relY);
 
@@ -123,6 +124,8 @@ class World final : private sf::NonCopyable
         void        draw();
 #ifdef TIMLE_DEVELOPER
         void        writeTrace(std::ostream& out) const;
+        void        teleport(const replay::Scene& point);
+        static void validateScene(const replay::Scene& scene);
 #endif
 
         void        handleEvent();

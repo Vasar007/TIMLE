@@ -5,6 +5,10 @@
 
 #include <SFML/Graphics/RenderWindow.hpp>
 
+#ifdef TIMLE_DEVELOPER
+#include "States/parallel_task.hpp"
+#endif
+
 #include "Effects/bloodsplat.hpp"
 #include "Enemies/dark_archer.hpp"
 #include "Enemies/dark_soldier.hpp"
@@ -52,9 +56,26 @@ World::World(sf::RenderWindow& window, TextureHolder& textures, FontHolder& font
 
     audioManager.setMusic(Music::ID::FirstMainMusic);
 
-    buildScene();
     _worldView.zoom(0.5f);
+    buildScene();
 }
+
+namespace
+{
+    constexpr int HeroWidth = 20;
+    constexpr int HeroHeight = 30;
+}
+
+#ifdef TIMLE_DEVELOPER
+void World::validateScene(const replay::Scene& scene)
+{
+    PlayerInfo candidate;
+    scene.start(candidate);
+    const auto map = ParallelTask::sceneMap(candidate.getLevelNumber());
+    const auto start = map->get_object("player").rect;
+    scene.landing(*map, {start.left, start.top}, {HeroWidth, HeroHeight});
+}
+#endif
 
 std::size_t World::getLevelNumber() const noexcept
 {
@@ -66,6 +87,10 @@ void World::update(sf::Time dt)
     _debugRectsToDraw.clear();
     // Pass the coordinates of the player in the camera control feature.
     setPlayerCoordinateForView(_playerHero->x, _playerHero->y);
+    if (_currentLevelNumber == 1)
+    {
+        _worldContext.processGolemDarkEvents(_worldView, _entities);
+    }
 
     for (auto it = _entities.begin(); it != _entities.end();)
     {
@@ -489,11 +514,6 @@ void World::setPlayerCoordinateForView(const float x, const float y)
     }
 
     _worldView.setCenter(tempX, tempY);
-
-    if (_currentLevelNumber == 1)
-    {
-        _worldContext.processGolemDarkEvents(_worldView, _entities);
-    }
 }
 
 void World::buildScene()
@@ -518,7 +538,7 @@ void World::buildScene()
     const auto playerObj = _level->get_object("player");
     _playerHero = std::make_unique<Player>(
         Type::ID::Archer, _textures, _fonts, *_level, playerObj.rect.left, playerObj.rect.top,
-        20, 30, _playerInfo
+        HeroWidth, HeroHeight, _playerInfo
     );
 
 #ifdef TIMLE_DEVELOPER
@@ -528,6 +548,9 @@ void World::buildScene()
             {static_cast<float>(_playerHero->mWidth), static_cast<float>(_playerHero->mHeight)});
         _playerHero->x = position.x;
         _playerHero->y = position.y;
+        // A paused scene must show the landing before the first update.
+        _playerHero->mSprite.setPosition(position.x + HeroWidth / 2.f - 13.f, position.y + HeroHeight / 2.f - 10.f);
+        setPlayerCoordinateForView(position.x, position.y);
         _worldContext.applyScene(_playerInfo);
         _playerInfo.scene.reset();
     }
@@ -822,6 +845,11 @@ void World::addObjects()
     utils::append(_objects, _level->get_objects("dialogMessage"));
     utils::append(_objects, _level->get_objects("door"));
     _doors = _level->get_objects("door");
+    updateDoorContact();
+}
+
+void World::updateDoorContact()
+{
     // A level or scene can start in a doorway. Accept input on the first update.
     for (const auto& door : _doors)
     {

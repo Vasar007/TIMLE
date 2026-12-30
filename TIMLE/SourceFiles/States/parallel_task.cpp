@@ -199,6 +199,18 @@ namespace
     }
 }
 
+#ifdef TIMLE_DEVELOPER
+std::unique_ptr<level> ParallelTask::sceneMap(std::size_t number)
+{
+    // Reject invalid console starts before replacing the current world.
+    std::unique_ptr<level> map;
+    auto job = mapJob(number, map);
+    job.decode();
+    job.publish();
+    return map;
+}
+#endif
+
 ParallelTask::ParallelTask(TextureHolder& textures, SoundBufferHolder& sounds,
                            std::size_t levelNumber, std::unique_ptr<level>& destination)
 : ParallelTask(mapJob(levelNumber, destination), mediaJobs(textures, sounds))

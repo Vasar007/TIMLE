@@ -1,5 +1,8 @@
 ﻿#include <algorithm>
 
+#ifdef TIMLE_DEVELOPER
+#include <ctime>
+#endif
 #include <SFML/Graphics/RectangleShape.hpp>
 
 #include "Interface/layout.hpp"
@@ -60,6 +63,10 @@ Application::Application()
 
 void Application::run()
 {
+#ifdef TIMLE_DEVELOPER
+    _seed = static_cast<std::uint32_t>(std::time(nullptr));
+    utils::seedRandom(_seed);
+#endif
     _focused = _window.hasFocus();
     _frameClock.restart();
     const auto maxElapsed = TimePerFrame * sf::Int64{6};
@@ -74,7 +81,11 @@ void Application::run()
         {
             timeSinceLastUpdate -= TimePerFrame;
 
+#ifdef TIMLE_DEVELOPER
+            advanceLive(readInput());
+#else
             advance(readInput());
+#endif
             if (!_window.isOpen())
             {
                 return;
@@ -158,6 +169,26 @@ GameInput Application::readInput()
     sf::Event event{};
     while (_window.pollEvent(event))
     {
+#ifdef TIMLE_DEVELOPER
+        if (event.type == sf::Event::Closed)
+        {
+            input.events.push_back(event);
+            break;
+        }
+        if ((_focused || event.type == sf::Event::GainedFocus) && _console.consume(event))
+        {
+            if (_console.frozen())
+            {
+                _pressedKeys.reset();
+                input = {};
+            }
+            if (auto line = _console.submitted())
+            {
+                command(*line);
+            }
+            continue;
+        }
+#endif
         if (event.type == sf::Event::LostFocus || event.type == sf::Event::GainedFocus)
         {
             // A key held across a focus change needs a fresh press in this window.
@@ -240,6 +271,13 @@ void Application::advance(const GameInput& input)
             doorDown = event.type == sf::Event::KeyPressed;
         }
         _stateStack.handleEvent(event);
+#ifdef TIMLE_DEVELOPER
+        // Another event in this update can start a new game from this menu.
+        if (_stateStack.top() == States::ID::Menu)
+        {
+            _selectedScene.clear();
+        }
+#endif
     }
 
     if (_currentSettings.mApplyWindow)
@@ -257,6 +295,12 @@ void Application::advance(const GameInput& input)
     _playerInfo.mDoorPressed = !_playerInfo.mNeedTransit && !_playerInfo.mDoTransit &&
                                 (pressedInGame || polledPress);
     update(TimePerFrame);
+#ifdef TIMLE_DEVELOPER
+    if (_stateStack.top() == States::ID::Menu)
+    {
+        _selectedScene.clear();
+    }
+#endif
     if (_stateStack.isEmpty())
     {
         _window.close();
@@ -281,6 +325,9 @@ void Application::drawFrame()
 
     _window.setView(ui);
     _window.draw(_statisticsText);
+#ifdef TIMLE_DEVELOPER
+    _console.draw(_window, _fonts.get(Fonts::ID::Main), _assisted);
+#endif
 }
 
 void Application::updateStatistics(const sf::Time dt)

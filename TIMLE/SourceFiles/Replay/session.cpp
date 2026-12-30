@@ -171,10 +171,8 @@ namespace
         }
     }
 
-    std::string snapshot(std::uint64_t tick, const PlayerInfo& player,
-                         StateStack& states, const GameInput& input)
+    void describe(std::ostream& row, std::uint64_t tick, const PlayerInfo& player, StateStack& states)
     {
-        std::ostringstream row;
         row << std::setprecision(std::numeric_limits<float>::max_digits10);
         row << "tick=" << tick << " level=" << player.getLevelNumber()
             << " status=" << static_cast<int>(player.getGameStatus())
@@ -190,6 +188,13 @@ namespace
             row << choice.second << ',';
         }
         states.writeTrace(row);
+    }
+
+    std::string snapshot(std::uint64_t tick, const PlayerInfo& player,
+                         StateStack& states, const GameInput& input)
+    {
+        std::ostringstream row;
+        describe(row, tick, player, states);
         row << " input=";
         replay::writeFrame(row, input);
         auto line = row.str();
@@ -206,6 +211,16 @@ namespace
                (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::F10);
     }
 
+    void keepKeys(GameInput& input)
+    {
+        input.events.erase(std::remove_if(input.events.begin(), input.events.end(),
+            [](const sf::Event& event)
+            {
+                return (event.type != sf::Event::KeyPressed && event.type != sf::Event::KeyReleased) ||
+                       event.key.code == sf::Keyboard::Unknown;
+            }), input.events.end());
+    }
+
     std::runtime_error mismatch(const fs::path& output, std::uint64_t tick,
                                 const std::string& build, const std::string& expected,
                                 const std::string& actual)
@@ -217,6 +232,137 @@ namespace
              << "\nActual   " << actual << '\n';
         diff.close();
         return std::runtime_error("Replay differs at tick " + std::to_string(tick));
+    }
+}
+
+replay::Recording::Recording(const fs::path& output, std::uint32_t seed, sf::Int64 step,
+                             const std::string& scene, const std::string& mapIds)
+{
+    if (!fs::create_directories(output))
+    {
+        throw std::runtime_error("Choose a new directory for the recording.");
+    }
+    _meta = openOutput(output / "run.txt");
+    _meta << mapIds << "\nbuild=" << TIMLE_REVISION << "\nseed=" << seed
+          << "\nstep_us=" << step << "\nscene=" << scene << '\n';
+    _meta.flush();
+    _input = openOutput(output / "input.txt");
+    _trace = openOutput(output / "trace.txt");
+    writeHeader(_input, seed);
+}
+
+void replay::Recording::writeInput(const GameInput& input, bool live)
+{
+    writeFrame(_input, input);
+    if (live)
+    {
+        _input.flush();
+    }
+}
+
+std::string replay::Recording::writeState(std::uint64_t tick, const PlayerInfo& player,
+                                           StateStack& states, const GameInput& input, bool live)
+{
+    auto actual = snapshot(tick, player, states, input);
+    _trace << actual << '\n';
+    if (live)
+    {
+        _trace.flush();
+    }
+    return actual;
+}
+
+void replay::Recording::finish(std::uint64_t ticks)
+{
+    _trace.close();
+    _input.close();
+    _meta << "ticks=" << ticks << '\n';
+    _meta.close();
+}
+
+void Application::startScene(const replay::Scene& scene)
+{
+    _playerInfo.scene = scene;
+    scene.start(_playerInfo);
+    _stateStack.clearStates();
+    _stateStack.pushState(States::ID::Loading);
+    advance({});
+}
+
+void Application::printStatus()
+{
+    std::ostringstream row;
+    describe(row, _tick, _playerInfo, _stateStack);
+    std::cout << row.str() << " seed=" << _seed << " scene=" << _selectedScene
+              << " assisted=" << _assisted << " paused=" << _console.paused << std::endl;
+}
+
+void Application::beginCapture(const std::string& directory)
+{
+    _capture.emplace(directory, _seed, TimePerFrame.asMicroseconds(), _selectedScene, maps());
+    _console.recording = true;
+    _console.close();
+    _console.paused = false;
+}
+
+void Application::advanceLive(GameInput input)
+{
+    const bool closing = std::any_of(input.events.begin(), input.events.end(), [this](const auto& event)
+    {
+        return _capture ? stop(event) : event.type == sf::Event::Closed;
+    });
+    if (closing)
+    {
+        if (_capture)
+        {
+            if (!_tick)
+            {
+                throw std::runtime_error("The recording stopped before the first tick.");
+            }
+            _capture->finish(_tick);
+        }
+        _window.close();
+        return;
+    }
+
+    // Let the loader publish its world even when the console holds tick zero.
+    if (_stateStack.top() == States::ID::Loading)
+    {
+        if (!_capture && !_console.frozen())
+        {
+            advance(input);
+        }
+        else if (_focused)
+        {
+            advance({});
+            if (_console.frozen() && _stateStack.top() == States::ID::Game)
+            {
+                _console.reply(status());
+            }
+        }
+        return;
+    }
+    if (_console.frozen() || (_capture && !_focused))
+    {
+        return;
+    }
+    if (_capture)
+    {
+        keepKeys(input);
+        _capture->writeInput(input, true);
+    }
+    advance(input);
+    if (_focused)
+    {
+        ++_tick;
+    }
+    if (_capture)
+    {
+        _capture->writeState(_tick, _playerInfo, _stateStack, input, true);
+        if (!_window.isOpen())
+        {
+            _capture->finish(_tick);
+        }
     }
 }
 
@@ -273,18 +419,7 @@ void Application::runReplay(int argc, char** argv)
         }
         scene.emplace(options.scene);
     }
-    if (!fs::create_directories(options.output))
-    {
-        throw std::runtime_error("Choose a new directory for the recording.");
-    }
-    auto meta = openOutput(options.output / "run.txt");
-    meta << mapIds << "\nbuild=" << TIMLE_REVISION << "\nseed=" << seed
-         << "\nstep_us=" << TimePerFrame.asMicroseconds() << "\nscene=" << options.scene << '\n';
-    meta.flush();
-
-    auto recording = openOutput(options.output / "input.txt");
-    auto trace = openOutput(options.output / "trace.txt");
-    replay::writeHeader(recording, seed);
+    replay::Recording recording(options.output, seed, TimePerFrame.asMicroseconds(), options.scene, mapIds);
     utils::seedRandom(seed);
 
     std::ofstream profile;
@@ -298,17 +433,14 @@ void Application::runReplay(int argc, char** argv)
     app._stateStack.startTrace();
     if (scene)
     {
-        app._playerInfo.scene = scene;
-        scene->start(app._playerInfo);
-        app._stateStack.clearStates();
-        app._stateStack.pushState(States::ID::Loading);
-        app.advance({});
+        app.startScene(*scene);
     }
 
     app._verticalSync = false;
     app._window.setVerticalSyncEnabled(false);
     if (options.record)
     {
+        app._console.recording = true;
         app._focused = app._window.hasFocus();
     }
     const bool realTime = options.watch || options.record;
@@ -341,13 +473,7 @@ void Application::runReplay(int argc, char** argv)
                 sf::sleep(TimePerFrame);
                 continue;
             }
-            input.events.erase(std::remove_if(input.events.begin(), input.events.end(),
-                [](const sf::Event& event)
-                {
-                    return (event.type != sf::Event::KeyPressed &&
-                            event.type != sf::Event::KeyReleased) ||
-                           event.key.code == sf::Keyboard::Unknown;
-                }), input.events.end());
+            keepKeys(input);
         }
         else
         {
@@ -383,20 +509,11 @@ void Application::runReplay(int argc, char** argv)
             throw std::runtime_error("The recording is too long.");
         }
         ++tick;
-        replay::writeFrame(recording, input);
-        if (options.record)
-        {
-            recording.flush();
-        }
+        recording.writeInput(input, options.record);
         sf::Clock timer;
         app.advance(input);
         const auto updateTime = timer.restart();
-        const auto actual = snapshot(tick, app._playerInfo, app._stateStack, input);
-        trace << actual << '\n';
-        if (options.record)
-        {
-            trace.flush();
-        }
+        const auto actual = recording.writeState(tick, app._playerInfo, app._stateStack, input, options.record);
         if (app._stateStack.top() == States::ID::Game && options.level == app._playerInfo.getLevelNumber())
         {
             reached = true;
@@ -460,13 +577,10 @@ void Application::runReplay(int argc, char** argv)
     {
         throw std::runtime_error("The run ended before the requested tick or level.");
     }
-    trace.close();
-    recording.close();
     if (options.profile)
     {
         profile.close();
     }
-    meta << "ticks=" << tick << '\n';
-    meta.close();
+    recording.finish(tick);
     std::cout << "Finished " << tick << " ticks at level " << app._playerInfo.getLevelNumber() << ".\n";
 }

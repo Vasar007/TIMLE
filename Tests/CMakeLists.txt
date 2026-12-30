@@ -22,5 +22,5 @@ include("${catch2_SOURCE_DIR}/extras/Catch.cmake")
 catch_discover_tests(timle_tests)
 
 if(TIMLE_DEVELOPER)
-    target_sources(timle_tests PRIVATE tape.cpp)
+    target_sources(timle_tests PRIVATE console.cpp tape.cpp)
 endif()

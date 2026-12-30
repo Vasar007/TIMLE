@@ -158,6 +158,8 @@ if(TIMLE_DEVELOPER)
     target_include_directories(timle_core PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
     target_compile_definitions(timle_core PUBLIC TIMLE_DEVELOPER)
     target_sources(timle_core PRIVATE
+        SourceFiles/Replay/console.cpp
+        SourceFiles/Replay/commands.cpp
         SourceFiles/Replay/scene.cpp
         SourceFiles/Replay/session.cpp
         SourceFiles/Replay/tape.cpp
