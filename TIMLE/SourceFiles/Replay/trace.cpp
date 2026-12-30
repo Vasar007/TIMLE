@@ -146,6 +146,7 @@ void World::writeTrace(std::ostream& out) const
     out << " heroPose=";
     writePose(out, hero.mSprite);
     const auto view = getViewBounds();
+    const auto battlefield = getBattlefieldBounds();
     out << " poses=";
     for (const auto& actor : _entities)
     {
@@ -153,13 +154,21 @@ void World::writeTrace(std::ostream& out) const
         if ((type == Type::ID::Dwarf || type == Type::ID::DwarfArcher ||
              type == Type::ID::DwarvenCommander || type == Type::ID::DarkArcher ||
              type == Type::ID::MinotaurMage) &&
-            view.intersects(actor->getRect()))
+            (type == Type::ID::DarkArcher ? battlefield : view).intersects(actor->getRect()))
         {
             const auto body = actor->getBodyRect();
             out << static_cast<int>(type) << '@' << actor->mHitpoints << ','
                 << body.left << ',' << body.top << ',' << body.width << ',' << body.height << ',';
             writePose(out, actor->mSprite);
             out << '|';
+        }
+    }
+    if (!_guidedProjectiles.empty())
+    {
+        out << " magic=";
+        for (const auto& arrow : _guidedProjectiles)
+        {
+            out << arrow->x << ',' << arrow->y << '|';
         }
     }
     out << " blood=";

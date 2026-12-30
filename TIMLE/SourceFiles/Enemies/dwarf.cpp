@@ -113,7 +113,8 @@ void Dwarf::update(const float dt)
         return;
     }
 
-    if (mIsTurned && mHitpoints <= 0)
+    const bool shooting = _dwarfType == DwarfType::DwarvenArcher && mIsAttacked;
+    if (mIsTurned && (mHitpoints <= 0 || shooting))
     {
         mIsTurned = false;
         mMoveTimer = 0.f;
@@ -136,7 +137,10 @@ void Dwarf::update(const float dt)
         {
             x += dx * dt;
         }
-        checkCollisionWithMap(dx, 0.f);
+        if (!shooting)
+        {
+            checkCollisionWithMap(dx, 0.f);
+        }
 
         mSprite.setPosition(x + static_cast<float>(mWidth) / 2.f + (dx > 0 ? 10.f : -10.f), y + static_cast<float>(mHeight) / 2.f - 19.f);
 

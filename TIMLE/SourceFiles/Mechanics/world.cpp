@@ -900,6 +900,103 @@ sf::FloatRect World::getBattlefieldBounds() const
     return bounds;
 }
 
+void World::updateArcher(Entity& archer)
+{
+    if (archer.mHitpoints <= 0 || !_playerHero->mLife || _playerHero->mHitpoints <= 0)
+    {
+        archer.mIsHitted = false;
+        return;
+    }
+
+    const bool dark = archer.mTypeID == Type::ID::DarkArcher;
+    const auto player = _playerHero->getRect();
+    const bool contact = archer.getRect().intersects(player);
+    if (!dark && !archer.mIsStarted)
+    {
+        archer.mIsStarted = contact;
+        return;
+    }
+
+    // Only acquisition depends on patrol direction. Keep the target through the draw.
+    if (!contact && !archer.mIsAttacked && !(dark && archer.mIsStarted))
+    {
+        auto sight = archer.getRect();
+        if (!dark)
+        {
+            sight.top -= 5.f;
+        }
+        const int steps = dark ? 15 : 10;
+        bool visible = false;
+        for (int step = 0; step < steps; ++step)
+        {
+            if (step > 0)
+            {
+                sight.left += archer.dx > 0.f ? 30.f : -30.f;
+                if (!dark && std::any_of(_objects.begin(), _objects.end(), [&](const object& obstacle)
+                    { return obstacle.name == "solid" && sight.intersects(obstacle.rect); }))
+                {
+                    break;
+                }
+            }
+            if (sight.intersects(player))
+            {
+                visible = true;
+                break;
+            }
+        }
+        if (_debug)
+        {
+            _debugRectsToDraw.emplace_back(utils::buildBorderLines(
+                sight, sf::Color::Transparent, sf::Color::Black, 1.f
+            ));
+        }
+        if (!visible)
+        {
+            return;
+        }
+    }
+
+    const auto target = _playerHero->getCenter();
+    const auto center = archer.getCenter();
+    if ((target.x < center.x && archer.dx > 0.f) || (target.x > center.x && archer.dx < 0.f))
+    {
+        archer.dx = -archer.dx;
+        archer.mSprite.scale(-1.f, 1.f);
+        // The animation already positioned this frame using the old facing.
+        const float offset = (archer.dx > 0.f) != dark ? 10.f : -10.f;
+        archer.mSprite.setPosition(center.x + offset, archer.mSprite.getPosition().y);
+    }
+
+    if (!archer.mIsEnd)
+    {
+        archer.mIsStarted = true;
+        return;
+    }
+
+    archer.mIsAttacked = true;
+    archer.mCurrentFrame = 0.f;
+    if (!archer.mIsHitted)
+    {
+        return;
+    }
+
+    if (dark)
+    {
+        _guidedProjectiles.emplace_back(std::make_unique<MagicArrow>(
+            Type::ID::MagicArrow, _textures, _fonts, *_level,
+            center.x, center.y - 12.f, 13, 9, target.x, target.y));
+    }
+    else
+    {
+        _entities.emplace_back(std::make_unique<Bullet>(
+            Type::ID::EnemyBullet, _textures, _fonts, *_level,
+            center.x, center.y - 3.f, 7, 7, archer.dx > 0.f ? 1 : 0));
+    }
+    _sound.play();
+    archer.mIsHitted = false;
+    std::cout << "Shoot\n";
+}
+
 void World::handleCollisions(const float dt)
 {
     const auto addDwarfBlood = [this](const sf::FloatRect& body)
@@ -1014,144 +1111,6 @@ void World::handleCollisions(const float dt)
 
                     (*it)->mIsHitted = false;
                     std::cout << "Hit\n";
-                }
-            }
-        }
-
-        /// Special attack of DwarfArcher.
-        if ((*it)->mTypeID == Type::ID::DwarfArcher && (*it)->mHitpoints > 0)
-        {
-            sf::FloatRect findPlayer((*it)->x, (*it)->y - 5.f, static_cast<float>((*it)->mWidth), 
-                                     static_cast<float>((*it)->mHeight));
-            std::size_t distance = 0;
-            bool isNeedFind = true;
-
-            while (distance < 10 && isNeedFind) 
-            {
-                if (findPlayer.intersects(playerRect) && _playerHero->mLife)
-                {
-                    (*it)->mIsAttacked = true;
-                    break;
-                }
-
-                if ((*it)->dx > 0.f)
-                {
-                    findPlayer.left += 30.f;
-                }
-                else
-                {
-                    findPlayer.left -= 30.f;
-                }
-
-                // TODO: redo this loop because it's very ineffective.
-                for (const auto& object :_objects)
-                {
-                    if (findPlayer.intersects(object.rect) && object.name == "solid")
-                    {
-                        isNeedFind = false;
-                        break;
-                    }
-                }
-
-                ++distance;
-            }
-
-            if (_debug)
-            {
-                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-                ));
-            }
-
-            if ((*it)->mIsAttacked)
-            {
-                (*it)->mCurrentFrame = 0.f;
-                if ((*it)->mIsHitted)
-                {
-                    _entities.emplace_back(
-                        std::make_unique<Bullet>(
-                            Type::ID::EnemyBullet, _textures, _fonts,
-                            *_level, (*it)->x + ((*it)->mWidth / 2.f),
-                            (*it)->y + ((*it)->mHeight / 2.f) - 3.f, 7, 7,
-                            (*it)->dx > 0.f ? 1 : 0)
-                    );
-                    _sound.play();
-                    (*it)->mIsHitted = false;
-                    std::cout << "Shoot\n";
-                }
-            }
-        }
-
-        /// Special attack of DarkArcher.
-        if ((*it)->mTypeID == Type::ID::DarkArcher && (*it)->mHitpoints > 0)
-        {
-            sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth),
-                                     static_cast<float>((*it)->mHeight));
-
-            std::size_t distance = 0;
-            bool isNeedFind = true;
-
-            while (distance < 15 && isNeedFind)
-            {
-                if (findPlayer.intersects(playerRect) && _playerHero->mLife)
-                {
-                    if (!(*it)->mIsEnd)
-                    {
-                        (*it)->mIsStarted = true;
-                    }
-                    else
-                    {
-                        (*it)->mIsAttacked = true;
-                    }
-                    break;
-                }
-
-                if ((*it)->dx > 0.f)
-                {
-                    findPlayer.left += 30.f;
-                }
-                else
-                {
-                    findPlayer.left -= 30.f;
-                }
-
-                // TODO: redo this loop because it's very ineffective.
-                //for (const auto& object :_objects)
-                //{
-                //  if (findPlayer.intersects(object.rect) && object.mName == "solid")
-                //  {
-                //      isNeedFind = false;
-                //      break;
-                //  }
-                //
-
-                ++distance;
-            }
-
-            if (_debug)
-            {
-                _debugRectsToDraw.emplace_back(utils::buildBorderLines(
-                    findPlayer, sf::Color::Transparent, sf::Color::Black, 1.f
-                ));
-            }
-
-            if ((*it)->mIsAttacked)
-            {
-                (*it)->mCurrentFrame = 0.f;
-                if ((*it)->mIsHitted)
-                {
-                    std::unique_ptr<Projectile> bullet = std::make_unique<MagicArrow>(
-                        Type::ID::MagicArrow, _textures, _fonts, *_level,
-                        (*it)->x + (*it)->mWidth / 2.f,
-                        (*it)->y + (*it)->mHeight / 2.f - 12.f, 
-                        13, 9,
-                        _playerHero->getCenter().x,
-                        _playerHero->getCenter().y
-                    );
-                    _guidedProjectiles.emplace_back(std::move(bullet));
-                    _sound.play();
-                    (*it)->mIsHitted = false;
-                    std::cout << "Shoot\n";
                 }
             }
         }
@@ -1392,36 +1351,6 @@ void World::handleCollisions(const float dt)
                 }
             }
 
-            /// If faced with DwarfArcher...
-            if ((*it)->mTypeID == Type::ID::DwarfArcher)
-            {
-                // If the DwarfArcher is not activated.
-                if (!(*it)->mIsStarted)
-                {
-                    (*it)->mIsStarted = true;
-                }
-                else if (_playerHero->mHitpoints > 0)
-                {
-                    if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
-                        (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
-                    {
-                        (*it)->mIsBack = true;
-                        (*it)->dx = -(*it)->dx;
-                        (*it)->mSprite.scale(-1.f, 1.f);
-                    }
-                    
-                    (*it)->mIsAttacked = true;
-                    (*it)->mCurrentFrame = 0.f;
-                    
-                    if ((*it)->mIsHitted)
-                    {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
-                        (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
-                    }
-                }
-            }
-
             /// If faced with DwarvenCommander...
             if ((*it)->mTypeID == Type::ID::DwarvenCommander)
             {
@@ -1508,44 +1437,6 @@ void World::handleCollisions(const float dt)
                 else if (_playerHero->mHitpoints > 0)
                 {
                     (*it)->mIsAttacked = true;
-
-                    if ((*it)->mIsHitted)
-                    {
-                        _playerHero->mHitpoints -= (*it)->mDamage;
-                        (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
-                    }
-                }
-            }
-
-            /// If faced with DarkArcher...
-            if ((*it)->mTypeID == Type::ID::DarkArcher)
-            {
-                // If the DarkArcher is not activated.
-                if (!(*it)->mIsEnd)
-                {
-                    (*it)->mIsStarted = true;
-
-                    if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
-                        (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
-                    {
-                        (*it)->mIsBack = true;
-                        (*it)->dx = -(*it)->dx;
-                        (*it)->mSprite.scale(-1.f, 1.f);
-                    }
-                }
-                else if (_playerHero->mHitpoints > 0)
-                {
-                    if (!(*it)->mIsBack && ((_playerHero->x - (*it)->x > 0.f && (*it)->dx < 0.f) ||
-                        (_playerHero->x - (*it)->x < 0.f && (*it)->dx > 0.f)))
-                    {
-                        (*it)->mIsBack = true;
-                        (*it)->dx = -(*it)->dx;
-                        (*it)->mSprite.scale(-1.f, 1.f);
-                    }
-
-                    (*it)->mIsAttacked = true;
-                    (*it)->mCurrentFrame = 0.f;
 
                     if ((*it)->mIsHitted)
                     {
@@ -1874,6 +1765,12 @@ void World::handleCollisions(const float dt)
                     (*it2)->mLife = false;
                 }
             }
+        }
+
+        // An incoming hit on the release tick can still kill the archer.
+        if ((*it)->mTypeID == Type::ID::DwarfArcher || (*it)->mTypeID == Type::ID::DarkArcher)
+        {
+            updateArcher(**it);
         }
     }
 

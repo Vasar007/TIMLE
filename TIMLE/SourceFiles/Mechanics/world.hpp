@@ -83,6 +83,8 @@ class World final : private sf::NonCopyable
 
         void          teleportPlayer(const Entity& soldier);
 
+        void          updateArcher(Entity& archer);
+
         void          buildScene();
 
         void          addObjects();

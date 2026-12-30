@@ -63,7 +63,7 @@ void DarkArcher::update(const float dt)
     y += dy * dt;
     checkCollisionWithMap(0.f, dy);
 
-    if (mIsTurned && mHitpoints <= 0)
+    if (mIsTurned && (mHitpoints <= 0 || mIsStarted || mIsAttacked || mIsDisabled))
     {
         mIsTurned = false;
         mMoveTimer = 0.f;
@@ -85,8 +85,8 @@ void DarkArcher::update(const float dt)
         if (!mIsAttacked && !mIsTurned && !mIsStarted && !mIsDisabled)
         {
             x += dx * dt;
+            checkCollisionWithMap(dx, 0.f);
         }
-        checkCollisionWithMap(dx, 0.f);
 
         mDeathTimer += 0.005f * dt;
         if (static_cast<int>(mDeathTimer) == 2 && !mIsAttacked && !mIsStarted && !mIsDisabled)
@@ -156,41 +156,12 @@ void DarkArcher::update(const float dt)
                 mIsEnd = false;
             }
 
-            if (mIsTurned)
-            {
-                mCurrentFrame = 5.f;
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
-            if (dx > 0.f && !mIsTurned)
-            {
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
-            else if (dx < 0.f && !mIsTurned)
-            {
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
+            mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
         }
         else if (!mIsEnd)
         {
             mCurrentAttack = 0.f;
-            if (mIsStarted)
-            {
-                mIsEnd = false;
-            }
-
-            if (mIsTurned)
-            {
-                mCurrentFrame = 0.f;
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
-            if (dx > 0.f && !mIsTurned)
-            {
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
-            else if (dx < 0.f && !mIsTurned)
-            {
-                mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
-            }
+            mSprite.setTextureRect(sf::IntRect(76 * static_cast<int>(mCurrentFrame), 0, 76, 76));
         }
     }
 

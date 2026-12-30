@@ -37,7 +37,7 @@ def text_id(value):
         result = ((result ^ byte) * 1099511628211) & ((1 << 64) - 1)
     return str(result)
 
-def enemy_on_floor(row, kind, floor, min_x):
+def enemy_on_floor(row, kind, floor, min_x, max_x=float("inf")):
     matches = []
     for entry in row["poses"].split("|"):
         actor, _, values = entry.partition("@")
@@ -45,12 +45,33 @@ def enemy_on_floor(row, kind, floor, min_x):
             hp, x, y, width, height, *sprite = map(float, values.split(","))
             # The dark archer moves just over one pixel above its floor during patrol.
             on_floor = abs(y + height - floor) <= (2 if kind == 14 else 0)
-            if on_floor and x >= min_x:
+            if on_floor and min_x <= x <= max_x:
                 matches.append(Enemy(hp, x, y, width, height, Pose(*sprite)))
     if len(matches) != 1:
         raise AssertionError(f"Tick {row['tick']}: expected one actor of type {kind} "
                              f"on floor {floor}, found {matches}")
     return matches[0]
+
+
+def arrow_positions(row, y):
+    return [float(x) for x, top in re.findall(r"(?:^|,)16@([\d.]+),([\d.]+):", row["actors"])
+            if float(top) == y]
+
+
+def magic_arrows(row):
+    return [tuple(map(float, xy.split(","))) for xy in row.get("magic", "").split("|") if xy]
+
+
+def magic_releases(rows, origin):
+    # Homing arrows stay at the launch point until their first steering update.
+    at_origin = []
+    for row in rows:
+        count = sum(abs(x - origin[0]) < 0.01 and abs(y - origin[1]) < 0.01
+                    for x, y in magic_arrows(row))
+        if count > 1:
+            raise AssertionError(f"Overlapping shots at {origin} on tick {row['tick']}")
+        at_origin.append(count)
+    return [i for i, present in enumerate(at_origin) if present and (i == 0 or not at_origin[i - 1])]
 
 
 def state(directory, tick):
@@ -763,6 +784,140 @@ class ReplayTests(unittest.TestCase):
                                         if token)
                 self.assertTrue(steps.issubset(contacts), steps - contacts)
                 self.play(direction + "-repeat", "--replay", run)
+
+    def test_archer_holds_the_patrol_edge(self):
+        # Jump over the step into archer 314's sight during its first wait at the right edge.
+        run = self.play_moves("edge", "1:at:10192,1298", (16, "-"), (1, "Up"),
+                              (40, "Left"), (130, "-"))
+        with (run / "trace.txt").open() as trace:
+            rows = [parse_state(line) for line in trace]
+        self.assertIn("9@9864,1317:75,", rows[39]["actors"])
+        self.assertLess(float(rows[39]["y"]) + 30, 1312)
+        self.assertGreater(float(rows[58]["y"]) + 30, 1312)
+        self.assertLess(float(rows[58]["x"]), 10144)
+        releases = [i for i, row in enumerate(rows) if 9884 in arrow_positions(row, 1327.5)]
+        self.assertEqual(len(releases), 2)
+        for i in releases:
+            self.assertGreater(float(rows[i]["x"]), 9884)
+            self.assertIn(9888.8, [round(x, 1) for x in arrow_positions(rows[i + 1], 1327.5)])
+        for row in rows[39:releases[-1] + 1]:
+            self.assertIn("9@9864,1317:75,", row["actors"], row["tick"])
+            self.assertEqual(enemy_on_floor(row, 9, 1344, 9800, 9904).pose.scale, -0.5)
+
+    def test_archer_tracks_a_crossing_during_wake(self):
+        run = self.play_moves("wake", "1:at:8960,1250", (180, "Right"))
+        with (run / "trace.txt").open() as trace:
+            rows = [parse_state(line) for line in trace]
+        contact = next(i for i, row in enumerate(rows) if "9@9011,1253:" in row["hits"])
+        releases = [i for i, row in enumerate(rows) if 9031 in arrow_positions(row, 1263.5)]
+        self.assertEqual(releases, [contact + 123])
+        shot = releases[0]
+        self.assertLess(float(rows[contact]["x"]) + 10, 9031)
+        self.assertGreater(float(rows[shot]["x"]), 9031)
+        self.assertEqual(enemy_on_floor(rows[shot], 9, 1280, 8900).pose.scale, -0.5)
+        self.assertGreater(arrow_positions(rows[shot + 1], 1263.5)[0], 9031)
+
+    def test_archers_turn_during_the_draw(self):
+        for scene, kind, floor, tick, scale, moves in (
+            ("2:at:1170,2065", 9, 2095, 48, 0.5, ((58, "Left"),)),
+            ("2:at:2465,2593", 14, 2623, 105, -0.75, ((45, "-"), (58, "Left"), (12, "-"))),
+        ):
+            with self.subTest(scene=scene):
+                run = self.play_moves(f"cross-{kind}", scene, *moves)
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace]
+                start = enemy_on_floor(rows[1], kind, floor, 0)
+                self.assertEqual(start.pose.scale, -scale)
+                self.assertGreater(float(rows[1]["x"]), start.x + start.width)
+                release = rows[tick - 1]
+                self.assertLess(float(release["x"]) + 20, start.x)
+                self.assertEqual(enemy_on_floor(release, kind, floor, 0).pose.scale, scale)
+                if kind == 9:
+                    for row in rows[:tick]:
+                        self.assertIn("9@1124,2068:75,", row["actors"], row["tick"])
+                    self.assertEqual(arrow_positions(release, 2078.5), [1144])
+                    self.assertLess(arrow_positions(rows[tick], 2078.5)[0], 1144)
+                else:
+                    for row in rows[:tick]:
+                        self.assertEqual(enemy_on_floor(row, kind, floor, 0).x, start.x, row["tick"])
+                    self.assertAlmostEqual(magic_arrows(release)[0][0], 2432.2, delta=0.01)
+                    self.assertLess(magic_arrows(rows[tick + 6])[0][0], 2432)
+
+    def test_archer_aims_at_the_hero_center_on_the_release_tick(self):
+        run = self.play_moves("center", "2:at:1200,2065", (47, "Left"))
+        before, shot = state(run, 47), state(run, 48)
+        self.assertGreater(float(before["x"]) + 10, 1144)
+        self.assertLess(float(shot["x"]) + 10, 1144)
+        self.assertEqual(enemy_on_floor(before, 9, 2095, 0).pose.scale, -0.5)
+        self.assertEqual(enemy_on_floor(shot, 9, 2095, 0).pose.scale, 0.5)
+        self.assertEqual(arrow_positions(shot, 2078.5), [1144])
+        # The hero overlaps the launch point. The arrow hits before it can move.
+        self.assertIn("16@1144,2078.5:10,", shot["hits"])
+        self.assertEqual((shot["hp"], state(run, 49)["hp"]), ("990", "990"))
+        self.assertEqual(arrow_positions(state(run, 49), 2078.5), [])
+
+    def test_stationary_archer_waits_outside_detection_range(self):
+        run = self.play_moves("outside", "2:at:4518,1937", (150, "-"))
+        with (run / "trace.txt").open() as trace:
+            rows = [parse_state(line) for line in trace]
+        self.assertEqual({row["x"] for row in rows}, {"4518"})
+        self.assertFalse(any(magic_arrows(row) for row in rows))
+        patrol = [enemy_on_floor(row, 14, 1967, 4958).pose for row in rows]
+        self.assertEqual({pose.scale for pose in patrol}, {-0.75, 0.75})
+        self.assertEqual({(pose.left, pose.top) for pose in patrol}, {(0, 0)})
+
+    def test_stationary_archer_draws_and_fires_again(self):
+        # Archer 3379 first turns to see the hero. Archer 5999 starts facing the hero.
+        for scene, floor, origin, scale, detection, releases in (
+            ("2:at:4540,1937", 1967, (4983, 1930), -0.75, 33, [137, 215]),
+            ("3:at:6012,2258", 2320, (5833, 2283), 0.75, 1, [105, 183]),
+        ):
+            with self.subTest(scene=scene):
+                run = self.play_moves(f"stationary-{floor}", scene, (230, "-"))
+                with (run / "trace.txt").open() as trace:
+                    rows = [parse_state(line) for line in trace]
+                shots = magic_releases(rows, origin)
+                self.assertEqual([i + 1 for i in shots], releases)
+                for i in shots:
+                    self.assertGreater((float(rows[i]["x"]) - origin[0]) * scale, 0)
+                    self.assertGreater((magic_arrows(rows[i + 7])[-1][0] - origin[0]) * scale, 0)
+                for row in rows[detection - 1:shots[-1] + 1]:
+                    archer = enemy_on_floor(row, 14, floor, 0)
+                    self.assertEqual((archer.x, archer.pose.scale), (origin[0] - 10, scale), row["tick"])
+
+    def test_dark_archer_recovers_when_the_hero_drops_out_of_sight(self):
+        run = self.play_moves("recover", "2:at:2465,2593", (70, "-"), (38, "Right"), (100, "-"))
+        with (run / "trace.txt").open() as trace:
+            rows = [parse_state(line) for line in trace]
+        self.assertGreater(float(rows[120]["y"]), 2623)
+        self.assertTrue(magic_arrows(rows[104]))
+        for row in rows[120:163]:
+            archer = enemy_on_floor(row, 14, 2623, 0)
+            self.assertAlmostEqual(archer.x, 2422.2, delta=0.01)
+        self.assertGreater(enemy_on_floor(rows[163], 14, 2623, 0).x, 2423)
+        self.assertFalse(any(abs(x - 2432.2) < 0.01 for row in rows[120:]
+                             for x, _ in magic_arrows(row)))
+
+    def test_archer_killed_on_release_cannot_fire(self):
+        # Delay the fatal hit by one tick to distinguish a canceled shot from a missed draw.
+        for scene, kind, floor, delay, releases in (
+            ("2:at:1200,2065", 9, 2095, 29, [48, 111, 173]),
+            ("2:at:2465,2593", 14, 2623, 75, [105, 183, 261]),
+        ):
+            for late in (0, 1):
+                with self.subTest(scene=scene, late=late):
+                    run = self.play_moves(f"fatal-{kind}-{late}", scene, (delay + late, "-"),
+                                          (1, "Left,Space"), (144, "Space"), (65, "-"))
+                    with (run / "trace.txt").open() as trace:
+                        rows = [parse_state(line) for line in trace]
+                    hp = [enemy_on_floor(row, kind, floor, 0).hp for row in rows]
+                    self.assertEqual(hp.index(0) + 1, releases[-1] + late)
+                    if kind == 9:
+                        shots = [i for i, row in enumerate(rows, 1)
+                                 if 1144 in arrow_positions(row, 2078.5)]
+                    else:
+                        shots = [i + 1 for i in magic_releases(rows, (2432.2, 2586))]
+                    self.assertEqual(shots, releases if late else releases[:-1])
 
     def test_enemy_death(self):
         # The dwarf sheet faces left. The dark archer sheet faces right.

@@ -249,10 +249,15 @@ horizontal scale, the local origin and the texture rectangle. Each pair
 uses x then y. Each rectangle uses left, top, width and height.
 The hero uses different texture rows for each direction.
 
-`poses` lists dwarves, dwarf archers, commanders, dark archers and mages in view.
+`poses` lists dwarves, dwarf archers, commanders and mages in view.
+For dark archers it also covers 150 pixels beyond each edge of the
+view, because they can start a shot from there.
 Each entry uses `type@health,body,pose|`. The body is the collision
 rectangle in world pixels. The pose uses the same fields as `heroPose`.
 A negative scale faces right for dwarves and left for dark archers and mages.
+
+`magic` lists homing arrows as `x,y|` in world pixels. A tick without
+a homing arrow omits the field.
 
 `blood` lists nearby effects as `centerX,centerY,opacity|` in world
 pixels. Opacity ranges from 0 to 255. On the tick of the fatal hit,
