@@ -164,12 +164,19 @@ class ReplayTests(unittest.TestCase):
         self.assertIn("13@12324,1073:10,", state(run, attack)["hits"])
         self.assertEqual(state(run, death)["retry"], "1")
         self.assertEqual(state(run, checkpoint)["x"], "5056")
+        self.assertEqual(state(run, 4)["shadow"].split(",")[0], "150")
+        hits = []
+        previous = 150
         with (run / "trace.txt").open() as trace:
-            health = [int(parse_state(row)["shadow"].split(",")[0])
-                      for row in trace if " shadow=" in row]
-        self.assertEqual(health[0], 150)
-        self.assertEqual([hp for old, hp in zip(health, health[1:]) if hp != old],
-                         [125, 100, 75, 50, 25, 0])
+            for row in trace:
+                if " shadow=" in row:
+                    current = parse_state(row)
+                    hp = int(current["shadow"].split(",")[0])
+                    if hp != previous:
+                        hits.append((int(current["tick"]), hp))
+                        previous = hp
+        self.assertEqual(hits, [(13026, 125), (13074, 100), (13122, 75),
+                                (13170, 50), (13218, 25), (13266, 0)])
         self.assertEqual(state(run, exit_gate)["end"], "1")
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")

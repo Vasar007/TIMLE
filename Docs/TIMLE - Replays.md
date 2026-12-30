@@ -69,10 +69,12 @@ line 1 holds the header. Each line after it can cover many ticks.
 The six hits at ticks 13026, 13074, 13122, 13170, 13218 and 13266
 each take 25 health points. To test the other boss, run the
 [dark golem script](../Tests/Replays/dark-golem.input) from its
-approach in the cave. This scene does not count as campaign progress.
+approach in the cave. The arrow hits on tick 236. The health bar
+shows the new value on tick 237. This scene does not count as
+campaign progress.
 
 ```sh
-./TIMLE --play ../../Tests/Replays/dark-golem.input golem --scene 1:at:8870,2434 --capture 236
+./TIMLE --play ../../Tests/Replays/dark-golem.input golem --scene 1:at:8870,2434 --capture 237
 ```
 
 Level 2 lacks the text for dialog 10. The captured frame
