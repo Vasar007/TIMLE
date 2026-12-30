@@ -88,6 +88,21 @@ class CampaignMaps(unittest.TestCase):
             with self.subTest(map=path.name):
                 validate_map(ET.parse(path).getroot(), LEVELS)
 
+    def test_last_tile_of_the_campaign_sheet(self):
+        root = ET.fromstring("""
+            <map width="2" height="1" tilewidth="16" tileheight="16">
+              <tileset firstgid="1">
+                <image source="tileset.png" width="1360" height="1424"/>
+              </tileset>
+              <layer width="2" height="1">
+                <data><tile gid="1"/><tile gid="7565"/></data>
+              </layer>
+            </map>""")
+        validate_map(root, LEVELS)
+        root.find("layer/data")[1].set("gid", "7566")
+        with self.assertRaisesRegex(ValueError, "invalid tile"):
+            validate_map(root, LEVELS)
+
     def test_damaged_layers_are_rejected(self):
         layer = ET.fromstring("""
             <layer width="2" height="1">
