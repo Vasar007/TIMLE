@@ -4,6 +4,7 @@
 #include "Interface/button.hpp"
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/menu_state.hpp"
@@ -31,7 +32,7 @@ MenuState::MenuState(StateStack& stack, Context context)
                                                     *context.mSounds);
     playButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                             windowCenter.y - (windowSize.y / 2.f) + 300.f);
-    playButton->setText(L"Играть");
+    playButton->setText(texts::ui("menu.play"));
     playButton->setCallback([this] ()
     {
         if (getContext().mAudio->isPlaying())
@@ -46,7 +47,7 @@ MenuState::MenuState(StateStack& stack, Context context)
                                                         *context.mSounds);
     settingsButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                                 windowCenter.y - (windowSize.y / 2.f) + 350.f);
-    settingsButton->setText(L"Настройки");
+    settingsButton->setText(texts::ui("menu.settings"));
     settingsButton->setCallback([this] ()
     {
         requestStackPush(States::ID::Settings);
@@ -56,7 +57,7 @@ MenuState::MenuState(StateStack& stack, Context context)
                                                      *context.mSounds);
     titreButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                              windowCenter.y - (windowSize.y / 2.f) + 400.f);
-    titreButton->setText(L"Титры");
+    titreButton->setText(texts::ui("menu.credits"));
     titreButton->setCallback([this]()
     {
         requestStackPop();
@@ -67,7 +68,7 @@ MenuState::MenuState(StateStack& stack, Context context)
                                                     *context.mSounds);
     exitButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                             windowCenter.y - (windowSize.y / 2.f) + 450.f);
-    exitButton->setText(L"Выйти");
+    exitButton->setText(texts::ui("menu.exit"));
     exitButton->setCallback([this] ()
     {
         requestStackPop();

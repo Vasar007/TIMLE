@@ -3,6 +3,7 @@
 
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/loading_state.hpp"
@@ -19,7 +20,7 @@ LoadingState::LoadingState(StateStack& stack, Context context)
     const auto& viewSize = GUI::logicalSize;
 
     _loadingText.setFont(font);
-    _loadingText.setString(L"Загрузка...");
+    _loadingText.setString(texts::ui("loading"));
     utils::centerOrigin(_loadingText);
     _loadingText.setPosition(viewSize.x / 2.f, viewSize.y / 2.f + 50.f);
 

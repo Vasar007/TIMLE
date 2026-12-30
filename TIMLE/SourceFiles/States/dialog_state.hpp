@@ -1,22 +1,19 @@
 ﻿#pragma once
 
-#include <vector>
-
 #include <SFML/Audio/Sound.hpp>
 #include <SFML/Graphics/Sprite.hpp>
 #include <SFML/Graphics/Text.hpp>
 
 #include "Interface/container.hpp"
-#include "Player/player_info.hpp"
+#include "Mechanics/texts.hpp"
 #include "States/state.hpp"
 
 
 class DialogState final : public State
 {
     private:
-        std::size_t             _textNumber;
-
-        bool                    _choosing;
+        texts::Conversation     _conversation;
+        bool                    _choosing = false;
 
         sf::Texture             _texture;
         sf::Sprite              _sprite;
@@ -25,17 +22,15 @@ class DialogState final : public State
         GUI::Container          _guiContainer;
         sf::Sound               _sound;
 
-        std::vector<sf::String> _dialogText;
-        std::vector<sf::String> _dialogTalking;
-
         PlayerInfo&             _playerInfo;
 
+
+        void advance(bool skip);
+        void setText();
 
     public:
              DialogState(StateStack& stack, Context context);
 
-        void addText(const sf::String& text, const sf::String& talking);
-        void setText(const std::size_t number);
 #ifdef TIMLE_DEVELOPER
         void writeTrace(std::ostream& out) const override;
 #endif

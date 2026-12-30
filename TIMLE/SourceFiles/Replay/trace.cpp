@@ -1,6 +1,8 @@
 #include <array>
+#include <cstdint>
 #include <ostream>
 
+#include "States/choosing_state.hpp"
 #include "States/dialog_state.hpp"
 #include "States/game_state.hpp"
 #include "States/state_stack.hpp"
@@ -51,9 +53,32 @@ void GameState::writeTrace(std::ostream& out) const
     _world.writeTrace(out);
 }
 
+namespace
+{
+    // FNV-1a on UTF-8 keeps the trace independent of the window width and system locale.
+    std::uint64_t textId(sf::String text)
+    {
+        text.replace("\n", " ");
+        std::uint64_t hash = 14695981039346656037ULL;
+        for (const auto byte : text.toUtf8())
+        {
+            hash ^= byte;
+            hash *= 1099511628211ULL;
+        }
+        return hash;
+    }
+}
+
 void DialogState::writeTrace(std::ostream& out) const
 {
-    out << " line=" << _textNumber << " choosing=" << _choosing;
+    out << " line=" << _conversation.lineNumber() << " choosing=" << _choosing
+        << " speaker=" << _conversation.line().speaker
+        << " text=" << textId(_talking.getString() + "|" + _text.getString());
+}
+
+void ChoosingState::writeTrace(std::ostream& out) const
+{
+    out << " choice=" << _playerInfo.mChoosingNumber << " question=" << textId(_text.getString());
 }
 
 void World::writeTrace(std::ostream& out) const

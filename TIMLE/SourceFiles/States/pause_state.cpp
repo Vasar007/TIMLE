@@ -5,6 +5,7 @@
 #include "Interface/button.hpp"
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/pause_state.hpp"
@@ -20,7 +21,7 @@ PauseState::PauseState(StateStack& stack, Context context)
     _sound.setBuffer(context.mSounds->get(Sounds::ID::ButtonCLick));
 
     _pausedText.setFont(font);
-    _pausedText.setString(L"Игра приостановлена");    
+    _pausedText.setString(texts::ui("pause.title"));
     _pausedText.setCharacterSize(70);
     utils::centerOrigin(_pausedText);
     _pausedText.setPosition(0.5f * windowSize.x, 0.4f * windowSize.y);
@@ -28,7 +29,7 @@ PauseState::PauseState(StateStack& stack, Context context)
     auto returnButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                       *context.mSounds);
     returnButton->setPosition(0.5f * windowSize.x - 100.f, 0.4f * windowSize.y + 75.f);
-    returnButton->setText(L"Вернуться");
+    returnButton->setText(texts::ui("pause.resume"));
     returnButton->setCallback([this] ()
     {
         requestStackPop();
@@ -37,7 +38,7 @@ PauseState::PauseState(StateStack& stack, Context context)
     auto backToMenuButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                           *context.mSounds);
     backToMenuButton->setPosition(0.5f * windowSize.x - 100.f, 0.4f * windowSize.y + 125.f);
-    backToMenuButton->setText(L"Выйти в меню");
+    backToMenuButton->setText(texts::ui("pause.menu"));
     backToMenuButton->setCallback([this] ()
     {
         _playerInfo.mDialogNumber = 0;

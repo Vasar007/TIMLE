@@ -5,6 +5,7 @@
 #include "Player/player.hpp"
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/game_over_state.hpp"
@@ -22,11 +23,11 @@ GameOverState::GameOverState(StateStack& stack, Context context)
     _gameOverText.setFont(font);
     if (context.mPlayerInfo->getGameStatus() == PlayerInfo::GameStatus::GameOver)
     {
-        _gameOverText.setString(L"Игра окончена!");
+        _gameOverText.setString(texts::ui("end.game"));
     }
     else
     {
-        _gameOverText.setString(L"Уровень пройден!");
+        _gameOverText.setString(texts::ui("end.level"));
     }
 
     _gameOverText.setCharacterSize(70);

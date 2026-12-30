@@ -27,6 +27,7 @@
 #include "Utils/utility.hpp"
 
 #include "Interface/layout.hpp"
+#include "Mechanics/texts.hpp"
 #include "Mechanics/world.hpp"
 
 
@@ -158,7 +159,7 @@ void World::update(sf::Time dt)
     _playerInfo.mDialogNumber = 0;
     if (_playerHero->mDialogNumber != 0)
     {
-        _playerInfo.showDialog(_playerHero->mDialogNumber);
+        _playerInfo.showDialog(texts::catalog().select(_playerInfo, _playerHero->mDialogNumber));
     }
 }
 
@@ -497,6 +498,20 @@ void World::setPlayerCoordinateForView(const float x, const float y)
 
 void World::buildScene()
 {
+    const auto& catalog = texts::catalog();
+    for (const auto& message : _level->get_objects("dialogMessage"))
+    {
+        catalog.requireTrigger(_currentLevelNumber, message.type, message.id);
+    }
+    if (_currentLevelNumber == 1)
+    {
+        // The knights, commander, unlocked mechanism and pedestal have no map message of their own.
+        for (const auto id : {2, 4, 5, 6, 9})
+        {
+            catalog.dialog(_currentLevelNumber, id);
+        }
+    }
+
     _worldContext.buildBossData();
 
     // Add player.

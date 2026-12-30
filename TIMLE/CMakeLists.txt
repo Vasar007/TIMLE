@@ -56,6 +56,8 @@ add_library(timle_core STATIC
     "SourceFiles/Mechanics/resource_holder.hpp"
     "SourceFiles/Mechanics/resource_holder.inl"
     "SourceFiles/Mechanics/resource_identifiers.hpp"
+    "SourceFiles/Mechanics/texts.hpp"
+    "SourceFiles/Mechanics/texts.cpp"
     "SourceFiles/Mechanics/world.hpp"
     "SourceFiles/Mechanics/world.cpp"
     "SourceFiles/Mechanics/world_context.hpp"

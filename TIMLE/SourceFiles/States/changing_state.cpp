@@ -7,6 +7,7 @@
 
 #include "Interface/button.hpp"
 #include "Interface/layout.hpp"
+#include "Mechanics/texts.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Utils/utility.hpp"
 
@@ -35,7 +36,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Window Size".
         case 0:
         {
-            addText(L"Выберите размер окна:");
+            addText(texts::ui("select.size"));
 
             const auto native = _currentSettings->mDesktopSize;
             const auto& modes = sf::VideoMode::getFullscreenModes();
@@ -70,7 +71,8 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                 auto button = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                             *context.mSounds);
                 button->setPosition(windowCenter.x - 100.f, y);
-                button->setText(utils::toString(size.x) + " x " + utils::toString(size.y));
+                button->setText(sf::String(utils::toString(size.x)) + " " + texts::ui("value.by") + " " +
+                        utils::toString(size.y));
                 button->setCallback([this, size]()
                 {
                     _currentSettings->mSizeSelected = true;
@@ -85,13 +87,13 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Window Style".
         case 1:
         {
-            addText(L"Выберите режим окна:");
+            addText(texts::ui("select.mode"));
 
             auto selectButton1 = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures, 
                                                                *context.mSounds);
             selectButton1->setPosition(windowCenter.x - 100.f, 
                                        windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 1.f);
-            selectButton1->setText(L"На полный экран");
+            selectButton1->setText(texts::ui("select.fullscreen"));
             selectButton1->setCallback([this]()
             {
                 _currentSettings->mWindowStyle = State::WindowStyle::Fullscreen;
@@ -103,7 +105,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                *context.mSounds);
             selectButton2->setPosition(windowCenter.x - 100.f, 
                                        windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 2.f);
-            selectButton2->setText(L"Оконный");
+            selectButton2->setText(texts::ui("select.window"));
             selectButton2->setCallback([this]()
             {
                 _currentSettings->mWindowStyle = State::WindowStyle::Default;
@@ -115,7 +117,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Music Volume".
         case 2:
         {
-            addText(L"Выберите громкость музыки:");
+            addText(texts::ui("select.volume"));
 
             auto selectButton100 = std::make_shared<GUI::Button>(*context.mFonts, 
                                                                  *context.mTextures, 
@@ -123,7 +125,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
             selectButton100->setPosition(windowCenter.x - 100.f, 
                                          windowCenter.y - (windowSize.y / 2.f) + 100.f +
                                             50.f * 1.f);
-            selectButton100->setText("100");
+            selectButton100->setText(texts::ui("volume.100"));
             selectButton100->setCallback([this]()
             {
                 if (_currentSettings->mMusicVolume != 100.f)
@@ -139,7 +141,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                 *context.mSounds);
             selectButton75->setPosition(windowCenter.x - 100.f, 
                                         windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 2.f);
-            selectButton75->setText("75");
+            selectButton75->setText(texts::ui("volume.75"));
             selectButton75->setCallback([this]()
             {
                 if (_currentSettings->mMusicVolume != 75.f)
@@ -155,7 +157,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                 *context.mSounds);
             selectButton50->setPosition(windowCenter.x - 100.f, 
                                         windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 3.f);
-            selectButton50->setText("50");
+            selectButton50->setText(texts::ui("volume.50"));
             selectButton50->setCallback([this]()
             {
                 if (_currentSettings->mMusicVolume != 50.f)
@@ -171,7 +173,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                 *context.mSounds);
             selectButton25->setPosition(windowCenter.x - 100.f, 
                                         windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 4.f);
-            selectButton25->setText("25");
+            selectButton25->setText(texts::ui("volume.25"));
             selectButton25->setCallback([this]()
             {
                 if (_currentSettings->mMusicVolume != 25.f)
@@ -187,7 +189,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                *context.mSounds);
             selectButton0->setPosition(windowCenter.x - 100.f, 
                                        windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 5.f);
-            selectButton0->setText("0");
+            selectButton0->setText(texts::ui("volume.0"));
             selectButton0->setCallback([this]()
             {
                 if (_currentSettings->mMusicVolume != 0.f)
@@ -203,13 +205,13 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Font Type".
         case 3:
         {
-            addText(L"Выберите шрифт:");
+            addText(texts::ui("select.font"));
 
             auto selectButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                               *context.mSounds);
             selectButton->setPosition(windowCenter.x - 100.f, 
                                       windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 1.f);
-            selectButton->setText("Noto Serif");
+            selectButton->setText(texts::ui("value.font"));
             selectButton->setCallback([this]()
             {
                 if (_currentSettings->mFontType != Fonts::ID::Main)
@@ -225,13 +227,13 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Language".
         case 4:
         {
-            addText(L"Выберите язык:");
+            addText(texts::ui("select.language"));
 
             auto selectButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                               *context.mSounds);
             selectButton->setPosition(windowCenter.x - 100.f, 
                                       windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 1.f);
-            selectButton->setText("Russian");
+            selectButton->setText(texts::ui("value.russian"));
             selectButton->setCallback([this]()
             {
                 if (_currentSettings->mLanguage != State::ActualLanguage::Russian)
@@ -247,13 +249,13 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         // Pressed button "Change Debug mode".
         case 5:
         {
-            addText(L"Выберите режим работы:");
+            addText(texts::ui("select.debug"));
 
             auto selectButtonOn = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                               *context.mSounds);
             selectButtonOn->setPosition(windowCenter.x - 100.f,
                                       windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 1.f);
-            selectButtonOn->setText(L"Включить");
+            selectButtonOn->setText(texts::ui("select.enable"));
             selectButtonOn->setCallback([this]()
             {
                 if (_currentSettings->mDebugMode != State::DebugMode::DebugOn)
@@ -270,7 +272,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                                                                  *context.mSounds);
             selectButtonOff->setPosition(windowCenter.x - 100.f,
                                         windowCenter.y - (windowSize.y / 2.f) + 100.f + 50.f * 2.f);
-            selectButtonOff->setText(L"Выключить");
+            selectButtonOff->setText(texts::ui("select.disable"));
             selectButtonOff->setCallback([this]()
             {
                 if (_currentSettings->mDebugMode != State::DebugMode::DebugOff)
@@ -285,7 +287,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         }
         // Pressed unknown button.
         default:
-            addText("Invalid changing type. Unknown button.");
+            addText(texts::ui("select.error"));
             break;
     }
 
@@ -293,7 +295,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
     auto backButton = std::make_shared<GUI::Button>(*context.mFonts, *context.mTextures,
                                                     *context.mSounds);
     backButton->setPosition(windowCenter.x - 100.f, windowCenter.y + (windowSize.y / 2.f) - 100.f);
-    backButton->setText(L"Вернуться в меню");
+    backButton->setText(texts::ui("settings.back"));
     backButton->setCallback(std::bind(&ChanginState::requestStackPop, this));
 
     _guiContainer.pack(backButton);

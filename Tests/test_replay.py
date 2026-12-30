@@ -25,6 +25,14 @@ def parse_state(row):
     return dict((field.split("=", 1) for field in fields.split()), input=keys)
 
 
+def text_id(value):
+    """Match the trace's FNV-1a identity for the unwrapped UTF-8 string."""
+    result = 14695981039346656037
+    for byte in value.encode("utf-8"):
+        result = ((result ^ byte) * 1099511628211) & ((1 << 64) - 1)
+    return str(result)
+
+
 def state(directory, tick):
     with (directory / "trace.txt").open() as trace:
         for i, row in enumerate(trace, 1):
@@ -232,6 +240,24 @@ class ReplayTests(unittest.TestCase):
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
         self.assertEqual(arrival["dialog"], "10")
+        self.assertEqual(arrival["speaker"], "narrator")
+        self.assertEqual(arrival["text"], text_id(
+            "Повествование|Вы входите в замок у перевала. Десять лет назад его держали семь недель. "
+            "Теперь у открытых ворот нет даже часового."))
+        with (run / "trace.txt").open() as trace:
+            openings = {}
+            for row in trace:
+                if " speaker=" in row:
+                    current = parse_state(row)
+                    openings.setdefault(current["dialog"], current)
+        for dialog, speaker, message in (
+            ("2", "oswald", "Сэр Освальд|Проклятье..."),
+            ("5", "narrator", "Повествование|Вы вкладываете камень в разъём и он, крутясь и опускаясь, "
+                               "достигает дна механизма. Со стороны раздаётся звук отходящей каменной двери"),
+            ("6", "heinrich", "Сэр Генрих|Прочь, тёмные твари! Я буду биться до конца!"),
+        ):
+            self.assertEqual(openings[dialog]["speaker"], speaker)
+            self.assertEqual(openings[dialog]["text"], text_id(message))
         repeat = self.play("second", "--replay", run, *args)
         for file in ("trace.txt", "input.txt", f"frame-{dungeon}.png"):
             self.assertTrue(filecmp.cmp(run / file, repeat / file, shallow=False), file)
@@ -635,10 +661,28 @@ class ReplayTests(unittest.TestCase):
         self.assertGreater(float(playing["x"]), float(state(run, 85)["x"]))
         self.play("repeat", "--replay", run)
 
+    def test_skip_requires_an_answer_before_leaving_the_bodies(self):
+        script = self.root / "skip.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 - Down,Return\n1 - Return\n"
+                          "1 - Return\n2 - -\n")
+        run = self.play("skip", "--play", script, "--scene", "1:object:746")
+        question = state(run, 2)
+        self.assertEqual(question["scenes"], "/Game/Dialog/Choosing")
+        self.assertEqual(question["choice"], "1")
+        self.assertEqual(question["question"], text_id("Хотите ли вы обыскать тела?"))
+        self.assertEqual(question["choices"], "0,0,")
+        answered = state(run, 3)
+        self.assertEqual(answered["scenes"], "/Game/Dialog")
+        self.assertEqual(answered["choices"], "1,0,")
+        self.assertEqual(answered["text"], state(run, 1)["text"])
+        for tick in range(4, 7):
+            self.assertEqual(state(run, tick)["scenes"], "/Game")
+            self.assertEqual(state(run, tick)["choices"], "1,0,")
+
     def test_pause_during_a_dialog_choice(self):
         script = self.root / "choice.input"
         script.write_text("timle.input 1 42\n1 - -\n1 - Return\n1 - Down\n1 - Escape\n"
-                          "1 - Return\n1 - Return\n")
+                          "1 - Return\n1 - Return\n1 - Return\n1 - Return\n")
         run = self.play("choice", "--play", script, "--scene", "1:object:746")
         self.assertEqual(state(run, 3)["scenes"], "/Game/Dialog/Choosing")
         self.assertEqual(state(run, 4)["scenes"], "/Game/Dialog/Choosing/Pause")
@@ -648,6 +692,12 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(resumed["line"], state(run, 3)["line"])
         self.assertEqual(state(run, 6)["choices"], "2,0,")
         self.assertEqual(state(run, 6)["scenes"], "/Game/Dialog")
+        self.assertEqual(state(run, 6)["text"], state(run, 1)["text"])
+        continuation = state(run, 7)
+        self.assertEqual(continuation["line"], "1")
+        self.assertEqual(continuation["speaker"], "narrator")
+        self.assertEqual(continuation["text"], text_id("Повествование|Вы решаете оставить мёртвых в покое."))
+        self.assertEqual(state(run, 8)["scenes"], "/Game")
 
     def test_menu_ignores_enter_pressed_on_title(self):
         script = self.root / "held-enter.input"

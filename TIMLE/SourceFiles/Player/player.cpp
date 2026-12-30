@@ -269,13 +269,12 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, float previou
             if (object.name == "dialogMessage")
             {
                 mDialogNumber = std::stoi(object.type);
-                if (std::stoi(object.type) == 3 && mGotKey)
+                if (mDialogNumber == 3 && mGotKey)
                 {
                     mActivatedGate = true;
-                    mDialogNumber = 5;
                 }
                 
-                if (std::stoi(object.type) == 8 && !_hadFirstMiniDelay)
+                if (mDialogNumber == 8 && !_hadFirstMiniDelay)
                 {
                     mDialogNumber = 0;
                 }

@@ -2,6 +2,7 @@
 
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Mechanics/texts.hpp"
 #include "Utils/utility.hpp"
 
 #include "States/title_state.hpp"
@@ -15,7 +16,7 @@ TitleState::TitleState(StateStack& stack, Context context)
     _backgroundSprite.setTexture(context.mTextures->get(Textures::ID::TitleScreen));
 
     _text.setFont(context.mFonts->get(Fonts::ID::Main));
-    _text.setString(L"Нажмите любую кнопку для продолжения");
+    _text.setString(texts::ui("continue"));
     utils::centerOrigin(_text);
     _text.setPosition(GUI::logicalCenter);
 }
