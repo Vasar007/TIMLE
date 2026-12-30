@@ -59,7 +59,9 @@ class State
                                            const ActualLanguage language, 
                                            const DebugMode debugMode);
             sf::Vector2u   mWindowSize;
+            sf::Vector2u   mDesktopSize;
             WindowStyle    mWindowStyle;
+            WindowStyle    mAppliedWindowStyle = mWindowStyle;
             bool           mSizeSelected = false;
             bool           mApplyWindow = false;
             float          mMusicVolume;

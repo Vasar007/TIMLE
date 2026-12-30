@@ -46,7 +46,8 @@ SettingsState::SettingsState(StateStack& stack, Context context)
     changeWindowSize->setText(L"Применить");
     changeWindowSize->setCallback([this]()
     {
-        if (_currentSettings->mHasAnyChanges)
+        if (_currentSettings->mHasAnyChanges || _currentSettings->mSizeSelected ||
+            _currentSettings->mWindowStyle != _currentSettings->mAppliedWindowStyle)
         {
             _currentSettings->mApplyWindow = true;
             _currentSettings->mHasAnyChanges = false;
@@ -62,7 +63,16 @@ SettingsState::SettingsState(StateStack& stack, Context context)
     backButton->setPosition(windowCenter.x - (windowSize.x / 2.f) + 100.f, 
                             windowCenter.y + (windowSize.y / 2.f) - 100.f);
     backButton->setText(L"Вернуться в меню");
-    backButton->setCallback(std::bind(&SettingsState::requestStackPop, this));
+    backButton->setCallback([this]()
+    {
+        if (!_currentSettings->mApplyWindow)
+        {
+            _currentSettings->mSizeSelected = false;
+            _currentSettings->mWindowSize = getContext().mWindow->getSize();
+            _currentSettings->mWindowStyle = _currentSettings->mAppliedWindowStyle;
+        }
+        requestStackPop();
+    });
 
     _guiContainer.pack(changeWindowSize);
     _guiContainer.pack(backButton);

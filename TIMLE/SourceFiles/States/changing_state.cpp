@@ -37,14 +37,13 @@ ChanginState::ChanginState(StateStack& stack, Context context)
         {
             addText(L"Выберите размер окна:");
 
-            const auto desktop = sf::VideoMode::getDesktopMode();
+            const auto native = _currentSettings->mDesktopSize;
             const auto& modes = sf::VideoMode::getFullscreenModes();
             std::vector<sf::Vector2u> sizes = {
                 {3840, 2160}, {2560, 1440}, {1920, 1080}, {1600, 900},
                 {1366, 768}, {1280, 1024}, {1280, 720}, {1024, 768}
             };
 
-            const sf::Vector2u native(desktop.width, desktop.height);
             if (native.x && native.y && std::find(sizes.begin(), sizes.end(), native) == sizes.end())
             {
                 sizes.insert(sizes.begin(), native);
@@ -63,7 +62,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                         continue;
                     }
                 }
-                else if (size.x > desktop.width || size.y > desktop.height)
+                else if (size.x > native.x || size.y > native.y)
                 {
                     continue;
                 }
@@ -74,7 +73,6 @@ ChanginState::ChanginState(StateStack& stack, Context context)
                 button->setText(utils::toString(size.x) + " x " + utils::toString(size.y));
                 button->setCallback([this, size]()
                 {
-                    _currentSettings->mHasAnyChanges = true;
                     _currentSettings->mSizeSelected = true;
                     _currentSettings->mWindowSize = size;
                     requestStackPop();
@@ -96,11 +94,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
             selectButton1->setText(L"На полный экран");
             selectButton1->setCallback([this]()
             {
-                if (_currentSettings->mWindowStyle != State::WindowStyle::Fullscreen)
-                {
-                    _currentSettings->mHasAnyChanges = true;
-                    _currentSettings->mWindowStyle = State::WindowStyle::Fullscreen;
-                }
+                _currentSettings->mWindowStyle = State::WindowStyle::Fullscreen;
                 requestStackPop();
             });
             _guiContainer.pack(selectButton1);
@@ -112,11 +106,7 @@ ChanginState::ChanginState(StateStack& stack, Context context)
             selectButton2->setText(L"Оконный");
             selectButton2->setCallback([this]()
             {
-                if (_currentSettings->mWindowStyle != State::WindowStyle::Default)
-                {
-                    _currentSettings->mHasAnyChanges = true;
-                    _currentSettings->mWindowStyle = State::WindowStyle::Default;
-                }
+                _currentSettings->mWindowStyle = State::WindowStyle::Default;
                 requestStackPop();
             });
             _guiContainer.pack(selectButton2);
@@ -333,18 +323,14 @@ void ChanginState::setText(const std::size_t number)
 void ChanginState::draw()
 {
     auto& window = *getContext().mWindow;
-    window.setView(GUI::uiView(window.getSize()));
-
-    const auto& center = window.getView().getCenter();
-    const auto& size = window.getView().getSize();
-
-    _text.setPosition(center.x - 150.f, center.y - (size.y / 2.f) + 100.f);
-
+    window.setView(window.getDefaultView());
     sf::RectangleShape backgroundShape(window.getView().getSize());
     backgroundShape.setFillColor(sf::Color(0, 0, 0, 150));
 
     window.draw(backgroundShape);
 
+    window.setView(GUI::uiView(window.getSize()));
+    _text.setPosition(GUI::logicalCenter.x - 150.f, 100.f);
     window.draw(_text);
     window.draw(_guiContainer);
 }

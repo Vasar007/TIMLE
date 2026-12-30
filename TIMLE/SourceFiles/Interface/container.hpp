@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "Interface/component.hpp"
@@ -35,6 +36,7 @@ class Container final : public Component
          */
         int                           _selectedChild;
         int                           _pressedChild = -1;
+        std::optional<int>            _returnChild;
     
     
     private:

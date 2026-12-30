@@ -90,6 +90,10 @@ void Container::handleEvent(const sf::Event& event)
     {
         _children[_selectedChild]->handleEvent(event);
     }
+    else if (event.type == sf::Event::KeyPressed && event.key.code == sf::Keyboard::Return)
+    {
+        _returnChild = _selectedChild;
+    }
     else if (event.type == sf::Event::KeyReleased)
     {
         if (event.key.code == sf::Keyboard::W || event.key.code == sf::Keyboard::Up)
@@ -102,7 +106,9 @@ void Container::handleEvent(const sf::Event& event)
         }
         else if (event.key.code == sf::Keyboard::Return)
         {
-            if (hasSelection())
+            const bool sameButton = !_returnChild || *_returnChild == _selectedChild;
+            _returnChild.reset();
+            if (hasSelection() && sameButton)
             {
                 _children[_selectedChild]->activate();
             }

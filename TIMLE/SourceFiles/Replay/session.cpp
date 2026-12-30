@@ -336,6 +336,8 @@ void Application::runReplay(int argc, char** argv)
             }
             if (!app._focused)
             {
+                app.drawFrame();
+                app._window.display();
                 sf::sleep(TimePerFrame);
                 continue;
             }

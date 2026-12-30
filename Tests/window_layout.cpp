@@ -143,21 +143,29 @@ TEST_CASE("Only a left press and release on the same visible button activates it
 
     menu.handleEvent(press, target);
     menu.handleEvent(mouse(sf::Event::MouseButtonReleased, 620, 487), target);
+    CHECK(play->clicks == 0);
+    CHECK(settings->clicks == 1);
     menu.handleEvent(press, target);
     menu.handleEvent(mouse(sf::Event::MouseButtonReleased, 100, 563), target);
+    CHECK(settings->clicks == 1);
     menu.handleEvent(release, target);
+    CHECK(settings->clicks == 1);
 
     auto right = press;
     right.mouseButton.button = sf::Mouse::Right;
     menu.handleEvent(right, target);
     menu.handleEvent(release, target);
+    CHECK(settings->clicks == 1);
     for (const auto type : {sf::Event::LostFocus, sf::Event::Resized, sf::Event::MouseLeft})
     {
+        CAPTURE(type);
         sf::Event interrupt{};
         interrupt.type = type;
         menu.handleEvent(press, target);
         menu.handleEvent(interrupt, target);
         menu.handleEvent(release, target);
+        CHECK(settings->clicks == 1);
+        CHECK(play->clicks == 0);
     }
     CHECK(settings->clicks == 1);
     CHECK(play->clicks == 0);
@@ -169,6 +177,35 @@ TEST_CASE("Only a left press and release on the same visible button activates it
     key.key.code = sf::Keyboard::Return;
     menu.handleEvent(key, target);
     CHECK(play->clicks == 1);
+}
+
+TEST_CASE("Hovering over Exit while holding Enter on Resume cancels the press")
+{
+    const Target target({1280, 720});
+    GUI::Container pause;
+    const auto resume = std::make_shared<Control>();
+    const auto exitMenu = std::make_shared<Control>();
+    resume->setPosition(540.f, 363.f);
+    exitMenu->setPosition(540.f, 413.f);
+    pause.pack(resume);
+    pause.pack(exitMenu);
+
+    sf::Event key{};
+    key.type = sf::Event::KeyPressed;
+    key.key.code = sf::Keyboard::Return;
+    pause.handleEvent(key, target);
+    pause.handleEvent(mouse(sf::Event::MouseMoved, 640, 438), target);
+    REQUIRE(exitMenu->isSelected());
+    key.type = sf::Event::KeyReleased;
+    pause.handleEvent(key, target);
+    CHECK(exitMenu->clicks == 0);
+    CHECK(resume->clicks == 0);
+
+    key.type = sf::Event::KeyPressed;
+    pause.handleEvent(key, target);
+    key.type = sf::Event::KeyReleased;
+    pause.handleEvent(key, target);
+    CHECK(exitMenu->clicks == 1);
 }
 
 TEST_CASE("The continue prompt consumes a complete click before the menu opens")

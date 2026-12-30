@@ -6,6 +6,7 @@
 #include <SFML/Audio/SoundBuffer.hpp>
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/Text.hpp>
+#include <SFML/System/Clock.hpp>
 #include <SFML/System/Time.hpp>
 
 #include "Mechanics/resource_identifiers.hpp"
@@ -36,6 +37,8 @@ class Application
          */
         sf::RenderWindow                    _window;
         std::optional<sf::Vector2u>         _windowedSize;
+        sf::Vector2i                        _windowedPosition;
+        sf::Clock                           _frameClock;
         std::bitset<sf::Keyboard::KeyCount> _pressedKeys;
         bool                                _focused = true;
         bool                                _verticalSync = true;

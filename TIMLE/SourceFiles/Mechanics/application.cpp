@@ -1,5 +1,7 @@
 ﻿#include <algorithm>
 
+#include <SFML/Graphics/RectangleShape.hpp>
+
 #include "Interface/layout.hpp"
 #include "States/changing_state.hpp"
 #include "States/choosing_state.hpp"
@@ -32,6 +34,8 @@ Application::Application()
 , _stateStack(State::Context(_window, _textures, _fonts, _sounds, _audio, _playerInfo, _currentSettings))
 , _statisticsNumFrames(0)
 {
+    const auto desktop = sf::VideoMode::getDesktopMode();
+    _currentSettings.mDesktopSize = {desktop.width, desktop.height};
     configureWindow();
 
     _fonts.load(Fonts::ID::Main,                 "Media/Other/Noto Serif.ttf");
@@ -55,13 +59,15 @@ Application::Application()
 void Application::run()
 {
     _focused = _window.hasFocus();
-    sf::Clock clock;
+    _frameClock.restart();
+    const auto maxElapsed = TimePerFrame * sf::Int64{6};
     sf::Time timeSinceLastUpdate = sf::Time::Zero;
 
     while (_window.isOpen())
     {
-        sf::Time dt = clock.restart();
-        timeSinceLastUpdate += dt;
+        const auto dt = _frameClock.restart();
+        // A window drag can block event processing for several seconds.
+        timeSinceLastUpdate += std::min(dt, maxElapsed);
         while (timeSinceLastUpdate > TimePerFrame)
         {
             timeSinceLastUpdate -= TimePerFrame;
@@ -85,6 +91,7 @@ void Application::configureWindow()
     _window.setKeyRepeatEnabled(false);
     _window.setVerticalSyncEnabled(_verticalSync);
     _window.setView(GUI::uiView(_window.getSize()));
+    _frameClock.restart();
 }
 
 void Application::applyWindowSettings()
@@ -94,27 +101,28 @@ void Application::applyWindowSettings()
     const bool fullscreen = settings.mWindowStyle == State::WindowStyle::Fullscreen;
     if (fullscreen && (!_windowedSize || settings.mSizeSelected))
     {
-        auto mode = sf::VideoMode::getDesktopMode();
         const auto& modes = sf::VideoMode::getFullscreenModes();
+        auto mode = std::find(modes.begin(), modes.end(), sf::VideoMode::getDesktopMode());
         if (settings.mSizeSelected)
         {
-            const auto selected = std::find_if(modes.begin(), modes.end(), [&](sf::VideoMode candidate)
+            mode = std::find_if(modes.begin(), modes.end(), [&](const sf::VideoMode& candidate)
             {
                 return candidate.width == settings.mWindowSize.x && candidate.height == settings.mWindowSize.y;
             });
-            if (selected != modes.end())
-            {
-                mode = *selected;
-            }
+        }
+        else if (mode == modes.end())
+        {
+            mode = modes.begin();
         }
 
-        if (!modes.empty())
+        if (mode != modes.end())
         {
             if (!_windowedSize)
             {
                 _windowedSize = current;
+                _windowedPosition = _window.getPosition();
             }
-            _window.create(mode.isValid() ? mode : modes.front(), "TIMLE", sf::Style::Fullscreen);
+            _window.create(*mode, "TIMLE", sf::Style::Fullscreen);
             configureWindow();
         }
     }
@@ -122,6 +130,10 @@ void Application::applyWindowSettings()
     {
         const auto size = settings.mSizeSelected ? settings.mWindowSize : _windowedSize.value();
         _window.create(sf::VideoMode(size.x, size.y), "TIMLE", sf::Style::Default);
+        if (_windowedSize)
+        {
+            _window.setPosition(_windowedPosition);
+        }
         _windowedSize.reset();
         configureWindow();
     }
@@ -130,6 +142,7 @@ void Application::applyWindowSettings()
     settings.mSizeSelected = false;
     settings.mWindowSize = _window.getSize();
     settings.mWindowStyle = _windowedSize ? State::WindowStyle::Fullscreen : State::WindowStyle::Default;
+    settings.mAppliedWindowStyle = settings.mWindowStyle;
 
     sf::Event resized{};
     resized.type = sf::Event::Resized;
@@ -151,6 +164,7 @@ GameInput Application::readInput()
         }
         else if (event.type == sf::Event::Resized)
         {
+            _frameClock.restart();
             if (!_currentSettings.mSizeSelected && event.size.width && event.size.height)
             {
                 _currentSettings.mWindowSize = _window.getSize();
@@ -171,7 +185,9 @@ GameInput Application::readInput()
             _pressedKeys.set(key, pressed);
             if (key == sf::Keyboard::F11)
             {
-                if (!pressed)
+                const bool choosingSize = _stateStack.top() == States::ID::ChangingSettings &&
+                                          _currentSettings.mPressedButton == SettingsState::Setting::WindowSize;
+                if (!pressed && !choosingSize)
                 {
                     _currentSettings.mWindowStyle = _windowedSize ? State::WindowStyle::Default
                                                                  : State::WindowStyle::Fullscreen;
@@ -252,25 +268,16 @@ void Application::update(const sf::Time dt)
 
 void Application::drawFrame()
 {
-    switch (_playerInfo.getLevelNumber())
-    {
-        case 1:
-            _window.clear(mColorConstants.at(0));
-            break;
-        case 2:
-            _window.clear(mColorConstants.at(1));
-            break;
-        case 3:
-            _window.clear(mColorConstants.at(0));
-            break;
-        default:
-            _window.clear(mColorConstants.at(0));
-            break;
-    }
+    _window.clear(sf::Color::Black);
+    const auto ui = GUI::uiView(_window.getSize());
+    _window.setView(ui);
+    sf::RectangleShape background(GUI::logicalSize);
+    background.setFillColor(mColorConstants.at(_playerInfo.getLevelNumber() == 2 ? 1 : 0));
+    _window.draw(background);
 
     _stateStack.draw();
 
-    _window.setView(GUI::uiView(_window.getSize()));
+    _window.setView(ui);
     _window.draw(_statisticsText);
 }
 
