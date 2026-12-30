@@ -4,6 +4,7 @@
 #include <atomic>
 #include <chrono>
 #include <future>
+#include <memory>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -106,6 +107,34 @@ TEST_CASE("Loading overlaps two decoders and publishes each resource on the call
         CHECK(published[id - 1] == id);
     }
     CHECK(published.back() == 0);
+}
+
+TEST_CASE("Closing the loader waits for a running decoder")
+{
+    std::promise<void> decoding;
+    std::promise<void> release;
+    auto gate = release.get_future();
+    std::atomic<bool> finished{false};
+    ParallelTask::Job map{[&]
+    {
+        decoding.set_value();
+        finished = gate.wait_for(5s) == std::future_status::ready;
+    }, [] {}};
+    auto task = std::make_unique<ParallelTask>(std::move(map), std::vector<ParallelTask::Job>{});
+    REQUIRE_FALSE(task->update());
+    REQUIRE(decoding.get_future().wait_for(5s) == std::future_status::ready);
+
+    std::promise<void> closing;
+    auto closed = std::async(std::launch::async, [&]
+    {
+        closing.set_value();
+        task.reset();
+        return finished.load();
+    });
+    REQUIRE(closing.get_future().wait_for(5s) == std::future_status::ready);
+    CHECK(closed.wait_for(25ms) == std::future_status::timeout);
+    release.set_value();
+    CHECK(closed.get());
 }
 
 TEST_CASE("A cached load still enters Loading and prepares the new map")

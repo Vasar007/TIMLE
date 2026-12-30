@@ -153,7 +153,7 @@ class ReplayTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
         shutil.copytree(self.client.parent / "Media", root / "Media", copy_function=os.symlink)
-        (root / "Levels").symlink_to(self.client.parent / "Levels", target_is_directory=True)
+        shutil.copytree(self.client.parent / "Levels", root / "Levels", copy_function=os.symlink)
         return root
 
     def test_missing_game_resource(self):
@@ -163,6 +163,18 @@ class ReplayTests(unittest.TestCase):
                 (root / "Media" / name).unlink()
                 self.play(Path(name).stem, "--play", SCRIPTS / "jump.input", cwd=root,
                           failure=f"TIMLE: Failed to load Media/{name}")
+
+    def test_map_load_errors_reach_the_caller(self):
+        for name, data, error in (("empty", b"", "Failed to load"),
+                                  ("wrong-root", b"<level/>", "Failed to build")):
+            with self.subTest(name=name):
+                root = self.linked_game()
+                path = root / "Levels/Level1.tmx"
+                path.unlink()
+                with path.open("xb") as file:
+                    file.write(data)
+                self.play(name, "--play", SCRIPTS / "jump.input", cwd=root,
+                          failure=f"TIMLE: {error} Levels/Level1.tmx")
 
     def test_play_again_reuses_textures_and_sound(self):
         root = self.linked_game()

@@ -99,6 +99,8 @@ namespace
             {
                 TiXmlDocument document(path);
                 document.Parse(data->c_str());
+                // TinyXML owns its values now. Release the file before building the layers.
+                std::string{}.swap(*data);
                 auto result = std::make_unique<level>();
                 if (document.Error() || !document.FirstChildElement("map") ||
                     !result->load_from_document(document, "Levels/"))

@@ -75,6 +75,7 @@ class Application
          * \brief Loading hands each level to the next game state.
          */
         std::unique_ptr<level>              _pendingLevel;
+        // Destroy the states and join their workers before releasing the pending level.
         StateStack                          _stateStack;
     
         /**

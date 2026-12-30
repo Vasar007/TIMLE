@@ -99,6 +99,7 @@ public:
      */
                         level();
 
+    // Build the level and upload the tile sheet from a parsed map on the game thread.
     bool                load_from_document(const TiXmlDocument& level_file,
                                            const std::string& tile_sheet_path);
 
