@@ -524,6 +524,16 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 6)["choices"], "2,0,")
         self.assertEqual(state(run, 6)["scenes"], "/Game/Dialog")
 
+    def test_menu_ignores_enter_pressed_on_title(self):
+        script = self.root / "held-enter.input"
+        script.write_text("timle.input 1 42\n1 - -\n1 Return Space\n1 - -\n1 - Return\n1 - -\n")
+        run = self.play("held-enter", "--play", script)
+        self.assertEqual(state(run, 2)["scenes"], "/Menu")
+        self.assertEqual(state(run, 3)["input"], "1 - -Return")
+        self.assertEqual(state(run, 3)["scenes"], "/Menu")
+        self.assertEqual(state(run, 4)["scenes"], "/Loading")
+        self.assertEqual(state(run, 5)["scenes"], "/Game")
+
     def test_pause_ignores_keys_pressed_in_the_conversation(self):
         script = self.root / "held.input"
         script.write_text("timle.input 1 42\n1 - -\n1 Down,Return -\n1 Down,Return P\n"

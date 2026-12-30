@@ -27,6 +27,10 @@ wait_for_replacement() {
     local width=$1 height=$2 position=${3:-} candidate geometry
     local deadline=$((SECONDS + 10))
     while (( SECONDS < deadline )); do
+        if ! kill -0 "$game" 2>/dev/null; then
+            echo "TIMLE exited before it opened a new window." >&2
+            return 1
+        fi
         if candidate=$(timeout 2s xdotool search --onlyvisible --name '^TIMLE$') &&
            [[ $candidate != "$window" ]] &&
            [[ $(timeout 2s xdotool getwindowfocus -f) == "$candidate" ]] &&
@@ -66,7 +70,10 @@ wait_for_replacement 1024 768 $'X=31\nY=23\n'
 
 # At 1024 by 768 the interface starts 96 pixels below the top.
 echo "Apply fullscreen in Settings and return to the same window with F11."
+# A release from the menu must not start a key binding in Settings.
+timeout 5s xdotool keydown Return
 click_at 160 396  # Settings
+timeout 5s xdotool keyup Return
 click_at 480 236  # Window mode
 click_at 512 236  # Fullscreen
 click_at 160 572  # Apply

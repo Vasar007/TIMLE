@@ -88,6 +88,7 @@ void Application::run()
 void Application::configureWindow()
 {
     _pressedKeys.reset();
+    _focused = _window.hasFocus();
     _window.setKeyRepeatEnabled(false);
     _window.setVerticalSyncEnabled(_verticalSync);
     _window.setView(GUI::uiView(_window.getSize()));
@@ -130,7 +131,7 @@ void Application::applyWindowSettings()
     {
         const auto size = settings.mSizeSelected ? settings.mWindowSize : _windowedSize.value();
         _window.create(sf::VideoMode(size.x, size.y), "TIMLE", sf::Style::Default);
-        if (_windowedSize)
+        if (_windowedSize && size == *_windowedSize)
         {
             _window.setPosition(_windowedPosition);
         }

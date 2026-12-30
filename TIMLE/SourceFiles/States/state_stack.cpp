@@ -35,7 +35,9 @@ void StateStack::draw()
 void StateStack::handleEvent(const sf::Event& event)
 {
     // A button acts on release. The press must belong to this screen, even after Resume.
-    if (top() == States::ID::Pause || top() == States::ID::Dialog || top() == States::ID::Choosing)
+    const auto screen = top();
+    if (screen == States::ID::Pause || screen == States::ID::Dialog || screen == States::ID::Choosing ||
+        screen == States::ID::Menu || screen == States::ID::Settings || screen == States::ID::ChangingSettings)
     {
         if (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased)
         {
