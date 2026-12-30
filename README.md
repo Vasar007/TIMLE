@@ -65,7 +65,13 @@ It compares each layer with the map size and makes sure that
 its tile IDs fit the PNG tile sheet.
 
 In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
-Start the game from the folder that contains `Media` and `Levels`.
+You can also start the game by its full path from an empty folder.
+TIMLE reads `Levels` and `Media` beside the executable unless the working
+directory contains either one. In that case, TIMLE reads both from the
+working directory and does not replace missing files with installed copies.
+The developer build uses the working directory for relative input and
+output paths and for console captures.
+
 Press Space or click the title screen to open the menu. Use the arrow
 keys to select an item and Enter to choose it. To click a button, press
 and release the left mouse button on it.

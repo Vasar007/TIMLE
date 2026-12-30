@@ -22,6 +22,8 @@ namespace sf
 namespace utils
 {
 
+std::string        dataPath(const std::string& path);
+
 // Since std::to_string doesn't work on MinGW we have to implement
 // our own to support all platforms.
 

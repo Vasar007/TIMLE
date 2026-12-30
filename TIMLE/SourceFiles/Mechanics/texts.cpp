@@ -495,7 +495,7 @@ Conversation::Result Conversation::advance(PlayerInfo& player, bool skip)
 
 const Catalog& catalog()
 {
-    static const auto data = Catalog::load("Media/Texts");
+    static const auto data = Catalog::load(utils::dataPath("Media/Texts"));
     return data;
 }
 

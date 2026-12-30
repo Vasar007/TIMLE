@@ -143,8 +143,8 @@ class ReplayTests(unittest.TestCase):
         output = self.root / name
         command = [self.client]
         if mode:
-            command.extend([mode, source, output, *args])
             cwd = cwd or self.game
+            command.extend([mode, source, name if cwd == self.root else output, *args])
         elif cwd is None:
             cwd = self.root
             for folder in ("Levels", "Media"):
@@ -186,6 +186,23 @@ class ReplayTests(unittest.TestCase):
         xdotool("key", "Return")
         wait_for(process, run, "loading", lambda s: s["scenes"] == "/Loading")
 
+    def test_installed_game_uses_caller_paths(self):
+        shutil.copyfile(SCRIPTS / "jump.input", self.root / "jump.input")
+        run = self.play("first", "--play", "jump.input", "--capture", "4", cwd=self.root)
+        self.assertNotIn("Failed to open sound file", (self.root / "first.stderr").read_text())
+        self.assertTrue((run / "frame-4.png").is_file())
+        repeat = self.play("repeat", "--replay", "first", cwd=self.root)
+        self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+
+    def test_partial_game_never_uses_installed_files(self):
+        for folder, missing in (("Media", "Levels/Level1.tmx"), ("Levels", "Media/Texts")):
+            with self.subTest(folder=folder):
+                root = self.root / f"only-{folder}"
+                root.mkdir()
+                (root / folder).symlink_to(self.game / folder, target_is_directory=True)
+                self.play(folder, "--play", SCRIPTS / "jump.input", cwd=root,
+                          failure=f"TIMLE: Cannot open {missing}")
+
     def test_record_and_replay(self):
         def move(process, run):
             window = xdotool("search", "--sync", "--onlyvisible", "--classname", "^TIMLE$")
@@ -210,7 +227,7 @@ class ReplayTests(unittest.TestCase):
                 xdotool("keyup", "Right", "keyup", "Shift_L")
             xdotool("key", "F10")
 
-        run = self.play("live", "--record", "42", drive=move)
+        run = self.play("live", "--record", "42", drive=move, cwd=self.root)
         tape = (run / "input.txt").read_text().splitlines()
         self.assertIn("1 Right -", tape)
         self.assertIn("1 - -Right", tape)
@@ -350,7 +367,7 @@ class ReplayTests(unittest.TestCase):
             wait_for(process, run, "recorded press", lambda s: "+Right" in s["input"])
             xdotool("key", "F10")
 
-        self.play("console", drive=drive)
+        self.play("console", drive=drive, cwd=self.root)
         self.assertIn("scene=1:heinrich", (run / "run.txt").read_text().splitlines())
         self.assertEqual(state(run, 1)["x"], "5056")
         self.play("proof", "--replay", run, "--expect-level", "1",

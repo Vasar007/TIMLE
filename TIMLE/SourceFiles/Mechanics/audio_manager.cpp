@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "Mechanics/audio_manager.hpp"
+#include "Utils/utility.hpp"
 
 
 namespace
@@ -42,7 +43,7 @@ AudioManager::AudioManager()
 void AudioManager::loadMusic(Music::ID musicType, const std::string& path)
 {
     auto music = std::make_unique<sf::Music>();
-    if (!music->openFromFile(path))
+    if (!music->openFromFile(utils::dataPath(path)))
     {
         return;
     }

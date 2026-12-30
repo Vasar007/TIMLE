@@ -12,6 +12,7 @@
 
 #include "Interface/level.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Utils/utility.hpp"
 
 
 namespace
@@ -83,7 +84,7 @@ namespace
         return {
             [data, path]
             {
-                std::ifstream input(path, std::ios::binary | std::ios::ate);
+                std::ifstream input(utils::dataPath(path), std::ios::binary | std::ios::ate);
                 const auto size = input.tellg();
                 if (size <= 0)
                 {
@@ -103,7 +104,7 @@ namespace
                 std::string{}.swap(*data);
                 auto result = std::make_unique<level>();
                 if (document.Error() || !document.FirstChildElement("map") ||
-                    !result->load_from_document(document, "Levels/"))
+                    !result->load_from_document(document, utils::dataPath("Levels/")))
                 {
                     throw std::runtime_error(std::string("Failed to build ") + path);
                 }
@@ -119,7 +120,7 @@ namespace
         return {
             [image, file]
             {
-                if (!image->loadFromFile(file.path))
+                if (!image->loadFromFile(utils::dataPath(file.path)))
                 {
                     throw std::runtime_error(std::string("Failed to load ") + file.path);
                 }
@@ -151,7 +152,7 @@ namespace
             [data]
             {
                 sf::InputSoundFile input;
-                if (!input.openFromFile(path) || !input.getSampleCount())
+                if (!input.openFromFile(utils::dataPath(path)) || !input.getSampleCount())
                 {
                     throw std::runtime_error(std::string("Failed to load ") + path);
                 }
