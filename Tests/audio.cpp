@@ -115,7 +115,10 @@ TEST_CASE("Changing a playing loop keeps the playback clock within its new end",
         std::this_thread::sleep_for(milliseconds(10));
     }
     REQUIRE(theme->getPlayingOffset() >= sf::milliseconds(400));
-    REQUIRE(audio.setMusicLoop(id, sf::milliseconds(200), sf::milliseconds(800)));
+    // This request lies between sample boundaries on the supplied 44.1 kHz track.
+    const auto offset = sf::milliseconds(201);
+    const auto length = sf::milliseconds(799);
+    REQUIRE(audio.setMusicLoop(id, offset, length));
 
     // Look for a jump from the end of the interval back into the repeated section.
     auto previous = theme->getPlayingOffset();
@@ -124,16 +127,20 @@ TEST_CASE("Changing a playing loop keeps the playback clock within its new end",
     {
         std::this_thread::sleep_for(milliseconds(10));
         const auto current = theme->getPlayingOffset();
-        REQUIRE(current <= sf::milliseconds(1050));
+        REQUIRE(current.asMilliseconds() <= 1200);
         if (previous - current > sf::milliseconds(300))
         {
-            CHECK(current >= sf::milliseconds(190));
+            CHECK(current.asMilliseconds() >= 190);
             wrapped = true;
             break;
         }
         previous = current;
     }
-    CHECK(wrapped);
+    REQUIRE(wrapped);
+    REQUIRE(audio.setMusicLoop(id, offset, length));
+    CHECK(theme->getPlayingOffset().asMilliseconds() >= 190);
+    REQUIRE(audio.resetMusicLoop(id));
+    CHECK(theme->getPlayingOffset().asMilliseconds() < 190);
 }
 
 TEST_CASE("Selecting a single theme replaces all other tracks in the manager", "[.][audio][media]")

@@ -7,10 +7,11 @@
 
 namespace
 {
-    void changeLoop(sf::Music& track, sf::Music::TimeSpan span)
+    void changeLoop(sf::Music& track, sf::Music::TimeSpan& requested, sf::Music::TimeSpan span)
     {
         const auto current = track.getLoopPoints();
-        if (current.offset == span.offset && current.length == span.length)
+        if ((requested.offset == span.offset && requested.length == span.length) ||
+            (current.offset == span.offset && current.length == span.length))
         {
             return;
         }
@@ -22,6 +23,7 @@ namespace
             track.stop();
         }
         track.setLoopPoints(span);
+        requested = span;
         if (playing)
         {
             track.play();
@@ -45,13 +47,14 @@ void AudioManager::loadMusic(Music::ID musicType, const std::string& path)
         return;
     }
     music->setLoop(true);
-    _wholeTrackLoops.emplace(musicType, music->getLoopPoints());
+    const auto whole = music->getLoopPoints();
+    _loops.emplace(musicType, Loop{whole, whole});
     _musics.insertResource(musicType, std::move(music));
 }
 
 void AudioManager::setMusic(Music::ID musicType)
 {
-    for (const auto& [id, loop] : _wholeTrackLoops)
+    for (const auto& [id, loop] : _loops)
     {
         if (id != musicType)
         {
@@ -77,9 +80,9 @@ const sf::Music* AudioManager::playMusic(Music::ID musicType)
 
 bool AudioManager::setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time length)
 {
-    const auto whole = _wholeTrackLoops.find(musicType);
-    if (whole == _wholeTrackLoops.end() || offset < sf::Time::Zero || length <= sf::Time::Zero ||
-        offset >= whole->second.length || length > whole->second.length - offset)
+    const auto loop = _loops.find(musicType);
+    if (loop == _loops.end() || offset < sf::Time::Zero || length <= sf::Time::Zero ||
+        offset >= loop->second.whole.length || length > loop->second.whole.length - offset)
     {
         return false;
     }
@@ -90,18 +93,18 @@ bool AudioManager::setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time l
     {
         return false;
     }
-    changeLoop(track, {offset, length});
+    changeLoop(track, loop->second.requested, {offset, length});
     return true;
 }
 
 bool AudioManager::resetMusicLoop(Music::ID musicType)
 {
-    const auto whole = _wholeTrackLoops.find(musicType);
-    if (whole == _wholeTrackLoops.end())
+    const auto loop = _loops.find(musicType);
+    if (loop == _loops.end())
     {
         return false;
     }
-    changeLoop(_musics.get(musicType), whole->second);
+    changeLoop(_musics.get(musicType), loop->second.requested, loop->second.whole);
     return true;
 }
 
@@ -119,7 +122,7 @@ void AudioManager::stopMusic(Music::ID musicType)
 
 void AudioManager::stopAllMusics()
 {
-    for (const auto& [id, loop] : _wholeTrackLoops)
+    for (const auto& [id, loop] : _loops)
     {
         stopMusic(id);
     }
@@ -128,7 +131,7 @@ void AudioManager::stopAllMusics()
 std::vector<Music::ID> AudioManager::getPlayingMusicType() const
 {
     std::vector<Music::ID> playing;
-    for (const auto& [id, loop] : _wholeTrackLoops)
+    for (const auto& [id, loop] : _loops)
     {
         if (_musics.get(id).getStatus() == sf::SoundSource::Playing)
         {
@@ -140,7 +143,7 @@ std::vector<Music::ID> AudioManager::getPlayingMusicType() const
 
 bool AudioManager::isPlaying() const
 {
-    return std::any_of(_wholeTrackLoops.begin(), _wholeTrackLoops.end(), [this](const auto& entry)
+    return std::any_of(_loops.begin(), _loops.end(), [this](const auto& entry)
     {
         return _musics.get(entry.first).getStatus() == sf::SoundSource::Playing;
     });
@@ -148,7 +151,7 @@ bool AudioManager::isPlaying() const
 
 void AudioManager::setMusicVolume(float volume)
 {
-    for (const auto& [id, loop] : _wholeTrackLoops)
+    for (const auto& [id, loop] : _loops)
     {
         _musics.get(id).setVolume(volume);
     }

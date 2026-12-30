@@ -19,8 +19,13 @@ class AudioManager
 {
     private:
         MusicHolder _musics;
-        // SFML rounds getDuration() through a float. Keep the original sample boundaries.
-        std::map<Music::ID, sf::Music::TimeSpan> _wholeTrackLoops;
+        struct Loop
+        {
+            // SFML rounds the duration to a float and the loop points to samples.
+            sf::Music::TimeSpan whole;
+            sf::Music::TimeSpan requested;
+        };
+        std::map<Music::ID, Loop> _loops;
 
         struct Voice
         {
