@@ -8,7 +8,12 @@ Rock::Rock(const Type::ID id, const TextureHolder& textures, const FontHolder&, 
 {
     mLevelObjects = lvl.get_objects("solid");
 
-    mTexture = textures.get(Textures::ID::RockDirt);
+    auto texture = Textures::ID::RockDirt;
+    if (lvl.level_number == 3)
+    {
+        texture = Y < lvl.pixelSize().y / 2.f ? Textures::ID::RockCristal : Textures::ID::RockHellStone;
+    }
+    mTexture = textures.get(texture);
     mSprite.setTexture(mTexture);
     mSprite.setTextureRect(sf::IntRect(0, 0, 16 * mSize, height));
     mSprite.setPosition(x + (mWidth / 2.f), y + (mHeight / 2.f));

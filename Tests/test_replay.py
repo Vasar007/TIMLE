@@ -4,7 +4,7 @@ with xdotool, OpenGL, audio and Pillow. Discovery skips the suite without a clie
 """
 
 import argparse
-from collections import namedtuple
+from collections import deque, namedtuple
 import csv
 import filecmp
 import os
@@ -324,13 +324,19 @@ class ReplayTests(unittest.TestCase):
 
             submit("retry")
             self.assertEqual(status(ready=True)["x"], "3247")
+            submit("scene 3:at:12968,1490")
+            ledge = status(ready=True)
+            self.assertEqual((ledge["x"], ledge["y"]), ("12968", "1490"))
+            for target in ("9312 1154", "13024 1474", "12670 1490"):
+                submit("teleport " + target)
+                self.assertEqual(status(), ledge, target)
             submit("scene 02:at:3247,2993")
             self.assertEqual(status(ready=True)["scene"], "02:at:3247,2993")
             submit("retry")
             self.assertEqual(status(ready=True)["x"], "3247")
             submit("checkpoint heinrich")
             checkpoint = status(ready=True)
-            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "1110000000000"))
+            self.assertEqual((checkpoint["x"], checkpoint["quests"]), ("5056", "111000000000000000"))
             submit("step")
             submit("capture take")
             wait_for(process, run, "fresh capture", lambda s: s["scenes"] == "/Game")
@@ -393,20 +399,20 @@ class ReplayTests(unittest.TestCase):
                 return status()
 
             submit("checkpoint golem")
-            self.assertEqual(status(ready=True)["quests"], "1111100000000")
+            self.assertEqual(status(ready=True)["quests"], "111110000000000000")
             self.assertGreater(float(move_right()["x"]), 8060)
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:golem")
 
             # Meet Heinrich through the real collision and dialog.
             submit("scene 1:object:507+commander")
-            self.assertEqual(status(ready=True)["quests"], "1100000000000")
+            self.assertEqual(status(ready=True)["quests"], "110000000000000000")
             submit("retry")
             self.assertEqual(status(ready=True)["scene"], "1:object:507+commander")
             submit("step")
             earned = status()
             self.assertEqual((earned["scenes"], earned["dialog"], earned["quests"]),
-                             ("/Game/Dialog", "6", "1110000000000"))
+                             ("/Game/Dialog", "6", "111000000000000000"))
             submit("resume")
             xdotool("key", "--delay", "100", "Escape", "Down", "Return", "grave")
             self.assertEqual(status()["scenes"], "/Game")
@@ -417,7 +423,7 @@ class ReplayTests(unittest.TestCase):
 
             # Cross the Shadow trigger and stay near his second landing.
             stopped = move_right()
-            self.assertEqual(stopped["quests"], "1110010000000")
+            self.assertEqual(stopped["quests"], "111001000000000000")
             deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 xdotool("key", "Escape")
@@ -430,7 +436,7 @@ class ReplayTests(unittest.TestCase):
             submit("retry")
             retry = status(ready=True)
             self.assertEqual((retry["scene"], retry["x"], retry["quests"]),
-                             ("1:heinrich", "5056", "1110000000000"))
+                             ("1:heinrich", "5056", "111000000000000000"))
             self.assertGreater(float(move_right()["x"]), 5056)
 
             submit("capture defaults")
@@ -1195,6 +1201,213 @@ class ReplayTests(unittest.TestCase):
                                            live.y - float(before["y"]), delta=0.01)
                 self.assertEqual((pose.left, pose.top), (1869, dead_row))
                 self.assertEqual(float(row["y"]), 2659)
+
+    def test_scene_rejects_the_rune_seal_throne_seal_and_king(self):
+        script = self.root / "start.input"
+        script.write_text("timle.input 1 42\n8 - -\n")
+        for target in ("9312,1154", "13024,1474", "12670,1490"):
+            with self.subTest(target=target):
+                self.play("start-" + target, "--play", script, "--scene", "3:at:" + target,
+                          failure="No safe landing")
+
+    def test_both_routes_finish_and_restart_from_the_title(self):
+        intro = (SCRIPTS / "level-one.input").read_text() + (SCRIPTS / "castle.moves").read_text()
+        for route, lever in (("mountain", "0"), ("lever", "1")):
+            with self.subTest(route=route):
+                script = self.root / f"{route}.input"
+                script.write_text(intro + (SCRIPTS / f"{route}.moves").read_text())
+                run = self.play(route, "--play", script)
+                self.assertIn("scene=", (run / "run.txt").read_text().splitlines())
+                self.assertEqual(state(run, 1)["scenes"], "/Title")
+                dialogs = []
+                doors = []
+                ending_lines = set()
+                saved_at_fork = False
+                terrace_step = None
+                paused = False
+                cleared = False
+                with (run / "trace.txt").open() as trace:
+                    for line in trace:
+                        row = parse_state(line)
+                        if row["scenes"] == "/Menu" and ending_lines:
+                            cleared = True
+                        if row["level"] != "3" or row["scenes"] == "/Loading":
+                            continue
+                        self.assertEqual(row["lives"], "3", row["tick"])
+                        if row["checkpoint"] == "2720,3426":
+                            saved_at_fork = True
+                        if terrace_step is None and row["ground"] == "1" and "5724" in row["contacts"].split(","):
+                            terrace_step = row
+                        if row["scenes"] == "/Game/Transit" and row["door"] in ("5334", "5337", "6283"):
+                            if not doors or doors[-1] != row["door"]:
+                                doors.append(row["door"])
+                        if row["scenes"] == "/Game/Dialog/Pause" and row["dialog"] == "33":
+                            paused = True
+                        if row["scenes"] != "/Game/Dialog":
+                            continue
+                        if not dialogs or dialogs[-1] != row["dialog"]:
+                            dialogs.append(row["dialog"])
+                        if row["dialog"] == "33":
+                            self.assertEqual((row["status"], row["end"], row["ground"]), ("3", "1", "1"))
+                            self.assertEqual((row["lever"], row["rune"], row["kingDefeated"]), (lever, "1", "1"))
+                            self.assertGreater(int(row["hp"]), 0)
+                            ending_lines.add(row["text"])
+                self.assertTrue(saved_at_fork)
+                self.assertEqual(doors, (["5334"] if lever == "1" else []) + ["5337", "6283"])
+                self.assertEqual(dialogs, ["28", "29", "30", "31", "32", "33"])
+                self.assertEqual((len(ending_lines), paused), (4, True) if lever == "0" else (1, False))
+                self.assertTrue(cleared)
+                self.assertEqual((row["level"], row["scenes"], row["status"]), ("1", "/Game", "0"))
+                self.assertEqual((row["lives"], row["hp"], row["choices"]), ("3", "1000", "0,0,"))
+                self.assertEqual(set(row["quests"]), {"0"})
+                self.assertEqual((row["x"], row["y"]), ("400", "1026"))
+                repeat = self.play(f"{route}-repeat", "--replay", run)
+                self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
+                if route == "mountain":
+                    self.assertIsNotNone(terrace_step)
+                    self.assert_single_jump_onto_terrace(run, terrace_step)
+
+    def assert_single_jump_onto_terrace(self, run, step):
+        # Reuse the earned rune and victory. A single jump touches the exit one tick before landing.
+        walk = round((13480 - float(step["x"])) / 1.44)
+        self.assertGreaterEqual(walk, 0)
+        tick = int(step["tick"])
+        prefix = (run / "input.txt").read_text().splitlines(keepends=True)[:tick + 1]
+        script = self.root / "single-jump.tape"
+        script.write_text("".join(prefix) + "1 Right -\n" * walk +
+                          "1 Right,Up +Up\n1 Right -Up\n25 Right -\n1 Left -Right,+Left\n")
+        jump = self.play("single-jump", "--play", script)
+        with (jump / "trace.txt").open() as trace:
+            airborne, landing = map(parse_state, deque(trace, maxlen=2))
+        self.assertIn("6388", airborne["contacts"].split(","))
+        self.assertEqual((airborne["ground"], airborne["end"], airborne["scenes"]), ("0", "0", "/Game"))
+        self.assertLess(float(landing["x"]), float(airborne["x"]))
+        self.assertEqual((landing["ground"], landing["end"], landing["dialog"]), ("1", "1", "33"))
+
+    def test_gray_shaft_requires_a_jump_and_retries_on_the_ledge(self):
+        fall = self.play_moves("fall", "3:at:4850,3730", (50, "Right"), (210, "-"))
+        self.assertLessEqual(int(state(fall, 52)["hp"]), 0)
+        retry = state(fall, 262)
+        self.assertEqual((retry["lives"], retry["x"], retry["y"]), ("2", "4840", "3730"))
+        jump = self.play_moves("jump", "3:at:4840,3730", (10, "Right"), (1, "Right,Up"),
+                               (29, "Right"), (1, "Right,Up"), (31, "Right"), (10, "-"))
+        landing = state(jump, 84)
+        self.assertEqual((landing["lives"], landing["y"], landing["ground"]), ("3", "3698", "1"))
+        self.assertIn("4357", landing["contacts"].split(","))
+
+    def test_gray_climb_is_open_but_neither_shortcut_door_opens_early(self):
+        for door, start in ((5334, "6678,4226"), (5335, "7638,3954"), (5336, "4598,2898")):
+            with self.subTest(door=door):
+                run = self.play_moves(str(door), "3:at:" + start, (1, "E"), (75, "-"))
+                self.assertIn(str(door), state(run, 2)["contacts"].split(","))
+                after = state(run, 78)
+                self.assertEqual(after["lever"], "0")
+                self.assertEqual(after["scenes"], "/Game")
+                if door == 5336:
+                    self.assertEqual(after["door"], "5337")
+                else:
+                    self.assertEqual(after["door"], "0")
+                    self.assertIn(str(door), after["contacts"].split(","))
+
+    def test_lever_needs_a_fresh_press_to_take_the_return_door(self):
+        run = self.play_moves("lever", "3:at:7450,3938", (1, "E"), (125, "Right,E"),
+                              (12, "-"), (1, "E"), (75, "-"))
+        self.assertEqual(state(run, 2)["leverReady"], "1")
+        pulled = state(run, 3)
+        self.assertEqual((pulled["leverReady"], pulled["lever"]), ("0", "1"))
+        waiting = state(run, 140)
+        self.assertEqual((waiting["door"], waiting["scenes"]), ("5335", "/Game"))
+        arrival = state(run, 216)
+        self.assertEqual((arrival["door"], arrival["lever"]), ("5334", "1"))
+        self.assertEqual(arrival["checkpoint"], "6664,4226")
+        self.play("repeat", "--replay", run)
+
+    def test_rune_guard_blocks_the_hall_until_the_hero_shoots(self):
+        for action in ("Right,Up", "Space"):
+            script = self.root / f"{action}.input"
+            script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n" + f"480 {action} -\n")
+            run = self.play(action, "--play", script, "--scene", "3:at:9152,1186")
+            self.assertEqual(state(run, 2)["dialog"], "29")
+            after = state(run, 483)
+            if action == "Space":
+                self.assertEqual((after["rune"], after["dialog"]), ("1", "30"))
+            else:
+                self.assertEqual(after["rune"], "0")
+                self.assertLessEqual(float(after["x"]), 9292)
+                self.assertEqual(after["end"], "0")
+
+    def test_king_rear_hit_uses_the_same_rule_as_the_dark_golem(self):
+        impacts = []
+        for face, direction, damage in (("Left", "0", 150), ("Right", "1", 225)):
+            other = "Right" if face == "Left" else "Left"
+            script = self.root / f"king-{face}.input"
+            script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n236 - -\n"
+                              f"1 {other} -\n1 {face} -\n")
+            run = self.play(f"king-{face}", "--play", script, "--scene", "3:at:12864,1490")
+            impact = state(run, 241)
+            self.assertEqual(impact["facing"], direction)
+            self.assertEqual(int(state(run, 240)["hp"]) - int(impact["hp"]), damage)
+            self.assertRegex(impact["hits"], rf"^12@[0-9.]+,1460:{damage},$")
+            impacts.append((impact["x"], impact["y"], impact["golem"]))
+        self.assertEqual(impacts[0], impacts[1])
+
+    def test_west_steps_do_not_put_the_hero_beyond_the_kings_reach(self):
+        script = self.root / "west.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n164 Left -\n"
+                          "1 Left,Up -\n25 Left -\n12 - -\n1 Right -\n1250 Space -\n")
+        run = self.play("west", "--play", script, "--scene", "3:at:12864,1490")
+        ledge = state(run, 225)
+        self.assertGreaterEqual(float(ledge["x"]), 12624)
+        self.assertEqual(ledge["kingDefeated"], "0")
+        self.assertLess(int(state(run, 1390)["hp"]), int(ledge["hp"]))
+
+    def test_king_can_hit_the_hero_at_the_closed_throne_seal(self):
+        script = self.root / "retreat.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n110 Right -\n320 - -\n")
+        run = self.play("retreat", "--play", script, "--scene", "3:at:12864,1490")
+        ledge = state(run, 113)
+        self.assertEqual((ledge["x"], ledge["y"], ledge["hp"]), ("13004", "1474", "1000"))
+        hit = state(run, 433)
+        self.assertEqual(hit["lives"], "3")
+        self.assertAlmostEqual(float(hit["x"]), float(ledge["x"]), delta=0.1)
+        self.assertLess(int(hit["hp"]), int(ledge["hp"]))
+        self.assertGreater(float(hit["golem"].split(",")[1]) + 70, float(hit["x"]))
+
+    def test_king_attacks_and_resets_outside_the_arena_on_retry(self):
+        run = self.play("king", "--play", SCRIPTS / "king-retry.input", "--scene", "3:at:12864,1490")
+        self.assertEqual(state(run, 2)["dialog"], "31")
+        self.assertEqual(state(run, 3)["scenes"], "/Game/Dialog/Pause")
+        self.assertEqual(state(run, 4)["scenes"], "/Game/Dialog")
+        self.assertLess(int(state(run, 350)["hp"]), 1000)
+        retry = state(run, 1005)
+        self.assertEqual((retry["lives"], retry["kingDefeated"]), ("2", "0"))
+        self.assertEqual((retry["x"], retry["y"]), ("12968", "1490"))
+        self.assertEqual(retry["golem"], "400,12656,1460,0")
+
+        second = state(run, 1736)
+        self.assertTrue(0 < int(second["golem"].split(",")[0]) < 400)
+        won = state(run, 1998)
+        self.assertEqual((won["lives"], won["kingDefeated"], won["dialog"]), ("2", "1", "32"))
+        # The same hero reaches the terrace after defeating the king but lacks the rune.
+        terrace = state(run, 2809)
+        self.assertIn("6388", terrace["contacts"].split(","))
+        self.assertEqual((terrace["kingDefeated"], terrace["rune"], terrace["end"]), ("1", "0", "0"))
+        self.assertEqual((terrace["scenes"], terrace["lives"]), ("/Game", "2"))
+
+    def test_king_takes_arrow_damage_and_the_exit_still_needs_the_rune(self):
+        script = self.root / "fight.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 - Down,Return\n90 Right -\n1 Left -\n"
+                          "1250 Space -\n")
+        run = self.play("fight", "--play", script, "--scene", "3:at:12864,1490")
+        health = int(state(run, 350)["golem"].split(",")[0])
+        self.assertTrue(0 < health < 400)
+        win = state(run, 1344)
+        self.assertEqual((win["kingDefeated"], win["dialog"]), ("1", "32"))
+        self.assertEqual(win["rune"], "0")
+        terrace = self.play_moves("terrace", "3:at:13480,1362", (95, "Right"))
+        end = state(terrace, 97)
+        self.assertIn("6388", end["contacts"].split(","))
+        self.assertEqual((end["x"], end["scenes"], end["end"]), ("13580", "/Game", "0"))
 
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (

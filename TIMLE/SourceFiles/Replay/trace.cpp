@@ -118,6 +118,14 @@ void World::writeTrace(std::ostream& out) const
 {
     const auto& hero = *_playerHero;
     const auto camera = _worldView.getCenter();
+    if (_currentLevelNumber == 3)
+    {
+        out << " lever=" << _playerInfo.mQuests.at(PlayerInfo::Quest::PulledLever)
+            << " leverReady=" << nearLever()
+            << " rune=" << _playerInfo.mQuests.at(PlayerInfo::Quest::FinalRune)
+            << " kingDefeated=" << _playerInfo.mQuests.at(PlayerInfo::Quest::DefeatedKing)
+            << " checkpoint=" << _playerInfo.mLastSavePoint.x << ',' << _playerInfo.mLastSavePoint.y;
+    }
     out << " x=" << hero.x << " y=" << hero.y << " dx=" << hero.dx << " dy=" << hero.dy
         << " hp=" << hero.mHitpoints << " ground=" << hero.mOnGround
         << " facing=" << static_cast<int>(hero.mState) << " frame=" << hero.mCurrentFrame

@@ -77,7 +77,7 @@ TEST_CASE("The castle exit lies inside level 2")
     CHECK(exitPresent);
 }
 
-TEST_CASE("The original third map still has no ending")
+TEST_CASE("The throne terrace has an exit inside level 3")
 {
-    CHECK_FALSE(hasExit(TIMLE_LEVELS_DIR "/Level3.tmx"));
+    CHECK(hasExit(TIMLE_LEVELS_DIR "/Level3.tmx"));
 }

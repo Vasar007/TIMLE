@@ -59,7 +59,7 @@ class LifeBar
      * \param[in] hitpoints Number of the HP entity.
      */
              LifeBar(const Type::ID id, const TextureHolder& textures, const FontHolder& fonts,
-                     const int hitpoints);
+                     const int hitpoints, const char* golemName = "boss.golem");
     
         /**
          * \brief            Updating this object and its states.

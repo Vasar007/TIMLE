@@ -74,7 +74,18 @@ void WorldContext::buildBossData()
             break;
 
         case 3:
+        {
+            const auto king = _level.get_object("king");
+            _golemBoss.mGolem = std::make_unique<GolemDark>(
+                Type::ID::GolemDark, _textures, _fonts, _level, king.rect.left, king.rect.top,
+                static_cast<int>(king.rect.width), static_cast<int>(king.rect.height), king.type
+            );
+            _golemBoss.mGolem->mMapId = king.id;
+            _golemBoss.mGolemLifeBar = std::make_unique<LifeBar>(
+                Type::ID::GolemDarkBossBar, _textures, _fonts, _golemBoss.mGolem->mHitpoints, "boss.king"
+            );
             break;
+        }
 
         case 4:
             break;
@@ -133,6 +144,10 @@ void WorldContext::draw(sf::RenderTarget& target) const
                 _shadowBoss.mShadowLifeBar->draw(target);
                 _shadowBoss.mShadow->draw(target);
             }
+            [[fallthrough]];
+        }
+        case 3:
+        {
             if (_golemBoss.mGolem->mLife)
             {
                 if (_golemBoss.mIsActive)
@@ -153,9 +168,6 @@ void WorldContext::draw(sf::RenderTarget& target) const
         }
 
         case 2:
-            break;
-
-        case 3:
             break;
 
         case 4:
@@ -209,7 +221,8 @@ void WorldContext::update(const sf::Time dt)
                 _shadowBoss.mShadow->update(static_cast<float>(dt.asMilliseconds()));
             }
 
-            // Updates GolemDark actions.
+            [[fallthrough]];
+        case 3:
             if (_golemBoss.mIsActive)
             {
                 _golemBoss.mGolemLifeBar->update(_golemBoss.mGolem->mHitpoints);
@@ -218,9 +231,6 @@ void WorldContext::update(const sf::Time dt)
             break;
 
         case 2:
-            break;
-
-        case 3:
             break;
 
         case 4:
@@ -515,7 +525,50 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
             break;
 
         case 3:
+        {
+            if (!playerInfo.mQuests.at(PlayerInfo::Quest::FightKing))
+            {
+                if (_golemBoss.mIsActive)
+                {
+                    // A retry starts outside the hall with a fresh opponent.
+                    _golemBoss = GolemBoss{};
+                    buildBossData();
+                }
+                break;
+            }
+            auto& king = *_golemBoss.mGolem;
+            if (!_golemBoss.mIsActive)
+            {
+                const auto landing = _level.get_object("kingCheckpoint").rect;
+                playerInfo.mLastSavePoint = {landing.left, landing.top};
+                _golemBoss.mIsActive = true;
+                king.mIsStarted = true;
+            }
+            if (playerHero->mHitpoints <= 0)
+            {
+                break;
+            }
+            if (_golemBoss.mIsFinished)
+            {
+                if (king.mCurrentDeath >= 6.f)
+                {
+                    _golemBoss.mIsActive = false;
+                    king.mLife = false;
+                    playerInfo.defeatCastleGuard(king.mMapId);
+                    playerHero->mDialogNumber = 32;
+                }
+            }
+            else if (king.mIsEnd && king.getRect().intersects(playerRect))
+            {
+                if (!king.mIsAttacked && (playerHero->x - king.x) * king.dx < 0.f)
+                {
+                    king.dx = -king.dx;
+                }
+                king.mIsAttacked = true;
+                applyMeleeHit(king);
+            }
             break;
+        }
 
         case 4:
             break;
@@ -549,8 +602,12 @@ void WorldContext::handleCollisions(Entity& entity)
                 return;
             }
 
-            /// Damage on the first mini-boss GolemDark.
-            if (_golemBoss.mGolem->getRect().intersects(entity.getRect()) &&
+            [[fallthrough]];
+        }
+        case 3:
+        {
+            if ((_currentLevelNumber == 1 || _golemBoss.mGolem->mIsEnd) &&
+                _golemBoss.mGolem->getRect().intersects(entity.getRect()) &&
                 _golemBoss.mGolem->mLife && _golemBoss.mGolem->mHitpoints > 0 &&
                 _golemBoss.mIsActive)
             {
@@ -565,9 +622,6 @@ void WorldContext::handleCollisions(Entity& entity)
             break;
         }
         case 2:
-            break;
-
-        case 3:
             break;
 
         case 4:
@@ -590,7 +644,7 @@ bool WorldContext::isGolemDarkActive() const noexcept
 #ifdef TIMLE_DEVELOPER
 void WorldContext::applyScene(const PlayerInfo& player)
 {
-    if (_golemBoss.mGolem && player.mQuests.at(PlayerInfo::Quest::KillGolemDark))
+    if (_currentLevelNumber == 1 && _golemBoss.mGolem && player.mQuests.at(PlayerInfo::Quest::KillGolemDark))
     {
         _golemBoss.mIsFinished = true;
         _golemBoss.mGolem->mLife = false;

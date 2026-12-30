@@ -87,6 +87,14 @@ def validate_rotations(root):
             raise ValueError(f"Object {obj.get('id')} has unsupported rotation {angle}")
 
 
+def bounds(obj):
+    x, y = (int(float(obj.get(axis))) for axis in ("x", "y"))
+    w, h = dimensions(obj)
+    if abs(float(obj.get("rotation", "0"))) == 180:
+        x, y = x - w, y - h
+    return x, y, x + w, y + h
+
+
 class CampaignMaps(unittest.TestCase):
     def test_map_layers_fit_their_tile_sheet(self):
         maps = sorted(LEVELS.glob("*.tmx"))
@@ -127,13 +135,6 @@ class CampaignMaps(unittest.TestCase):
     def test_castle_door_pairs_and_checkpoints_have_clear_landings(self):
         objects = ET.parse(LEVELS / "Level2.tmx").findall("./objectgroup/object")
 
-        def bounds(obj):
-            x, y = (int(float(obj.get(axis))) for axis in ("x", "y"))
-            w, h = dimensions(obj)
-            if abs(float(obj.get("rotation", "0"))) == 180:
-                x, y = x - w, y - h
-            return x, y, x + w, y + h
-
         doors = {obj.get("id"): obj for obj in objects if obj.get("name") == "door"}
         self.assertEqual({key for key, obj in doors.items() if obj.get("type") == "3"},
                          {"3991", "3993"})
@@ -157,6 +158,69 @@ class CampaignMaps(unittest.TestCase):
                     if x < right and x + 20 > left and y < bottom and feet > top:
                         self.fail(f"Landing overlaps {name} {other.get('id')}")
                 self.assertTrue(floor, "No floor at the landing")
+
+    def test_throne_checkpoints_and_fights_have_clear_floors(self):
+        objects = ET.parse(LEVELS / "Level3.tmx").findall("./objectgroup/object")
+        by_id = {int(obj.get("id")): obj for obj in objects}
+        self.assertEqual(len(objects), len(by_id))
+        doors = [obj for obj in objects if obj.get("name") == "door"]
+        for pair in ((5334, 5335), (5336, 5337), (6283, 6284)):
+            kind = by_id[pair[0]].get("type")
+            self.assertEqual({int(d.get("id")) for d in doors if d.get("type") == kind}, set(pair))
+
+        solids = [bounds(obj) for obj in objects if obj.get("name") == "solid"]
+        lever = next(obj for obj in objects if obj.get("name") == "lever")
+        x, feet = int(lever.get("x")), int(lever.get("y"))
+        self.assertTrue(any(l <= x and r >= x + 16 and t == feet for l, t, r, _ in solids))
+        self.assertLess(x, int(by_id[5335].get("x")))
+        seals = {obj.get("type"): bounds(obj) for obj in objects if obj.get("name") == "seal"}
+        for gate in ("rune", "throne", "west"):
+            left, top, right, bottom = seals[gate]
+            self.assertTrue(any(l <= left and r >= right and b == top for l, _, r, b in solids))
+            self.assertTrue(any(l <= left and r >= right and t == bottom for l, t, r, _ in solids))
+        left, top, right, _ = seals["shaft"]
+        self.assertTrue(any(r == left and t == top for _, t, r, _ in solids))
+        self.assertTrue(any(l == right and t == top for l, t, _, _ in solids))
+
+        for actor, name in ((6357, "enemyDarkArcher"), (6361, "king")):
+            boss = by_id[actor]
+            self.assertEqual(boss.get("name"), name)
+            x, _, right, feet = bounds(boss)
+            patrol = [bounds(obj) for obj in objects if obj.get("name") == "enemyBorder"
+                      and obj.get("type") == boss.get("type")]
+            self.assertTrue(any(l <= x and t == feet and r >= right for l, t, r, _ in patrol))
+            self.assertTrue(any(r <= x and t < feet <= b for _, t, r, b in patrol))
+            self.assertTrue(any(l >= right and t < feet <= b for l, t, _, b in patrol))
+            if name == "king":
+                wall = min(l for l, t, _, b in patrol if l >= right and t < feet <= b)
+                self.assertGreater(wall, seals["throne"][0] - 20)
+                self.assertTrue(any(l <= x and t == feet and r >= wall for l, t, r, _ in patrol))
+
+        saves = [obj for obj in objects if obj.get("name") in ("checkpoint", "kingCheckpoint")]
+        self.assertTrue(any(obj.get("name") == "kingCheckpoint" for obj in saves))
+        self.assertTrue(any(obj.get("type") == "fork" for obj in saves))
+        self.assertTrue(any(obj.get("type") == "keep" for obj in saves))
+        for save in saves:
+            with self.subTest(checkpoint=save.get("id")):
+                x, _, _, feet = bounds(save)
+                self.assertTrue(any(l <= x and r >= x + 20 and t == feet for l, t, r, _ in solids))
+                for other in objects:
+                    name = other.get("name", "")
+                    if not name.startswith(("solid", "death", "seal", "enemy", "dialogMessage", "rock", "king")):
+                        continue
+                    if other is save:
+                        continue
+                    left, top, right, bottom = bounds(other)
+                    if x < right and x + 20 > left and feet - 30 < bottom and feet > top:
+                        self.fail(f"Retry overlaps {name} {other.get('id')}")
+
+        end = next(obj for obj in objects if obj.get("name") == "end")
+        left, top, right, feet = bounds(end)
+        self.assertTrue(any(l <= left and t == feet and r >= right for l, t, r, _ in solids))
+        self.assertTrue(any(l == right and t <= top and b >= feet for l, t, _, b in solids))
+        for x in range(12960, left):
+            self.assertTrue(any(l <= x < r and feet <= y <= 1520 for l, y, r, _ in solids),
+                            f"Uncovered terrace at x={x}")
 
     def test_moving_platforms_have_a_stop_in_both_directions(self):
         for path in sorted(LEVELS.glob("*.tmx")):

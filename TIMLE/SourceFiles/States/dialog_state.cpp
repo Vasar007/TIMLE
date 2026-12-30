@@ -66,7 +66,16 @@ void DialogState::advance(bool skip)
             requestStackPush(States::ID::Choosing);
             break;
         case texts::Conversation::Result::End:
-            requestStackPop();
+            if (_playerInfo.getGameStatus() == PlayerInfo::GameStatus::CampaignComplete)
+            {
+                _playerInfo.resetData();
+                requestStateClear();
+                requestStackPush(States::ID::Menu);
+            }
+            else
+            {
+                requestStackPop();
+            }
             break;
     }
 }

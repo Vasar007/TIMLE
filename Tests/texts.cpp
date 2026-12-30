@@ -281,7 +281,7 @@ TEST_CASE("A retry suppresses a repeat and a reset clears the answer", "[texts]"
 
 TEST_CASE("Each campaign map message leads to the right level and dialog", "[texts]")
 {
-    for (const auto level : {1, 2})
+    for (const auto level : {1, 2, 3})
     {
         CAPTURE(level);
         PlayerInfo player;
@@ -306,7 +306,7 @@ TEST_CASE("Each campaign map message leads to the right level and dialog", "[tex
                 {755, {8, "narrator", "Из груды темных камней"}},
             };
         }
-        else
+        else if (level == 2)
         {
             messages = {
                 {4056, {10, "narrator", "Вы входите в замок"}},
@@ -326,6 +326,14 @@ TEST_CASE("Each campaign map message leads to the right level and dialog", "[tex
                 {4071, {24, "narrator", "Из зала впереди так и пышет жаром."}},
                 {4072, {25, "narrator", "Пятеро дворфов стерегли эту решётку"}},
                 {4073, {26, "narrator", "Впереди кончается пол."}},
+            };
+        }
+        else
+        {
+            messages = {
+                {6369, {28, "narrator", "На камне две стрелки."}},
+                {6370, {29, "guard", "Назад дороги нет."}},
+                {6371, {31, "narrator", "Король встаёт с трона."}},
             };
         }
         for (auto* group = map.RootElement()->FirstChildElement("objectgroup"); group;
@@ -356,6 +364,26 @@ TEST_CASE("Each campaign map message leads to the right level and dialog", "[tex
         }
         CHECK(messages.empty());
     }
+}
+
+TEST_CASE("The king falls before the coronation, which the player can skip", "[texts]")
+{
+    PlayerInfo player;
+    player.setLevelNumber(3);
+    expectLines(player, 30, 30, {
+        {"Повествование", "Руна стража ложится в паз на луке. Тетива звенит громче прежнего. Решётка уходит в пол."}
+    });
+    expectLines(player, 32, 32, {
+        {"Повествование", "Кархаваль падает. Корона со звоном катится по плитам. Справа открывается проход на верхнюю террасу."}
+    });
+    expectLines(player, PlayerInfo::Ending, 33, {
+        {"Повествование", "Вы победили Кархаваля. На рассвете вы поднимаете корону и возвращаетесь в опустевший зал."},
+        {"Арантир", "Да я же здесь и минуты не усижу."},
+        {"Повествование", "Вы надеваете корону и садитесь на трон. Проходит минута. Потом ещё одна."},
+        {"Арантир", "Пожалуй, это была моя последняя вылазка."}
+    });
+    texts::Conversation ending(shipped().dialog(3, PlayerInfo::Ending));
+    CHECK(ending.advance(player, true) == Result::End);
 }
 
 TEST_CASE("Heinrich remembers the valley and only a freed knight speaks at the hall", "[texts]")

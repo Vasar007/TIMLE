@@ -4,7 +4,7 @@
 
 
 LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHolder& fonts,
-                 const int hitpoints)
+                 const int hitpoints, const char* golemName)
 : _max(hitpoints)
 , _type(id)
 , _bossName("", fonts.get(Fonts::ID::Main))
@@ -20,7 +20,7 @@ LifeBar::LifeBar(const Type::ID id, const TextureHolder& textures, const FontHol
     }
     else if (id == Type::ID::GolemDarkBossBar)
     {
-        _bossName.setString(texts::ui("boss.golem"));
+        _bossName.setString(texts::ui(golemName));
         _texture = textures.get(Textures::ID::BossBar);
         _sprite.setTexture(_texture);
         _spriteEmpty.setTexture(_texture);

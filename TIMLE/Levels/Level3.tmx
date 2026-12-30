@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.2" tiledversion="1.2.4" orientation="orthogonal" renderorder="right-down" width="1000" height="350" tilewidth="16" tileheight="16" infinite="0" backgroundcolor="#1a1a1a" nextlayerid="36" nextobjectid="6357">
+<map version="1.2" tiledversion="1.2.4" orientation="orthogonal" renderorder="right-down" width="1000" height="350" tilewidth="16" tileheight="16" infinite="0" backgroundcolor="#1a1a1a" nextlayerid="37" nextobjectid="6420">
  <tileset firstgid="1" name="tileset" tilewidth="16" tileheight="16" tilecount="7565" columns="85">
   <image source="tileset.png" trans="98ace2" width="1360" height="1424"/>
   <terraintypes>
@@ -947517,7 +947517,7 @@
    <tile/>
    <tile/>
    <tile/>
-   <tile gid="4872"/>
+   <tile/>
    <tile/>
    <tile/>
    <tile/>
@@ -1751147,7 +1751147,7 @@
   <object id="4866" name="solid" x="6800" y="3632" width="512" height="16"/>
   <object id="4867" name="solid" x="7312" y="3632" width="16" height="32"/>
   <object id="4868" name="solid" x="7328" y="3648" width="16" height="32"/>
-  <object id="4869" name="solid" x="7344" y="3664" width="16" height="64"/>
+  <object id="4869" name="solid" x="7344" y="3664" width="16" height="96"/>
   <object id="4870" name="solid" x="6848" y="3792" width="48" height="16"/>
   <object id="4871" name="solid" x="6896" y="3856" width="48" height="16"/>
   <object id="4872" name="solid" x="6848" y="3920" width="48" height="16"/>
@@ -1752155,7 +1752155,7 @@
   <object id="4011" name="platformBorder" type="2" x="6256" y="3840" width="16" height="16"/>
   <object id="4012" name="platformBorder" type="3" x="7088" y="3728" width="320" height="16"/>
   <object id="4013" name="platformBorder" type="3" x="7088" y="3760" width="320" height="16"/>
-  <object id="4014" name="platformBorder" type="3" x="7392" y="3744" width="16" height="16"/>
+  <object id="4014" name="platformBorder" type="3" x="7344" y="3744" width="16" height="16"/>
   <object id="4015" name="platformBorder" type="3" x="7088" y="3744" width="16" height="16"/>
   <object id="4016" name="platformBorder" type="4" x="7040" y="3792" width="320" height="16"/>
   <object id="4017" name="platformBorder" type="4" x="7040" y="3824" width="320" height="16"/>
@@ -1752190,7 +1752190,7 @@
   <object id="4046" name="movingPlatform" type="8" x="5408" y="2160" width="48" height="16"/>
   <object id="4047" name="movingPlatform" type="7" x="5408" y="2080" width="48" height="16"/>
   <object id="4048" name="movingPlatform" type="2" x="6336" y="3840" width="32" height="16"/>
-  <object id="4049" name="movingPlatform" type="3" x="7344" y="3744" width="48" height="16"/>
+  <object id="4049" name="movingPlatform" type="3" x="7296" y="3744" width="48" height="16"/>
   <object id="4050" name="movingPlatform" type="4" x="7056" y="3808" width="32" height="16"/>
   <object id="4051" name="movingPlatform" type="6" x="7104" y="3872" width="32" height="16"/>
   <object id="4052" name="movingPlatform" type="5" x="7168" y="3904" width="32" height="16"/>
@@ -1752223,5 +1752223,70 @@
   <object id="5337" name="door" type="2" x="4624" y="1961" width="31" height="39"/>
   <object id="6283" name="door" type="3" x="8176" y="1272" width="31" height="39"/>
   <object id="6284" name="door" type="3" x="9152" y="1176" width="31" height="39"/>
+ </objectgroup>
+ <objectgroup id="36" name="Throne" visible="0">
+  <object id="6357" name="enemyDarkArcher" type="101" x="9230" y="1150" width="50" height="50"/>
+  <object id="6358" name="enemyBorder" type="101" x="9200" y="1136" width="16" height="64"/>
+  <object id="6359" name="enemyBorder" type="101" x="9280" y="1136" width="16" height="64"/>
+  <object id="6360" name="enemyBorder" type="101" x="9200" y="1200" width="96" height="16"/>
+  <object id="6361" name="king" type="102" x="12656" y="1460" width="70" height="60"/>
+  <object id="6362" name="enemyBorder" type="102" x="12608" y="1440" width="16" height="80"/>
+  <object id="6363" name="enemyBorder" type="102" x="13020" y="1440" width="16" height="80"/>
+  <object id="6364" name="enemyBorder" type="102" x="12608" y="1520" width="428" height="16"/>
+  <object id="6365" name="seal" type="rune" x="9312" y="1008" width="16" height="176"/>
+  <object id="6366" name="seal" type="throne" x="13024" y="1344" width="16" height="160"/>
+  <object id="6419" name="seal" type="west" x="12608" y="1216" width="16" height="288"/>
+  <object id="6367" name="seal" type="shaft" x="12912" y="1520" width="48" height="16"/>
+  <object id="6368" name="lever" gid="4872" x="7456" y="3968"/>
+  <object id="6369" name="dialogMessage" type="28" x="4776" y="3664" width="32" height="144"/>
+  <object id="6370" name="dialogMessage" type="29" x="9104" y="960" width="112" height="256"/>
+  <object id="6371" name="dialogMessage" type="31" x="12624" y="1168" width="256" height="352"/>
+  <object id="6372" name="kingCheckpoint" x="12968" y="1490" width="20" height="30"/>
+  <object id="6373" name="checkpoint" type="cave" x="2804" y="3952" width="28" height="96"/>
+  <object id="6374" name="checkpoint" type="shaft" x="4840" y="3664" width="32" height="96"/>
+  <object id="6375" name="checkpoint" type="east" x="5236" y="3728" width="64" height="64"/>
+  <object id="6376" name="checkpoint" type="bridge" x="6180" y="3728" width="48" height="80"/>
+  <object id="6377" name="checkpoint" type="pillars" x="6524" y="3920" width="32" height="48"/>
+  <object id="6378" name="checkpoint" type="lever" x="7610" y="3904" width="64" height="80"/>
+  <object id="6379" name="checkpoint" type="lever" x="6664" y="4176" width="48" height="80"/>
+  <object id="6380" name="checkpoint" type="blue" x="5174" y="1920" width="64" height="96"/>
+  <object id="6381" name="checkpoint" type="lake" x="6744" y="2112" width="40" height="96"/>
+  <object id="6382" name="checkpoint" type="bank" x="8324" y="2096" width="28" height="96"/>
+  <object id="6383" name="checkpoint" type="keep" x="8152" y="1216" width="80" height="96"/>
+  <object id="6384" name="checkpoint" type="rune" x="9350" y="1088" width="64" height="96"/>
+  <object id="6385" name="checkpoint" type="drop" x="10872" y="1488" width="32" height="96"/>
+  <object id="6386" name="checkpoint" type="depths" x="11174" y="2704" width="32" height="96"/>
+  <object id="6387" name="checkpoint" type="ascent" x="12400" y="2768" width="32" height="96"/>
+  <object id="6388" name="end" x="13536" y="1375" width="64" height="1"/>
+  <object id="6389" name="solid" x="13600" y="1200" width="16" height="208"/>
+  <object id="6390" name="solid" x="12992" y="1516" width="7" height="16"/>
+  <object id="6391" name="solid" x="12999" y="1512" width="7" height="16"/>
+  <object id="6392" name="solid" x="13006" y="1508" width="7" height="16"/>
+  <object id="6393" name="solid" x="13013" y="1504" width="7" height="16"/>
+  <object id="6394" name="solid" x="13056" y="1500" width="7" height="16"/>
+  <object id="6395" name="solid" x="13063" y="1496" width="7" height="16"/>
+  <object id="6396" name="solid" x="13070" y="1492" width="7" height="16"/>
+  <object id="6397" name="solid" x="13077" y="1488" width="7" height="16"/>
+  <object id="6398" name="solid" x="13120" y="1484" width="8" height="16"/>
+  <object id="6399" name="solid" x="13128" y="1480" width="8" height="16"/>
+  <object id="6400" name="solid" x="13136" y="1476" width="8" height="16"/>
+  <object id="6401" name="solid" x="13144" y="1472" width="8" height="16"/>
+  <object id="6402" name="solid" x="13312" y="1436" width="7" height="16"/>
+  <object id="6403" name="solid" x="13319" y="1432" width="7" height="16"/>
+  <object id="6404" name="solid" x="13326" y="1428" width="7" height="16"/>
+  <object id="6405" name="solid" x="13333" y="1424" width="7" height="16"/>
+  <object id="6406" name="solid" x="13376" y="1420" width="7" height="16"/>
+  <object id="6407" name="solid" x="13383" y="1416" width="7" height="16"/>
+  <object id="6408" name="solid" x="13390" y="1412" width="7" height="16"/>
+  <object id="6409" name="solid" x="13397" y="1408" width="7" height="16"/>
+  <object id="6410" name="solid" x="13440" y="1404" width="7" height="16"/>
+  <object id="6411" name="solid" x="13447" y="1400" width="7" height="16"/>
+  <object id="6412" name="solid" x="13454" y="1396" width="7" height="16"/>
+  <object id="6413" name="solid" x="13461" y="1392" width="7" height="16"/>
+  <object id="6414" name="solid" x="13504" y="1388" width="7" height="16"/>
+  <object id="6415" name="solid" x="13511" y="1384" width="7" height="16"/>
+  <object id="6416" name="solid" x="13518" y="1380" width="7" height="16"/>
+  <object id="6417" name="solid" x="13525" y="1376" width="7" height="16"/>
+  <object id="6418" name="checkpoint" type="fork" x="2720" y="3426" width="20" height="30"/>
  </objectgroup>
 </map>

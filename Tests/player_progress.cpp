@@ -174,3 +174,81 @@ TEST_CASE("A castle retry reopens the entrance and keeps the local checkpoint")
     CHECK(player.castleGateClosed(3710));
     CHECK_FALSE(player.canUseDoor(3991));
 }
+
+TEST_CASE("The shortcut needs the lever but the climb to blue stays open")
+{
+    PlayerInfo player;
+    player.setLevelNumber(3);
+    CHECK(player.canUseDoor(5336));
+    CHECK(player.canUseDoor(5337));
+    CHECK_FALSE(player.canUseDoor(5334));
+    CHECK_FALSE(player.canUseDoor(5335));
+    CHECK_FALSE(player.canSaveAt("lever"));
+    player.mQuests.at(PlayerInfo::Quest::PulledLever) = true;
+    player.ressurectPlayer();
+    CHECK(player.canUseDoor(5334));
+    CHECK(player.canUseDoor(5335));
+    CHECK(player.canSaveAt("lever"));
+    CHECK(player.canUseDoor(5336));
+    CHECK_FALSE(player.canLeaveLevel());
+    player.resetData();
+    player.setLevelNumber(3);
+    CHECK_FALSE(player.canUseDoor(5334));
+}
+
+TEST_CASE("The king alone cannot unlock the ending")
+{
+    PlayerInfo player;
+    player.setLevelNumber(3);
+    player.visitTrigger(31);
+    player.defeatCastleGuard(6361);
+    CHECK_FALSE(player.canLeaveLevel());
+}
+
+TEST_CASE("The last rune and the king require separate victories even on retry")
+{
+    PlayerInfo player;
+    player.setLevelNumber(3);
+    player.defeatCastleGuard(6357);
+    player.defeatCastleGuard(6361);
+    CHECK(player.sealClosed("rune"));
+    CHECK(player.sealClosed("throne"));
+    CHECK_FALSE(player.canLeaveLevel());
+    player.visitTrigger(29);
+    player.defeatCastleGuard(4076);
+    CHECK_FALSE(player.canUseDoor(6284));
+    CHECK_FALSE(player.canSaveAt("rune"));
+    CHECK(player.canUseDoor(6283));
+    player.ressurectPlayer();
+    player.visitTrigger(29);
+    player.defeatCastleGuard(6357);
+    CHECK(player.canUseDoor(6284));
+    CHECK(player.canSaveAt("rune"));
+    CHECK_FALSE(player.sealClosed("rune"));
+    CHECK_FALSE(player.canLeaveLevel());
+    player.visitTrigger(31);
+    CHECK(player.sealClosed("shaft"));
+    CHECK(player.sealClosed("throne"));
+    player.mLastSavePoint = {12968.f, 1490.f};
+    player.ressurectPlayer();
+    CHECK_FALSE(player.sealClosed("shaft"));
+    CHECK_FALSE(player.sealClosed("rune"));
+    CHECK(player.mLastSavePoint.x == 12968.f);
+    CHECK(player.mLastSavePoint.y == 1490.f);
+    player.defeatCastleGuard(6361);
+    CHECK_FALSE(player.canLeaveLevel());
+    player.visitTrigger(31);
+    player.defeatCastleGuard(6361);
+    CHECK(player.sealClosed("shaft"));
+    CHECK_FALSE(player.sealClosed("throne"));
+    CHECK(player.canLeaveLevel());
+    player.advanceLevel();
+    CHECK(player.getLevelNumber() == 3);
+    player.resetData();
+    CHECK(player.getLevelNumber() == 1);
+    CHECK(player.mLivesCount == 3);
+    player.setLevelNumber(3);
+    CHECK_FALSE(player.canLeaveLevel());
+    CHECK(player.sealClosed("rune"));
+    CHECK(player.sealClosed("throne"));
+}

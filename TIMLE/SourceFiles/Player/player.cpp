@@ -202,6 +202,8 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
     mDialogNumber = 0;
 
     bool transitFound = false;
+    bool landed = false;
+    const object* levelExit = nullptr;
     for (const auto& object : mLevelObjects)
     {
         // Проверяем пересечение с объектом
@@ -223,7 +225,8 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
             mPlayerInfo.contacts.push_back(object.id);
 #endif
             // Если встретили препятствие
-            if (object.name == "solid" || object.name == "rock" || tread)
+            if (object.name == "solid" || object.name == "rock" || tread ||
+                (object.name == "seal" && mPlayerInfo.sealClosed(object.type)))
             {
                 if (stepUp)
                 {
@@ -237,6 +240,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                     y = object.rect.top - mHeight;
                     dy = 0.f;
                     mOnGround = true;
+                    landed = true;
                     mDoubleJump = false;
                     mCanDoubleJump = false;
                     mPressJump = false;
@@ -277,8 +281,7 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                 mHitpoints = 0;
             }
 
-            if (object.name == "checkpoint" && mHitpoints > 0 && mPlayerInfo.getLevelNumber() == 2 &&
-                (object.type != "runes" || mPlayerInfo.canOpenCastleGate(PlayerInfo::FireHallEntrance)))
+            if (object.name == "checkpoint" && mHitpoints > 0 && mPlayerInfo.canSaveAt(object.type))
             {
                 mPlayerInfo.mLastSavePoint = {object.rect.left, object.rect.top + object.rect.height - mHeight};
             }
@@ -307,9 +310,9 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
             }
 
             // Если встретили конец уровня
-            if (object.name == "end" && mHitpoints > 0 && mPlayerInfo.canLeaveLevel())
+            if (object.name == "end")
             {
-                mIsRichedEnd = true;
+                levelExit = &object;
             }
 
             // Если встретили босса
@@ -344,6 +347,13 @@ void Player::checkCollisionWithMap(const float Dx, const float Dy, const sf::Flo
                 _beforeJump = y;
             }
         }
+    }
+
+    // The terrace trigger can overlap the hero before the floor stops the fall.
+    if (levelExit && mHitpoints > 0 && mPlayerInfo.canLeaveLevel() &&
+        (mPlayerInfo.getLevelNumber() != 3 || (landed && getRect().intersects(levelExit->rect))))
+    {
+        mIsRichedEnd = true;
     }
 
     if (!transitFound)
@@ -624,7 +634,7 @@ void Player::update(const float dt)
         y = mPlayerInfo.mLastSavePoint.y;
         mPlayerInfo.mCanTransit = false;
         mCurrentDeath = 0.f;
-        if (mPlayerInfo.getLevelNumber() == 2)
+        if (mPlayerInfo.getLevelNumber() == 2 || mPlayerInfo.getLevelNumber() == 3)
         {
             dx = dy = mSpeed = mOnPlatform = 0.f;
             _beforeJump = _afterJump = _fallingHeight = 0.f;
