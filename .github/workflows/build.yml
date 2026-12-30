@@ -36,7 +36,9 @@ jobs:
         run: python3 -B Tests/test_campaign_maps.py -v
 
       - name: Configure
-        run: cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
+        run: >-
+          cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
+          -DTIMLE_CLANG_TIDY=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
 
       - name: Build
         run: cmake --build out/build --config Release --parallel 2
@@ -104,9 +106,7 @@ jobs:
           if-no-files-found: error
 
       - name: Configure the developer client
-        run: >-
-          cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
-          -DTIMLE_CLANG_TIDY=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
+        run: cmake -S . -B out/build -DTIMLE_DEVELOPER=ON
 
       - name: Build the developer client
         run: cmake --build out/build --config Release --parallel 2

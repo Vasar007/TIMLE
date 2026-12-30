@@ -70,12 +70,12 @@ if(TIMLE_CLANG_TIDY)
         message(FATAL_ERROR "Use a Ninja or Makefiles generator with TIMLE_CLANG_TIDY.")
     endif()
     find_program(TIMLE_CLANG_TIDY_EXECUTABLE NAMES clang-tidy REQUIRED)
-    foreach(target IN ITEMS timle_core TIMLE timle_tests)
-        if(TARGET ${target})
-            set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY
-                "${TIMLE_CLANG_TIDY_EXECUTABLE};--extra-arg=-UNDEBUG;--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy")
-        endif()
-    endforeach()
+    set(tidy_targets timle_core TIMLE)
+    if(BUILD_TESTING)
+        list(APPEND tidy_targets timle_tests)
+    endif()
+    set_property(TARGET ${tidy_targets} PROPERTY CXX_CLANG_TIDY
+        "${TIMLE_CLANG_TIDY_EXECUTABLE};--extra-arg=-UNDEBUG;--config-file=${PROJECT_SOURCE_DIR}/.clang-tidy")
 endif()
 
 install(TARGETS TIMLE RUNTIME DESTINATION .)
