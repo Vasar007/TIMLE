@@ -11,8 +11,7 @@ Dwarf::Dwarf(const Type::ID id, const TextureHolder& textures, const FontHolder&
 , _offset(static_cast<int>(_dwarfType))
 , _inaccuracy(0.f)
 {
-    mTexture = textures.get(Textures::ID::Dwarf);
-    mSprite.setTexture(mTexture);
+    mSprite.setTexture(textures.get(Textures::ID::Dwarf));
     mSprite.setScale(0.5f, 0.5f);
     mSprite.setTextureRect(sf::IntRect(0, 80 * _offset, mWidth, mHeight));
     dx = 0.075f;

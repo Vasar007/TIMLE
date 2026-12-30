@@ -268,6 +268,21 @@ class ReplayTests(unittest.TestCase):
                           "".join(f"{ticks} {keys} -\n" for ticks, keys in moves))
         return self.play(name, "--play", script, "--scene", scene)
 
+    def test_commander_calls_one_squad_on_contact(self):
+        run = self.play_moves("squad", "1:at:8615,1170", (42, "Left"), (50, "-"))
+        before = state(run, 2)
+        contact = state(run, 3)
+        self.assertNotIn("332", before["contacts"].split(","))
+        self.assertIn("332", contact["contacts"].split(","))
+        self.assertIn("8@8544,1173:75,", contact["actors"])
+        self.assertIn("9@8604,1173:75,", contact["actors"])
+        for kind in ("8", "9"):
+            pattern = rf"(?:^|,){kind}@"
+            old_count = len(re.findall(pattern, before["actors"]))
+            for tick in (3, 42, 94):
+                actors = state(run, tick)["actors"]
+                self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
+
     def test_walk_up_stairs(self):
         for scene, direction, ticks, top_x, top_y in (
             ("2:at:3247,2993", "Right", 51, 3320, 2977),
