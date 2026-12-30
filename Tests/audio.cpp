@@ -1,11 +1,16 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
+#include <cstdlib>
+#include <limits>
+#include <set>
 #include <vector>
 
 #include "Mechanics/audio_manager.hpp"
 
 
-TEST_CASE("Two music tracks loop at the selected volume and stop independently", "[audio][media]")
+// CTest selects the hidden audio cases with the right directory and the null audio driver.
+TEST_CASE("Two music tracks loop at the selected volume and stop independently", "[.][audio][media]")
 {
     AudioManager audio;
     audio.setMusicVolume(25.f);
@@ -44,7 +49,58 @@ TEST_CASE("Two music tracks loop at the selected volume and stop independently",
     CHECK(audio.getPlayingMusicType().empty());
 }
 
-TEST_CASE("Returning to the menu and starting a new game replace all music", "[audio][media]")
+TEST_CASE("Loop points apply to one track and reset to the full track", "[.][audio][media]")
+{
+    AudioManager audio;
+    const auto id = Music::ID::FirstMainMusic;
+    const auto* theme = audio.playMusic(id);
+    const auto* boss = audio.playMusic(Music::ID::FirstBossMusic);
+    REQUIRE(theme);
+    REQUIRE(boss);
+    const auto whole = theme->getLoopPoints();
+    const auto other = boss->getLoopPoints();
+    CHECK(whole.offset == sf::Time::Zero);
+    CHECK(other.offset == sf::Time::Zero);
+    const auto frame = 1000000 / theme->getSampleRate();
+    CHECK(std::abs((whole.length - theme->getDuration()).asMicroseconds()) <= frame);
+
+    const auto offset = sf::seconds(1.f);
+    const auto length = sf::seconds(2.f);
+    REQUIRE(audio.setMusicLoop(id, offset, length));
+    CHECK(theme->getLoop());
+    CHECK(theme->getLoopPoints().offset == offset);
+    CHECK(theme->getLoopPoints().length == length);
+    CHECK(theme->getStatus() == sf::SoundSource::Playing);
+    CHECK(boss->getLoopPoints().offset == other.offset);
+    CHECK(boss->getLoopPoints().length == other.length);
+    CHECK(boss->getStatus() == sf::SoundSource::Playing);
+
+    CHECK_FALSE(audio.setMusicLoop(id, -offset, length));
+    CHECK_FALSE(audio.setMusicLoop(id, offset, sf::Time::Zero));
+    CHECK_FALSE(audio.setMusicLoop(id, offset, -length));
+    CHECK_FALSE(audio.setMusicLoop(id, offset, sf::microseconds(1)));
+    CHECK_FALSE(audio.setMusicLoop(id, whole.length, length));
+    CHECK_FALSE(audio.setMusicLoop(id, offset, whole.length));
+    const auto longest = sf::microseconds((std::numeric_limits<sf::Int64>::max)());
+    CHECK_FALSE(audio.setMusicLoop(id, offset, longest));
+    CHECK(theme->getLoopPoints().offset == offset);
+    CHECK(theme->getLoopPoints().length == length);
+
+    audio.stopMusic(Music::ID::FirstBossMusic);
+    REQUIRE(audio.setMusicLoop(Music::ID::FirstBossMusic, length, offset));
+    CHECK(boss->getStatus() == sf::SoundSource::Stopped);
+    REQUIRE(audio.playMusic(Music::ID::FirstBossMusic));
+    REQUIRE(audio.resetMusicLoop(id));
+    CHECK(theme->getLoop());
+    CHECK(theme->getLoopPoints().offset == whole.offset);
+    CHECK(theme->getLoopPoints().length == whole.length);
+    CHECK(theme->getStatus() == sf::SoundSource::Playing);
+    CHECK(boss->getLoopPoints().offset == length);
+    CHECK(boss->getLoopPoints().length == offset);
+    CHECK(boss->getStatus() == sf::SoundSource::Playing);
+}
+
+TEST_CASE("Selecting a single theme replaces all other tracks in the manager", "[.][audio][media]")
 {
     AudioManager audio;
     const auto* menu = audio.playMusic(Music::ID::MainMenuTheme);
@@ -68,7 +124,7 @@ TEST_CASE("Returning to the menu and starting a new game replace all music", "[a
     CHECK(audio.getPlayingMusicType() == std::vector{Music::ID::FirstMainMusic});
 }
 
-TEST_CASE("Shots overlap and can restart without changing music", "[audio][media]")
+TEST_CASE("Shots overlap and can restart without changing music", "[.][audio][media]")
 {
     SoundBufferHolder sounds;
     AudioManager audio;
@@ -96,9 +152,47 @@ TEST_CASE("Shots overlap and can restart without changing music", "[audio][media
     CHECK(next->getStatus() == sf::SoundSource::Playing);
 }
 
-TEST_CASE("Missing music cannot start or appear in the playing tracks", "[audio][missing]")
+TEST_CASE("A full sound pool reuses the oldest voices in order", "[.][audio][media]")
+{
+    SoundBufferHolder sounds;
+    sounds.load(Sounds::ID::Bullet, "Media/Sounds/firebol3.ogg");
+    sounds.load(Sounds::ID::ButtonCLick, "Media/Sounds/MenuSelectionClick.wav");
+    AudioManager audio;
+    const auto* theme = audio.playMusic(Music::ID::FirstMainMusic);
+    REQUIRE(theme);
+
+    std::array<const sf::Sound*, 7> voices;
+    for (auto& voice : voices)
+    {
+        voice = audio.playSound(sounds, Sounds::ID::Bullet);
+    }
+    const auto* shot = audio.playSound(sounds, Sounds::ID::Bullet);
+    const auto* click = audio.playSound(sounds, Sounds::ID::ButtonCLick);
+    const std::set<const sf::Sound*> distinct(voices.begin(), voices.end());
+    REQUIRE(distinct.count(nullptr) == 0);
+    REQUIRE(distinct.size() == voices.size());
+    REQUIRE(shot == voices[0]);
+    REQUIRE(click == voices[1]);
+    CHECK(shot->getStatus() == sf::SoundSource::Playing);
+    CHECK(click->getBuffer() == &sounds.get(Sounds::ID::ButtonCLick));
+    CHECK(theme->getStatus() == sf::SoundSource::Playing);
+
+    audio.stopSounds();
+    for (const auto* voice : voices)
+    {
+        CHECK(voice->getStatus() == sf::SoundSource::Stopped);
+    }
+    const auto* next = audio.playSound(sounds, Sounds::ID::Bullet);
+    REQUIRE(distinct.count(next) == 1);
+    CHECK(next->getStatus() == sf::SoundSource::Playing);
+    CHECK(theme->getStatus() == sf::SoundSource::Playing);
+}
+
+TEST_CASE("Missing music cannot start or appear in the playing tracks", "[.][audio][missing]")
 {
     AudioManager audio;
+    CHECK_FALSE(audio.setMusicLoop(Music::ID::FirstBossMusic, sf::seconds(1.f), sf::seconds(2.f)));
+    CHECK_FALSE(audio.resetMusicLoop(Music::ID::FirstBossMusic));
     CHECK_FALSE(audio.playMusic(Music::ID::FirstBossMusic));
     audio.setMusic(Music::ID::MainMenuTheme);
     CHECK_FALSE(audio.isPlaying());

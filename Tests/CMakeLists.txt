@@ -20,7 +20,7 @@ endif()
 
 include("${catch2_SOURCE_DIR}/extras/Catch.cmake")
 catch_discover_tests(timle_tests TEST_SPEC "~[audio]")
-catch_discover_tests(timle_tests TEST_SPEC "[audio][media]"
+catch_discover_tests(timle_tests TEST_SPEC "[audio]~[missing]"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/TIMLE"
     PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
 catch_discover_tests(timle_tests TEST_SPEC "[audio][missing]"

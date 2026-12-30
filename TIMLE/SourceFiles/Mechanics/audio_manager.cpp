@@ -21,13 +21,13 @@ void AudioManager::loadMusic(Music::ID musicType, const std::string& path)
         return;
     }
     music->setLoop(true);
+    _wholeTrackLoops.emplace(musicType, music->getLoopPoints());
     _musics.insertResource(musicType, std::move(music));
-    _availableMusicID.push_back(musicType);
 }
 
 void AudioManager::setMusic(Music::ID musicType)
 {
-    for (const auto id : _availableMusicID)
+    for (const auto& [id, loop] : _wholeTrackLoops)
     {
         if (id != musicType)
         {
@@ -51,6 +51,36 @@ const sf::Music* AudioManager::playMusic(Music::ID musicType)
     return &track;
 }
 
+bool AudioManager::setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time length)
+{
+    const auto whole = _wholeTrackLoops.find(musicType);
+    if (whole == _wholeTrackLoops.end() || offset < sf::Time::Zero || length <= sf::Time::Zero ||
+        offset >= whole->second.length || length > whole->second.length - offset)
+    {
+        return false;
+    }
+
+    auto& track = _musics.get(musicType);
+    // SFML can round a shorter interval to zero or its start to the end of the file.
+    if (length < sf::microseconds(1000000 / track.getSampleRate()))
+    {
+        return false;
+    }
+    track.setLoopPoints({offset, length});
+    return true;
+}
+
+bool AudioManager::resetMusicLoop(Music::ID musicType)
+{
+    const auto whole = _wholeTrackLoops.find(musicType);
+    if (whole == _wholeTrackLoops.end())
+    {
+        return false;
+    }
+    _musics.get(musicType).setLoopPoints(whole->second);
+    return true;
+}
+
 void AudioManager::stopMusic(Music::ID musicType)
 {
     if (_musics.contains(musicType))
@@ -65,7 +95,7 @@ void AudioManager::stopMusic(Music::ID musicType)
 
 void AudioManager::stopAllMusics()
 {
-    for (const auto id : _availableMusicID)
+    for (const auto& [id, loop] : _wholeTrackLoops)
     {
         stopMusic(id);
     }
@@ -74,7 +104,7 @@ void AudioManager::stopAllMusics()
 std::vector<Music::ID> AudioManager::getPlayingMusicType() const
 {
     std::vector<Music::ID> playing;
-    for (const auto id : _availableMusicID)
+    for (const auto& [id, loop] : _wholeTrackLoops)
     {
         if (_musics.get(id).getStatus() == sf::SoundSource::Playing)
         {
@@ -86,15 +116,15 @@ std::vector<Music::ID> AudioManager::getPlayingMusicType() const
 
 bool AudioManager::isPlaying() const
 {
-    return std::any_of(_availableMusicID.begin(), _availableMusicID.end(), [this](Music::ID id)
+    return std::any_of(_wholeTrackLoops.begin(), _wholeTrackLoops.end(), [this](const auto& entry)
     {
-        return _musics.get(id).getStatus() == sf::SoundSource::Playing;
+        return _musics.get(entry.first).getStatus() == sf::SoundSource::Playing;
     });
 }
 
 void AudioManager::setMusicVolume(float volume)
 {
-    for (const auto id : _availableMusicID)
+    for (const auto& [id, loop] : _wholeTrackLoops)
     {
         _musics.get(id).setVolume(volume);
     }
@@ -106,23 +136,30 @@ const sf::Sound* AudioManager::playSound(const SoundBufferHolder& buffers, Sound
     {
         return nullptr;
     }
+    auto* selected = &_sounds.front();
     for (auto& voice : _sounds)
     {
-        if (voice.getStatus() == sf::SoundSource::Stopped)
+        if (voice.sound.getStatus() == sf::SoundSource::Stopped)
         {
-            voice.setBuffer(buffers.get(sound));
-            voice.play();
-            return &voice;
+            selected = &voice;
+            break;
+        }
+        if (voice.order < selected->order)
+        {
+            selected = &voice;
         }
     }
-    return nullptr;
+    selected->sound.setBuffer(buffers.get(sound));
+    selected->sound.play();
+    selected->order = ++_playOrder;
+    return &selected->sound;
 }
 
 void AudioManager::stopSounds()
 {
     for (auto& voice : _sounds)
     {
-        voice.stop();
+        voice.sound.stop();
     }
 }
 

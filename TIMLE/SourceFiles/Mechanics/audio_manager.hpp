@@ -1,7 +1,9 @@
 ﻿#pragma once
 
 #include <array>
+#include <cstdint>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -16,29 +18,41 @@
 class AudioManager
 {
     private:
-        MusicHolder            _musics;
-        std::vector<Music::ID> _availableMusicID;
+        MusicHolder _musics;
+        // SFML rounds getDuration() through a float. Keep the original sample boundaries.
+        std::map<Music::ID, sf::Music::TimeSpan> _wholeTrackLoops;
 
-        // A shot lasts 1.88 seconds. Allow three player shots and two per archer type.
-        std::array<sf::Sound, 7> _sounds;
+        struct Voice
+        {
+            sf::Sound sound;
+            std::uint64_t order = 0;
+        };
+        std::array<Voice, 7> _sounds;
+        std::uint64_t _playOrder = 0;
 
         void loadMusic(Music::ID musicType, const std::string& path);
 
     public:
         AudioManager();
 
-        // Scene changes select one theme. playMusic keeps the other tracks playing.
+        // Select one theme without restarting it if it already plays.
         void setMusic(Music::ID musicType);
-        // The manager owns the track. A missing track returns nullptr.
+        // Keep other tracks playing. The manager owns the track. A missing track returns nullptr.
         const sf::Music* playMusic(Music::ID musicType);
+        // After the intro, repeat the interval at offset for length, rounded to samples.
+        // The interval must fit in the track and span at least one sample frame.
+        // A missing track or an invalid interval leaves the loop unchanged and returns false.
+        bool setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time length);
+        // Restore the whole track. Return false if the track is missing.
+        bool resetMusicLoop(Music::ID musicType);
         void stopMusic(Music::ID musicType);
         void stopAllMusics();
         std::vector<Music::ID> getPlayingMusicType() const;
         bool isPlaying() const;
         void setMusicVolume(float volume);
 
-        // A stopped voice can be reused. The buffers must outlive the manager.
-        // A missing buffer or a full set of voices returns nullptr.
+        // The manager owns the voices. The buffers must outlive it.
+        // Use a free voice or restart the oldest one. A missing buffer returns nullptr.
         const sf::Sound* playSound(const SoundBufferHolder& buffers, Sounds::ID sound);
         void stopSounds();
 };
