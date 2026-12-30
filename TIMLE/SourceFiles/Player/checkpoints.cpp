@@ -84,6 +84,10 @@ namespace
         {
             return !has(Quest::PulledLever) && !has(Quest::FinalRune) && seen.empty();
         }
+        if (id == 6418) // Fork before the two mountain routes.
+        {
+            return true;
+        }
         // 6372 is the retry landing for the king. It is never a disk checkpoint.
         return id >= 6373 && id <= 6387 &&
                ((id != 6378 && id != 6379) || player.canSaveAt("lever")) &&

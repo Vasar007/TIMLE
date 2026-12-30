@@ -276,6 +276,10 @@ TEST_CASE("The last safe point survives a fight and cannot move inside the thron
     Slot slot;
     auto player = mountains();
     REQUIRE(checkpoints::save(slot.file, player, 0));
+    REQUIRE(checkpoints::save(slot.file, player, 6418));
+    REQUIRE(checkpoints::load(slot.file, player));
+    CHECK(player.mCheckpoint == 6418);
+    CHECK_FALSE(checkpoints::save(slot.file, player, 6419));
     CHECK_FALSE(checkpoints::save(slot.file, player, 6378));
     player.mQuests.at(Quest::PulledLever) = true;
     REQUIRE(checkpoints::save(slot.file, player, 6378));
