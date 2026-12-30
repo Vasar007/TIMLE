@@ -374,7 +374,7 @@ class ReplayTests(unittest.TestCase):
                 self.assertEqual(state(run, 6)["scenes"], "/Game")
                 self.assertEqual(state(run, 86)["door"], destination)
 
-    def test_door_on_first_contact_and_consecutive_taps(self):
+    def test_door_on_first_update(self):
         scene = ("--scene", "2:object:3987")
         first = self.root / "first.input"
         first.write_text("timle.input 1 42\n165 E -\n")
@@ -383,10 +383,18 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(state(run, 165)["door"], "3988")
         self.assertEqual(state(run, 165)["scenes"], "/Game")
 
+    def test_door_on_consecutive_taps(self):
+        scene = ("--scene", "2:object:3987")
         taps = self.root / "double.input"
         taps.write_text("timle.input 1 42\n4 - -\n1 - E\n1 - E\n163 - -\n")
         run = self.play("double", "--play", taps, *scene)
         self.assert_door_trip(run, 169)
+
+    def test_door_press_between_release_and_poll(self):
+        tape = self.root / "late-press.input"
+        tape.write_text("timle.tape 1 42\n4 - -\n64 E +E\n1 E -E\n100 E +E\n")
+        run = self.play("late-press", "--play", tape, "--scene", "2:object:3987")
+        self.assert_door_trip(run, 169, return_press=69)
 
     def test_restart_after_requesting_a_door(self):
         script = self.root / "restart.input"

@@ -93,7 +93,7 @@ void Application::advance(const GameInput& input)
     const auto doorKey = _playerInfo.getAssignedKey(PlayerInfo::Action::UseDoor);
     bool doorDown = _playerInfo.isPressed(PlayerInfo::Action::UseDoor);
     const bool playing = _stateStack.top() == States::ID::Game;
-    bool doorEvent = false;
+    bool sawDoorPress = false;
     bool pressedInGame = false;
     _playerInfo.applyInput(input);
     for (const auto& event : input.events)
@@ -108,18 +108,21 @@ void Application::advance(const GameInput& input)
             (event.type == sf::Event::KeyPressed || event.type == sf::Event::KeyReleased) &&
             event.key.code == doorKey)
         {
-            doorEvent = true;
-            if (!doorDown && event.type == sf::Event::KeyPressed &&
-                _stateStack.top() == States::ID::Game)
+            if (event.type == sf::Event::KeyPressed)
             {
-                pressedInGame = true;
+                sawDoorPress = true;
+                if (!doorDown && _stateStack.top() == States::ID::Game)
+                {
+                    pressedInGame = true;
+                }
             }
             doorDown = event.type == sf::Event::KeyPressed;
         }
         _stateStack.handleEvent(event);
     }
 
-    const bool polledPress = playing && !doorEvent && !doorDown &&
+    // A release can be followed by a new press between the event queue and the poll.
+    const bool polledPress = playing && !sawDoorPress && !doorDown &&
                              _playerInfo.isPressed(PlayerInfo::Action::UseDoor);
     _playerInfo.mDoorPressed = !_playerInfo.mNeedTransit && !_playerInfo.mDoTransit &&
                                 (pressedInGame || polledPress);

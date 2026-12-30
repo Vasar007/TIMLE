@@ -847,7 +847,7 @@ void World::addObjects()
     utils::append(_objects, _level->get_objects("dialogMessage"));
     utils::append(_objects, _level->get_objects("door"));
     _doors = _level->get_objects("door");
-    // A checkpoint or scene can already be in a doorway on its first input tick.
+    // A level or scene can start in a doorway. Accept input on the first update.
     for (const auto& door : _doors)
     {
         if (_playerHero->getRect().intersects(door.rect))
