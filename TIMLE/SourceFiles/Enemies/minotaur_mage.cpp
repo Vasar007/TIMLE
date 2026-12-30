@@ -147,7 +147,7 @@ void MinotaurMage::update(const float dt)
             if (mCounter == 8)
                 mLife = false;
         }
-        mSprite.setPosition(x + (mWidth / 2.f) - 12.f, y + (mHeight / 2.f) - 14.f);
+        mSprite.setPosition(mSprite.getPosition().x, y + mHeight / 2.f - 13.f);
         mSprite.setTextureRect(sf::IntRect(120 * (static_cast<int>(mCurrentDeath) % 5) + 8, 100 * ((static_cast<int>(mCurrentDeath) / 5) + 1) + 4, 105, 90));
     }
 }

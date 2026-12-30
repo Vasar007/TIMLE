@@ -198,12 +198,13 @@ horizontal scale, the local origin and the texture rectangle. Each pair
 uses x then y. Each rectangle uses left, top, width and height.
 The hero uses different texture rows for each direction.
 
-`poses` lists dwarves, dwarf archers, commanders and dark archers in view.
+`poses` lists dwarves, dwarf archers, commanders, dark archers and mages in view.
 Each entry uses `type@health,body,pose|`. The body is the collision
 rectangle in world pixels. The pose uses the same fields as `heroPose`.
-A negative scale faces right for dwarves and left for dark archers.
+A negative scale faces right for dwarves and left for dark archers and mages.
 
 `blood` lists nearby effects as `centerX,centerY,opacity|` in world
-pixels. Opacity ranges from 0 to 255. Compare the visible effect with
-the body on the tick of the fatal hit. On stopping, the actor can have
-a different body rectangle.
+pixels. Opacity ranges from 0 to 255. On the tick of the fatal hit,
+the new effect is still invisible and can report zero coordinates.
+Use the body from that tick. Compare it with the effect on a later
+tick with positive opacity.

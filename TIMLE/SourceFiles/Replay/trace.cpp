@@ -131,7 +131,8 @@ void World::writeTrace(std::ostream& out) const
     {
         const auto type = actor->mTypeID;
         if ((type == Type::ID::Dwarf || type == Type::ID::DwarfArcher ||
-             type == Type::ID::DwarvenCommander || type == Type::ID::DarkArcher) &&
+             type == Type::ID::DwarvenCommander || type == Type::ID::DarkArcher ||
+             type == Type::ID::MinotaurMage) &&
             view.intersects(actor->getRect()))
         {
             const auto body = actor->getBodyRect();

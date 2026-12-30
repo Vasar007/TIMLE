@@ -488,6 +488,9 @@ class ReplayTests(unittest.TestCase):
                     self.assertLessEqual(impact.x + 5, x)
                     self.assertLessEqual(x, impact.x + impact.width - 5)
                     self.assertTrue(impact.y <= y <= impact.y + impact.height, (y, impact))
+                    if kind in (8, 9, 10):
+                        self.assertAlmostEqual(x, impact.x + impact.width / 2, delta=0.01)
+                        self.assertAlmostEqual(y, impact.y + impact.height / 2, delta=0.01)
 
                 with self.subTest(effect="pose"):
                     # A moving enemy can take one last 1.2-pixel step before impact.
@@ -497,6 +500,26 @@ class ReplayTests(unittest.TestCase):
                         pose = enemies[i].pose
                         self.assertEqual(pose[:5], impact.pose[:5], rows[i]["tick"])
                     self.assertEqual((pose.left, pose.top), last_frame)
+
+    def test_mage_holds_the_last_position_on_death(self):
+        for start, approach, attack, scale, hit in (
+            (4734, ((2, "Right"), (8, "Left")), "Right,Space", -0.5, 290),
+            (4807, (), "Left,Space", 0.5, 282),
+        ):
+            with self.subTest(start=start):
+                run = self.play_moves(f"mage-{start}", f"2:at:{start},1825", *approach,
+                                      (1, attack), (310, "Space"), (60, "-"))
+                before = enemy_on_floor(state(run, hit - 1), 7, 1855, 0)
+                self.assertEqual(before.hp, 25)
+                self.assertEqual(before.pose.scale, scale)
+                with (run / "trace.txt").open() as trace:
+                    frames = [parse_state(row) for row in trace]
+                self.assertGreater(len(frames), hit + 40)
+                for row in frames[hit - 1:hit + 40]:
+                    mage = enemy_on_floor(row, 7, 1855, 0)
+                    self.assertEqual(mage.hp, 0)
+                    self.assertEqual(mage.pose[:5], before.pose[:5], row["tick"])
+                self.assertNotEqual(mage.pose.top, before.pose.top)
 
     def test_hero_death(self):
         for direction, facing, live_row, dead_row in (
