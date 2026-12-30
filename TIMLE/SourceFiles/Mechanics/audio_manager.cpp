@@ -5,6 +5,30 @@
 #include "Mechanics/audio_manager.hpp"
 
 
+namespace
+{
+    void changeLoop(sf::Music& track, sf::Music::TimeSpan span)
+    {
+        const auto current = track.getLoopPoints();
+        if (current.offset == span.offset && current.length == span.length)
+        {
+            return;
+        }
+
+        // SFML 2 restarts the stream but can retain the previous playback clock.
+        const bool playing = track.getStatus() == sf::SoundSource::Playing;
+        if (playing)
+        {
+            track.stop();
+        }
+        track.setLoopPoints(span);
+        if (playing)
+        {
+            track.play();
+        }
+    }
+}
+
 AudioManager::AudioManager()
 {
     loadMusic(Music::ID::MainMenuTheme,      "Media/Sounds/MainMenuTheme.ogg");
@@ -66,7 +90,7 @@ bool AudioManager::setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time l
     {
         return false;
     }
-    track.setLoopPoints({offset, length});
+    changeLoop(track, {offset, length});
     return true;
 }
 
@@ -77,7 +101,7 @@ bool AudioManager::resetMusicLoop(Music::ID musicType)
     {
         return false;
     }
-    _musics.get(musicType).setLoopPoints(whole->second);
+    changeLoop(_musics.get(musicType), whole->second);
     return true;
 }
 

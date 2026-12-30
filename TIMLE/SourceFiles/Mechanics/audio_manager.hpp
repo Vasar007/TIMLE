@@ -39,6 +39,7 @@ class AudioManager
         void setMusic(Music::ID musicType);
         // Keep other tracks playing. The manager owns the track. A missing track returns nullptr.
         const sf::Music* playMusic(Music::ID musicType);
+        // Changing or resetting a playing loop restarts its track from the beginning.
         // After the intro, repeat the interval at offset for length, rounded to samples.
         // The interval must fit in the track and span at least one sample frame.
         // A missing track or an invalid interval leaves the loop unchanged and returns false.

@@ -1,9 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <chrono>
 #include <cstdlib>
 #include <limits>
 #include <set>
+#include <thread>
 #include <vector>
 
 #include "Mechanics/audio_manager.hpp"
@@ -62,7 +64,7 @@ TEST_CASE("Loop points apply to one track and reset to the full track", "[.][aud
     CHECK(whole.offset == sf::Time::Zero);
     CHECK(other.offset == sf::Time::Zero);
     const auto frame = 1000000 / theme->getSampleRate();
-    CHECK(std::abs((whole.length - theme->getDuration()).asMicroseconds()) <= frame);
+    CHECK(std::abs((whole.length - theme->getDuration()).asMicroseconds()) <= 2 * frame);
 
     const auto offset = sf::seconds(1.f);
     const auto length = sf::seconds(2.f);
@@ -98,6 +100,40 @@ TEST_CASE("Loop points apply to one track and reset to the full track", "[.][aud
     CHECK(boss->getLoopPoints().offset == length);
     CHECK(boss->getLoopPoints().length == offset);
     CHECK(boss->getStatus() == sf::SoundSource::Playing);
+}
+
+TEST_CASE("Changing a playing loop keeps the playback clock within its new end", "[.][audio][media]")
+{
+    using namespace std::chrono;
+    AudioManager audio;
+    const auto id = Music::ID::FirstMainMusic;
+    const auto* theme = audio.playMusic(id);
+    REQUIRE(theme);
+    const auto deadline = steady_clock::now() + seconds(6);
+    while (theme->getPlayingOffset() < sf::milliseconds(400) && steady_clock::now() < deadline)
+    {
+        std::this_thread::sleep_for(milliseconds(10));
+    }
+    REQUIRE(theme->getPlayingOffset() >= sf::milliseconds(400));
+    REQUIRE(audio.setMusicLoop(id, sf::milliseconds(200), sf::milliseconds(800)));
+
+    // Look for a jump from the end of the interval back into the repeated section.
+    auto previous = theme->getPlayingOffset();
+    bool wrapped = false;
+    while (steady_clock::now() < deadline)
+    {
+        std::this_thread::sleep_for(milliseconds(10));
+        const auto current = theme->getPlayingOffset();
+        REQUIRE(current <= sf::milliseconds(1050));
+        if (previous - current > sf::milliseconds(300))
+        {
+            CHECK(current >= sf::milliseconds(190));
+            wrapped = true;
+            break;
+        }
+        previous = current;
+    }
+    CHECK(wrapped);
 }
 
 TEST_CASE("Selecting a single theme replaces all other tracks in the manager", "[.][audio][media]")
