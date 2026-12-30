@@ -1349,18 +1349,25 @@ class ReplayTests(unittest.TestCase):
         self.assertGreater(float(hit["golem"].split(",")[1]) + 70, float(hit["x"]))
 
     def test_king_attacks_and_resets_outside_the_arena_on_retry(self):
-        script = self.root / "king.input"
-        script.write_text("timle.input 1 42\n2 - -\n1 - P\n1 - Return\n1 - Down,Return\n"
-                          "1050 - -\n")
-        run = self.play("king", "--play", script, "--scene", "3:at:12864,1490")
+        run = self.play("king", "--play", SCRIPTS / "king-retry.input", "--scene", "3:at:12864,1490")
         self.assertEqual(state(run, 2)["dialog"], "31")
         self.assertEqual(state(run, 3)["scenes"], "/Game/Dialog/Pause")
         self.assertEqual(state(run, 4)["scenes"], "/Game/Dialog")
         self.assertLess(int(state(run, 350)["hp"]), 1000)
-        retry = state(run, 1055)
+        retry = state(run, 1005)
         self.assertEqual((retry["lives"], retry["kingDefeated"]), ("2", "0"))
         self.assertEqual((retry["x"], retry["y"]), ("12968", "1490"))
         self.assertEqual(retry["golem"], "400,12656,1460,0")
+
+        second = state(run, 1736)
+        self.assertTrue(0 < int(second["golem"].split(",")[0]) < 400)
+        won = state(run, 1998)
+        self.assertEqual((won["lives"], won["kingDefeated"], won["dialog"]), ("2", "1", "32"))
+        # The same hero reaches the terrace after defeating the king but lacks the rune.
+        terrace = state(run, 2809)
+        self.assertIn("6388", terrace["contacts"].split(","))
+        self.assertEqual((terrace["kingDefeated"], terrace["rune"], terrace["end"]), ("1", "0", "0"))
+        self.assertEqual((terrace["scenes"], terrace["lives"]), ("/Game", "2"))
 
     def test_king_takes_arrow_damage_and_the_exit_still_needs_the_rune(self):
         script = self.root / "fight.input"
