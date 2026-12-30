@@ -345,6 +345,17 @@ class ReplayTests(unittest.TestCase):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
 
+    def assert_floor_visible(self, capture, center):
+        from PIL import Image
+
+        # Inspect the same 48 by 16 world pixels below floor 751 in both views.
+        with Image.open(capture) as picture:
+            self.assertEqual(picture.size, (1280, 720))
+            left = (200 - center + 320) * 2
+            floor = picture.crop((left, 444, left + 96, 476)).convert("RGB")
+            self.assertTrue(any(low != high for low, high in floor.getextrema()),
+                            f"No floor texture at camera x={center} in {capture}")
+
     def test_left_camera_limit(self):
         script = self.root / "edge.input"
         script.write_text("timle.input 1 42\n5 - -\n")
@@ -354,7 +365,7 @@ class ReplayTests(unittest.TestCase):
             frame = state(run, 4)
             self.assertIn("751", frame["contacts"].split(","))
             self.assertEqual(frame["camera"], f"{center},3105")
-            self.assertTrue((run / "frame-4.png").is_file())
+            self.assert_floor_visible(run / "frame-4.png", center)
 
     def test_third_level_stairs_work_in_both_directions(self):
         for start, direction, ticks, top_x, top_y, steps in (

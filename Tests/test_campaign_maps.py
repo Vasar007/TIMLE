@@ -77,6 +77,10 @@ def validate_map(root, directory):
         raise ValueError("The map needs layers and at least one tile in the sheet")
     for layer in layers:
         validate_layer(layer, grid, first, count)
+    validate_rotations(root)
+
+
+def validate_rotations(root):
     for obj in root.findall("./objectgroup/object[@rotation]"):
         angle = float(obj.attrib["rotation"])
         if angle and (obj.get("name") != "solid" or abs(angle) != 180):
@@ -126,18 +130,20 @@ class CampaignMaps(unittest.TestCase):
               </layer>
             </map>""")
         validate_map(root, LEVELS)
+        root.find("layer/data")[1].set("gid", "7566")
+        with self.assertRaisesRegex(ValueError, "invalid tile"):
+            validate_map(root, LEVELS)
+
+    def test_only_solid_rectangles_can_make_a_half_turn(self):
+        root = ET.Element("map")
         group = ET.SubElement(root, "objectgroup")
         obj = ET.SubElement(group, "object", name="solid", id="1", rotation="180")
-        validate_map(root, LEVELS)
+        validate_rotations(root)
         for name, angle in (("solid", "90"), ("death", "180")):
             obj.set("name", name)
             obj.set("rotation", angle)
             with self.assertRaisesRegex(ValueError, "unsupported rotation"):
-                validate_map(root, LEVELS)
-        root.remove(group)
-        root.find("layer/data")[1].set("gid", "7566")
-        with self.assertRaisesRegex(ValueError, "invalid tile"):
-            validate_map(root, LEVELS)
+                validate_rotations(root)
 
     def test_damaged_layers_are_rejected(self):
         layer = ET.fromstring("""

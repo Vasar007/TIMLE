@@ -24,13 +24,14 @@ ctest --test-dir out/developer-build -C Release --no-tests=error --output-on-fai
 cmake --install out/developer-build --config Release --prefix out/developer-game
 ```
 
-On Linux, install Python 3 and the virtual display packages in the
+On Linux, install Python 3, Pillow and the virtual display packages in the
 [build instructions](../README.md#build-and-test). Run the test from the
 repository root. It uses `xdotool` to send keys to a private Xvfb display.
 Test discovery skips these tests without a client.
 
 ```sh
-LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a python3 -B Tests/test_replay.py \
+sudo apt-get install python3-pil
+LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a /usr/bin/python3 -B Tests/test_replay.py \
   out/developer-game/TIMLE
 ```
 
