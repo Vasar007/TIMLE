@@ -815,6 +815,48 @@ class ReplayTests(unittest.TestCase):
                 actors = state(run, tick)["actors"]
                 self.assertEqual(len(re.findall(pattern, actors)), old_count + 1, (kind, tick))
 
+    def test_arrow_hits_the_squad_in_either_spawn_order(self):
+        for name, summon, shot, impact, moves in (
+                ("early", 40, 35, 46, ((1, "Left,Space"), (37, "Left"), (40, "-"))),
+                ("late", 4, 46, 58, ((11, "Left"), (1, "Left,Space"), (70, "-")))):
+            with self.subTest(name=name):
+                run = self.play_moves(name, "1:at:8867,1234", *moves)
+                self.assertIn("8@8795,1237:75,", state(run, summon)["actors"])
+                self.assertIn("15@", state(run, shot)["actors"])
+                # Only the moving reinforcement takes a hit. The other dwarf is asleep.
+                for tick in (impact - 1, impact, impact + 1, 61):
+                    actors = state(run, tick)["actors"]
+                    self.assertIn("8@8780,1237:75,", actors)
+                    health = re.findall(r"(?:^|,)8@[0-9.]+,1237:(\d+)(?=,)", actors)
+                    self.assertCountEqual(health, ["75", "75" if tick < impact else "50"])
+                self.assertNotIn("15@", state(run, impact + 1)["actors"])
+
+    def test_arrow_hits_the_summoned_archer_from_the_left(self):
+        run = self.play_moves("right", "1:at:8729,1202", (50, "Right"), (1, "Right,Space"),
+                              (37, "Right"), (40, "-"))
+        # The shot leaves the bow six ticks before the commander calls the squad.
+        shot = state(run, 85)["actors"]
+        self.assertIn("15@", shot)
+        self.assertNotIn("9@8855,1237:", shot)
+        self.assertIn("9@8855,1237:75,", state(run, 91)["actors"])
+        self.assertIn("9@8855,1237:50,", state(run, 96)["actors"])
+        self.assertNotIn("15@", state(run, 97)["actors"])
+
+    def test_one_arrow_hits_only_one_member_of_an_overlapping_patrol(self):
+        run = self.play_moves("patrol", "3:at:2850,2818", (373, "-"), (1, "Right,Space"), (65, "-"))
+        # The two dwarves and their commander share a patrol on the mountain.
+        for tick in (411, 412, 413, 441):
+            actors = state(run, tick)["actors"]
+            group = re.findall(r"(?:^|,)(8|10)@([0-9.]+),2821:(\d+)(?=,)", actors)
+            self.assertCountEqual([kind for kind, _, _ in group], ["8", "8", "10"])
+            if tick == 411:
+                self.assertIn("15@", actors)
+                self.assertEqual(len({x for _, x, _ in group}), 1)
+            if tick == 413:
+                self.assertNotIn("15@", actors)
+            health = sum(int(hp) for _, _, hp in group)
+            self.assertEqual(health, 250 if tick == 411 else 225, tick)
+
     def floor_pixels(self, capture, center):
         from PIL import Image
 

@@ -1577,6 +1577,11 @@ void World::handleCollisions(const float dt)
                     // Next create two more dwarves conventional type, if aggroes dwarven commander.
                     if (!(*it)->mIsSpawn)
                     {
+                        // Keep the new targets before arrows already in flight.
+                        const auto arrow = std::find_if(it, _entities.end(), [](const auto& actor)
+                        {
+                            return actor->mTypeID == Type::ID::AlliedBullet;
+                        });
                         if (_playerHero->dx >= 0.f)
                         {
                             std::unique_ptr<Entity> first_dwarf = std::make_unique<Dwarf>(
@@ -1585,7 +1590,7 @@ void World::handleCollisions(const float dt)
                                 (*it)->type, Dwarf::DwarfType::Dwarf
                             );
                             first_dwarf->mIsStarted = true;
-                            _entities.emplace_back(std::move(first_dwarf));
+                            _entities.insert(arrow, std::move(first_dwarf));
 
                             std::unique_ptr<Entity> second_dwarf = std::make_unique<Dwarf>(
                                 Type::ID::DwarfArcher, _textures, _fonts, *_level,
@@ -1596,7 +1601,7 @@ void World::handleCollisions(const float dt)
                             second_dwarf->mIsEnabling = false;
                             second_dwarf->dx *= -1.f;
                             second_dwarf->mSprite.scale(-1.f, 1.f);
-                            _entities.emplace_back(std::move(second_dwarf));
+                            _entities.insert(arrow, std::move(second_dwarf));
                         }
                         else
                         {
@@ -1607,7 +1612,7 @@ void World::handleCollisions(const float dt)
                             first_dwarf->mIsStarted = true;
                             first_dwarf->dx *= -1.f;
                             first_dwarf->mSprite.scale(-1.f, 1.f);
-                            _entities.emplace_back(std::move(first_dwarf));
+                            _entities.insert(arrow, std::move(first_dwarf));
 
                             std::unique_ptr<Entity> second_dwarf = std::make_unique<Dwarf>(
                                 Type::ID::DwarfArcher, _textures, _fonts, *_level,
@@ -1615,7 +1620,7 @@ void World::handleCollisions(const float dt)
                                 (*it)->type, Dwarf::DwarfType::DwarvenArcher);
                             second_dwarf->mIsStarted = true;
                             second_dwarf->mIsEnabling = false;
-                            _entities.emplace_back(std::move(second_dwarf));
+                            _entities.insert(arrow, std::move(second_dwarf));
                         }
                         (*it)->mIsSpawn = true;
                     }
@@ -1797,6 +1802,11 @@ void World::handleCollisions(const float dt)
         const int beforeImpact = (*it)->mHitpoints;
         for (auto it2 = it; it2 != _entities.end(); ++it2)
         {
+            if ((*it2)->mTypeID == Type::ID::AlliedBullet && !(*it2)->mLife)
+            {
+                continue;
+            }
+
             // This must be different objects.
             if (*it != *it2)
             {
