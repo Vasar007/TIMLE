@@ -548,9 +548,9 @@ class ReplayTests(unittest.TestCase):
 
     def test_a_retreat_cancels_the_golem_fight_until_reentry(self):
         script = self.root / "outside.input"
-        script.write_text("timle.input 1 42\n2 - -\n1 Left,Up -\n15 Left -\n14 Right -\n112 - -\n" +
-                          "1 - Return\n1 - -\n" * 9 + "1 Left -\n1250 Space -\n300 - -\n"
-                          "1 Left,Up -\n70 Left -\n150 - -\n")
+        retreat = ("timle.input 1 42\n2 - -\n1 Left,Up -\n15 Left -\n14 Right -\n112 - -\n" +
+                   "1 - Return\n1 - -\n" * 9 + "1 Left -\n")
+        script.write_text(retreat + "1250 Space -\n300 - -\n1 Left,Up -\n70 Left -\n150 - -\n")
         run = self.play("outside", "--play", script, "--scene", "1:at:8870,2434")
         self.assertEqual(state(run, 18)["quests"][3], "1")
         outside = state(run, 112)
@@ -561,6 +561,19 @@ class ReplayTests(unittest.TestCase):
         health, _, _, active = state(run, 1400)["golem"].split(",")
         self.assertEqual((health, active), ("400", "0"))
         self.assertEqual(state(run, 1900)["quests"][3:5], "10")
+
+        # Start a second fight while the arrow from outside is still in flight.
+        quick = self.root / "quick.input"
+        quick.write_text(retreat + "1 Space -\n79 - -\n1 Left,Up -\n16 Left -\n12 Right -\n350 - -\n")
+        second = self.play("quick", "--play", quick, "--scene", "1:at:8870,2434")
+        self.assertIn("15@", state(second, 225)["actors"])
+        self.assertEqual(state(second, 260)["quests"][3], "1")
+        self.assertEqual(state(second, 262)["golem"].split(",")[0], "400")
+
+    def test_a_fatal_gate_hit_during_the_fight_is_not_a_retreat(self):
+        run = self.play_moves("crush", "1:at:8870,2434", (1, "Left,Up"), (16, "Left"), (350, "-"))
+        self.assertEqual(state(run, 70)["hp"], "0")
+        self.assertEqual(state(run, 262)["scenes"], "/Game/GameOver")
 
     def test_jump_below_the_golem_entrance_leaves_it_open(self):
         run = self.play_moves("lower", "1:at:8818,2722", (12, "Right,Up"), (28, "Up"),

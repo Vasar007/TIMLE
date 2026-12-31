@@ -13,6 +13,7 @@ class Bullet final : public Projectile
         float mDistance;
 
         bool  mIsMouse;
+        bool  mCanHitBoss = false;
     
     
     public:

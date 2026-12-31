@@ -160,12 +160,13 @@ void World::update(sf::Time dt)
     else if (_playerHero->mIsShooting)
     {
         _playerHero->mIsShooting = false;
-        // If shot, it appears the bullet, pass the enum as an int.
-        _entities.emplace_back(std::make_unique<Bullet>(
-            Type::ID::AlliedBullet, _textures, _fonts, *_level, 
-            _playerHero->x + (_playerHero->mWidth / 2.f), 
-            _playerHero->y + 6.f, 7, 7, static_cast<int>(_playerHero->mState))
-        );
+        auto arrow = std::make_unique<Bullet>(
+            Type::ID::AlliedBullet, _textures, _fonts, *_level,
+            _playerHero->x + (_playerHero->mWidth / 2.f),
+            _playerHero->y + 6.f, 7, 7, static_cast<int>(_playerHero->mState));
+        // A shot from outside can arrive just after the next arena entry.
+        arrow->mCanHitBoss = _currentLevelNumber != 1 || _playerInfo.isFigthWithBoss();
+        _entities.emplace_back(std::move(arrow));
         if (_playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
         {
             _entities.back()->mDamage += 10;
@@ -1269,7 +1270,11 @@ void World::handleCollisions(const float dt)
                 (gate.mMapId == PlayerInfo::GolemEntrance && playerRect.left >= gate.x + gate.mWidth))
             {
                 gate.raise();
-                _worldContext.cancelArenaEntry(gate.mMapId, _playerInfo, _audioManager);
+                // A fatal gate hit can push the body back outside.
+                if (_playerHero->mHitpoints > 0)
+                {
+                    _worldContext.cancelArenaEntry(gate.mMapId, _playerInfo, _audioManager);
+                }
             }
         }
         else if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
@@ -1411,7 +1416,8 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        if ((*it)->mTypeID == Type::ID::AlliedBullet && (*it)->mLife)
+        if ((*it)->mTypeID == Type::ID::AlliedBullet && (*it)->mLife &&
+            static_cast<const Bullet&>(**it).mCanHitBoss)
         {
             _worldContext.handleCollisions(**it);
         }
