@@ -160,12 +160,13 @@ void World::update(sf::Time dt)
     else if (_playerHero->mIsShooting)
     {
         _playerHero->mIsShooting = false;
-        // If shot, it appears the bullet, pass the enum as an int.
-        _entities.emplace_back(std::make_unique<Bullet>(
-            Type::ID::AlliedBullet, _textures, _fonts, *_level, 
-            _playerHero->x + (_playerHero->mWidth / 2.f), 
-            _playerHero->y + 6.f, 7, 7, static_cast<int>(_playerHero->mState))
-        );
+        auto arrow = std::make_unique<Bullet>(
+            Type::ID::AlliedBullet, _textures, _fonts, *_level,
+            _playerHero->x + (_playerHero->mWidth / 2.f),
+            _playerHero->y + 6.f, 7, 7, static_cast<int>(_playerHero->mState));
+        // A shot from outside can arrive just after the next arena entry.
+        arrow->mCanHitBoss = _currentLevelNumber != 1 || _playerInfo.isFigthWithBoss();
+        _entities.emplace_back(std::move(arrow));
         if (_playerInfo.mQuests.at(PlayerInfo::Quest::GolemRune))
         {
             _entities.back()->mDamage += 10;
@@ -985,7 +986,7 @@ void World::addObjects()
         auto gate = std::make_unique<Gate>(Type::ID::ClosingGate, _textures, _fonts, *_level,
                                            object.rect.left, object.rect.top, 16, object.type);
         gate->mMapId = object.id;
-        if (_currentLevelNumber == 1 && object.id == 678 && _playerHero->mHasTeleported)
+        if (_currentLevelNumber == 1 && object.id == PlayerInfo::GolemEntrance && _playerHero->mHasTeleported)
         {
             gate->close();
             gate->y = gate->mWaySizeDown;
@@ -1260,7 +1261,23 @@ void World::handleCollisions(const float dt)
     std::vector<Enemy*> wounded;
     for (auto it = _entities.begin(); it != _entities.end(); ++it)
     {
-        if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
+        if (_currentLevelNumber == 1 && (*it)->mTypeID == Type::ID::ClosingGate &&
+            (*it)->mIsAttacked && !(*it)->mIsSpawn)
+        {
+            // The two arenas have opposite entrances. A retreat cancels a falling gate.
+            auto& gate = static_cast<Gate&>(**it);
+            if ((gate.mMapId == PlayerInfo::ShadowEntrance && playerRect.left + playerRect.width <= gate.x) ||
+                (gate.mMapId == PlayerInfo::GolemEntrance && playerRect.left >= gate.x + gate.mWidth))
+            {
+                gate.raise();
+                // A fatal gate hit can push the body back outside.
+                if (_playerHero->mHitpoints > 0)
+                {
+                    _worldContext.cancelArenaEntry(gate.mMapId, _playerInfo, _audioManager);
+                }
+            }
+        }
+        else if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
         {
             auto& gate = static_cast<Gate&>(**it);
             // The hero can turn back under a gate before it reaches the floor.
@@ -1366,24 +1383,15 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        /// Closing the gates.
-        if (_currentLevelNumber != 2 && (*it)->mTypeID == Type::ID::ClosingGate && !(*it)->mIsAttacked)
+        if (_currentLevelNumber == 1 && (*it)->mTypeID == Type::ID::ClosingGate &&
+            !(*it)->mIsAttacked && _playerHero->mLife)
         {
-            sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth), 
-                                     static_cast<float>((*it)->mHeight));
-
-            size_t distance = 0;
-            while (distance < 10)
+            auto& gate = static_cast<Gate&>(**it);
+            auto doorway = gate.getRect();
+            doorway.top = gate.mWaySizeDown;
+            if (doorway.intersects(playerRect))
             {
-                if (findPlayer.intersects(playerRect) && _playerHero->mLife)
-                {
-                    (*it)->mIsAttacked = true;
-                    break;
-                }
-
-                findPlayer.top += 30.f;
-
-                ++distance;
+                gate.close();
             }
         }
 
@@ -1408,7 +1416,8 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        if ((*it)->mTypeID == Type::ID::AlliedBullet && (*it)->mLife)
+        if ((*it)->mTypeID == Type::ID::AlliedBullet && (*it)->mLife &&
+            static_cast<const Bullet&>(**it).mCanHitBoss)
         {
             _worldContext.handleCollisions(**it);
         }

@@ -67,6 +67,23 @@ TEST_CASE("A retry spends one life and uses the latest checkpoint")
     CHECK(player.mLastSavePoint.y == 1184.f);
 }
 
+TEST_CASE("The cleared Shadow arena takes precedence over the golem checkpoint on a retry")
+{
+    PlayerInfo player;
+    using Quest = PlayerInfo::Quest;
+    player.mQuests.at(Quest::FightGolemDark) = true;
+    player.mQuests.at(Quest::KillGolemDark) = true;
+    player.mQuests.at(Quest::FightShadow) = true;
+    player.mQuests.at(Quest::KillShadow) = true;
+    player.mLastSavePoint = PlayerInfo::AfterGolem;
+    player.ressurectPlayer();
+    CHECK(player.mCanRessurect);
+    CHECK(player.mLivesCount == 2);
+    CHECK(player.mLastSavePoint.x >= 11936.f);
+    CHECK(player.mLastSavePoint.x < 12464.f);
+    CHECK(player.mLastSavePoint.y == 1170.f);
+}
+
 TEST_CASE("Only the pedestal after the dark golem gives the first rune in the valley")
 {
     using Quest = PlayerInfo::Quest;

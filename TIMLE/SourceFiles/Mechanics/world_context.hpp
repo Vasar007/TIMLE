@@ -115,6 +115,7 @@ class WorldContext final
         void processGolemDarkEvents(sf::View& view, std::list<std::unique_ptr<Entity>>& entities);
 
         void processMainEvents(PlayerInfo& playerInfo, AudioManager& audioManager);
+        void cancelArenaEntry(int gateId, PlayerInfo& player, AudioManager& audio);
 
         void handleCollisions(Entity& entity);
 

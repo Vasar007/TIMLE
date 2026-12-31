@@ -522,6 +522,96 @@ class ReplayTests(unittest.TestCase):
         run = self.play("restart", "--record", "42", drive=restart, cwd=root)
         self.play("repeat", "--replay", run)
 
+    def test_shadow_entrance_allows_a_second_approach(self):
+        for steps, triggered in ((10, "0"), (22, "1")):
+            with self.subTest(steps=steps):
+                run = self.play_moves(f"turn-{steps}", "1:at:11890,1170",
+                                      (steps, "Right"), (steps, "Left"), (112, "-"), (180, "Right"))
+                outside = state(run, 112)
+                self.assertEqual(state(run, steps + 2)["quests"][5], triggered)
+                self.assertEqual(outside["quests"][5], "0")
+                self.assertLess(float(outside["x"]), 11900)
+                self.assertIn("23@11920,1040:100,", outside["actors"])
+                inside = state(run, 220)
+                self.assertGreater(float(inside["x"]), 11936)
+                self.assertEqual(inside["quests"][5], "1")
+                self.assertIn("23@11920,1120.", state(run, 290)["actors"])
+
+    def test_golem_entrance_allows_a_second_approach(self):
+        run = self.play_moves("cavern", "1:at:8870,2434", (1, "Left,Up"), (10, "Left"),
+                              (12, "Right"), (112, "-"), (1, "Left,Up"), (180, "Left"))
+        outside = state(run, 112)
+        self.assertGreater(float(outside["x"]), 8864)
+        self.assertIn("23@8848,2288:100,", outside["actors"])
+        self.assertLess(float(state(run, 184)["x"]), 8848)
+        self.assertIn("23@8848,2368.", state(run, 290)["actors"])
+
+    def test_a_retreat_cancels_the_golem_fight_until_reentry(self):
+        script = self.root / "outside.input"
+        retreat = ("timle.input 1 42\n2 - -\n1 Left,Up -\n15 Left -\n14 Right -\n112 - -\n" +
+                   "1 - Return\n1 - -\n" * 9 + "1 Left -\n")
+        script.write_text(retreat + "1250 Space -\n300 - -\n1 Left,Up -\n70 Left -\n150 - -\n")
+        run = self.play("outside", "--play", script, "--scene", "1:at:8870,2434")
+        self.assertEqual(state(run, 18)["quests"][3], "1")
+        outside = state(run, 112)
+        self.assertGreater(float(outside["x"]), 8864)
+        self.assertEqual(outside["quests"][3], "0")
+        # A long volley from outside used to kill the boss without costing any health.
+        self.assertIn("15@", state(run, 225)["actors"])
+        health, _, _, active = state(run, 1400)["golem"].split(",")
+        self.assertEqual((health, active), ("400", "0"))
+        self.assertEqual(state(run, 1900)["quests"][3:5], "10")
+
+        # Start a second fight while the arrow from outside is still in flight.
+        quick = self.root / "quick.input"
+        quick.write_text(retreat + "1 Space -\n79 - -\n1 Left,Up -\n16 Left -\n12 Right -\n350 - -\n")
+        second = self.play("quick", "--play", quick, "--scene", "1:at:8870,2434")
+        self.assertIn("15@", state(second, 225)["actors"])
+        self.assertEqual(state(second, 260)["quests"][3], "1")
+        self.assertEqual(state(second, 262)["golem"].split(",")[0], "400")
+
+    def test_a_fatal_gate_hit_during_the_fight_is_not_a_retreat(self):
+        run = self.play_moves("crush", "1:at:8870,2434", (1, "Left,Up"), (16, "Left"), (350, "-"))
+        self.assertEqual(state(run, 70)["hp"], "0")
+        self.assertEqual(state(run, 262)["scenes"], "/Game/GameOver")
+
+    def test_jump_below_the_golem_entrance_leaves_it_open(self):
+        run = self.play_moves("lower", "1:at:8818,2722", (12, "Right,Up"), (28, "Up"),
+                              (23, "Left"), (130, "-"))
+        jump = state(run, 42)
+        self.assertGreater(float(jump["y"]), 2448)
+        self.assertLess(float(jump["x"]), 8848)
+        self.assertGreater(float(jump["x"]) + 20, 8848)
+        self.assertIn("23@8848,2288:100,", state(run, 145)["actors"])
+
+    def test_falling_after_the_shadow_keeps_the_exit_reachable(self):
+        # Play from the title until the exit opens. Fall off the high platform twice.
+        lines = (SCRIPTS / "level-one.input").read_text().splitlines()
+        remaining = 11950
+        moves = [lines[0]]
+        for line in lines[1:]:
+            ticks, keys = line.split(" ", 1)
+            take = min(remaining, int(ticks))
+            moves.append(f"{take} {keys}")
+            remaining -= take
+            if not remaining:
+                break
+        self.assertEqual(remaining, 0)
+        script = self.root / "fall.input"
+        script.write_text("\n".join(moves) + "\n" +
+                          "32 Right,Up -\n35 - -\n28 Left -\n36 Left,Up -\n22 - -\n"
+                          "13 Left -\n20 - -\n23 Up -\n25 Right,Up -\n22 - -\n"
+                          "34 Right,Up -\n350 - -\n620 Right -\n")
+        run = self.play("fall", "--play", script)
+        self.assertEqual(state(run, 11881)["quests"][5:7], "11")
+        self.assertLessEqual(int(state(run, 12283)["hp"]), 0)
+        self.assertEqual(state(run, 12448)["retry"], "1")
+        retry = state(run, 12449)
+        self.assertGreaterEqual(float(retry["x"]), 11936)  # Inside the closed entrance.
+        self.assertLess(float(retry["x"]), 12464)  # Still before the exit gates.
+        self.assertEqual((retry["hp"], retry["lives"], retry["quests"][5:7]), ("1000", "1", "11"))
+        self.assertEqual(state(run, 13210)["level"], "2")
+
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 5068, 5069, 12253, 12638
         args = ("--expect-level", "2", "--capture", str(dungeon))

@@ -81,6 +81,7 @@ class Player final : public Entity
                     const float Y, const int width, const int height, 
                     PlayerInfo& playerInfo);
 
+        void cancelBossDelay() noexcept;
         void arriveAtDoor(float left, float top) noexcept;
         bool atGolemLanding() const;
         void update(const float dt) override;

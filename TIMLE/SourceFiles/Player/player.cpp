@@ -59,6 +59,14 @@ Player::Player(const Type::ID id, const TextureHolder& textures, const FontHolde
     mSprite.setScale(0.33f, 0.33f);
 }
 
+void Player::cancelBossDelay() noexcept
+{
+    _needFirstMainDelay = false;
+    _needFirstMiniDelay = false;
+    mIsStartedDelay = false;
+    mDelayTimer = 0.f;
+}
+
 void Player::doDelay(const float dt, bool& flag, bool& checker)
 {
     mDelayTimer += dt;
