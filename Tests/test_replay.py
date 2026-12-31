@@ -377,13 +377,7 @@ class ReplayTests(unittest.TestCase):
         self.assertTrue(filecmp.cmp(run / "trace.txt", repeat / "trace.txt", shallow=False))
 
     def test_console_rejects_bad_map(self):
-        root = self.linked_game()
-        path = root / "Levels/Level2.tmx"
-        damaged, count = re.subn(rb'<tile gid="\d+"', b'<tile gid="7566"', path.read_bytes(), count=1)
-        self.assertEqual(count, 1)
-        path.unlink()
-        with path.open("xb") as file:
-            file.write(damaged)
+        root = self.edited_map(2, rb'<tile gid="\d+"', b'<tile gid="7566"')
 
         def drive(process, output):
             _, submit, status = self.open_console(process, output)
@@ -400,6 +394,8 @@ class ReplayTests(unittest.TestCase):
             xdotool("key", "--delay", "100", "Escape", "Up", "Return")
 
         self.play("bad-map", drive=drive, cwd=root)
+        self.assertIn("Failed to build Levels/Level2.tmx. Unknown tile ID 7566",
+                      (self.root / "bad-map.stderr").read_text())
 
     def test_console_retry_after_game_over(self):
         run = self.root / "defaults"
@@ -506,17 +502,67 @@ class ReplayTests(unittest.TestCase):
                 self.play(Path(name).stem, "--play", SCRIPTS / "jump.input", cwd=root,
                           failure=f"TIMLE: Failed to load Media/{name}")
 
+    def edited_map(self, level, pattern, replacement):
+        root = self.linked_game()
+        path = root / f"Levels/Level{level}.tmx"
+        data, count = re.subn(pattern, replacement, path.read_bytes(), count=1)
+        self.assertEqual(count, 1, pattern)
+        path.unlink()
+        with path.open("xb") as file:
+            file.write(data)
+        return root
+
+    def test_named_object_property_preserves_play(self):
+        root = self.edited_map(1, rb'(<object id="502" name="end"[^>]*)/>',
+                               rb'\1><properties><property name="note" value="door"/>'
+                               rb'</properties></object>')
+        original = self.play("original", "--play", SCRIPTS / "jump.input")
+        edited = self.play("edited", "--play", SCRIPTS / "jump.input", cwd=root)
+        self.assertTrue(filecmp.cmp(original / "trace.txt", edited / "trace.txt", shallow=False))
+
     def test_map_load_errors_reach_the_caller(self):
-        for name, data, error in (("empty", b"", "Failed to load"),
-                                  ("wrong-root", b"<level/>", "Failed to build")):
+        for name, data, error in (
+                ("empty", b"", "Failed to load Levels/Level1.tmx. The file is empty"),
+                ("wrong-root", b"<level/>", "Failed to build Levels/Level1.tmx. Expected a map root")):
             with self.subTest(name=name):
                 root = self.linked_game()
                 path = root / "Levels/Level1.tmx"
                 path.unlink()
                 with path.open("xb") as file:
                     file.write(data)
+                self.play(name, "--play", SCRIPTS / "jump.input", cwd=root, failure=f"TIMLE: {error}")
+
+    def test_incomplete_or_unsupported_map_data(self):
+        tile = rb'<tile gid="\d+"/>'
+        cases = (
+            ("tileset", rb'(?s)<tileset .*?</tileset>', b'', "Missing tileset"),
+            ("image", rb'<image [^>]+/>', b'', "Missing image"),
+            ("zero-width", rb'tilewidth="16"', b'tilewidth="0"', "Invalid map tilewidth"),
+            ("layer-size", rb'(<layer [^>]*width=)"\d+"', rb'\1"1"', "Layer dimensions"),
+            ("short", tile, b'', "Too few tiles"),
+            ("long", rb'</data>', b'<tile gid="1"/></data>', "Too many tiles"),
+            ("flipped", tile, b'<tile gid="2147483649"/>', "Unsupported tile flags"),
+            ("unknown", tile, b'<tile gid="7566"/>', "Unknown tile ID 7566"),
+            ("id", rb'<object id="502" name="end"', b'<object name="end"', "Missing object id"),
+            ("size", rb'(<object id="502" [^>]+) width="[^"]+" height="[^"]+"', rb'\1',
+             "Object 502 needs width and height"),
+        )
+        for name, pattern, replacement, reason in cases:
+            with self.subTest(name=name):
+                root = self.edited_map(1, pattern, replacement)
                 self.play(name, "--play", SCRIPTS / "jump.input", cwd=root,
-                          failure=f"TIMLE: {error} Levels/Level1.tmx")
+                          failure=f"TIMLE: Failed to build Levels/Level1.tmx. {reason}")
+
+    def test_doors_need_one_destination(self):
+        door = rb'(<object id=")3988(" name="door"[^>]+/>)'
+        for name, replacement, reason in (
+                ("single", b'', "Door type 1 has 1 door"),
+                ("ambiguous", rb'\g<0>\g<1>4319\2', "Door type 1 has 3 doors"),
+                ("same-id", rb'\g<1>3987\2', "Door type 1 needs two distinct IDs")):
+            with self.subTest(name=name):
+                root = self.edited_map(2, door, replacement)
+                self.play(name, "--play", SCRIPTS / "door.input", "--scene", "2:object:3987",
+                          cwd=root, failure=f"TIMLE: Failed to build Levels/Level2.tmx. {reason}")
 
     def test_play_again_reuses_textures_and_sound(self):
         root = self.linked_game()
