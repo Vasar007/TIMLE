@@ -103,8 +103,8 @@ struct TeleportPoint
  */
 struct EntityData
 {
-    std::size_t            mHitpoints{};
-    std::size_t            mDamage{};
+    int                    mHitpoints{};
+    int                    mDamage{};
     float                  mSpeed{};
     Textures::ID           mTexture;
     sf::Time               mFireInterval;
@@ -120,8 +120,8 @@ struct EntityData
  */
 struct ShadowData
 {
-    std::size_t                mHitpoints{};
-    std::size_t                mDamage{};
+    int                        mHitpoints{};
+    int                        mDamage{};
     float                      mSpeed{};
     Textures::ID               mTexture;
     sf::Time                   mTimeInterval;
@@ -133,8 +133,8 @@ struct ShadowData
  */
 struct GolemDarkData
 {
-    std::size_t  mHitpoints{};
-    std::size_t  mDamage{};
+    int          mHitpoints{};
+    int          mDamage{};
     float        mSpeed{};
     Textures::ID mTexture;
     sf::Time     mTimeInterval;
@@ -145,7 +145,7 @@ struct GolemDarkData
  */
 struct ProjectileData
 {
-    std::size_t  mDamage;
+    int          mDamage;
     float        mSpeed;
     Textures::ID mTexture;
 };

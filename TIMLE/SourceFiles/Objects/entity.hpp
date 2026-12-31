@@ -42,7 +42,7 @@ class Entity
         float                mBodyHeight;
 
         int                 mHitpoints;
-        std::size_t         mDamage;
+        int                 mDamage;
 
         bool                mLife;
         bool                mIsMove;
@@ -72,7 +72,7 @@ class Entity
     public:
                      Entity(const Type::ID id, const float X, const float Y, const int width,
                             const int height, const float speed, const int hitpoints,
-                            const  std::size_t damage, std::string type = "0",
+                            const int damage, std::string type = "0",
                             const FuncCalcBodyRect& calcBodyRect = nullptr);
 
         virtual      ~Entity() = default;

@@ -58,8 +58,10 @@ else()
 endif()
 
 add_subdirectory(TIMLE)
+set_property(TARGET timle_core TIMLE PROPERTY COMPILE_WARNING_AS_ERROR ON)
 if(BUILD_TESTING)
     add_subdirectory(Tests)
+    set_property(TARGET timle_tests PROPERTY COMPILE_WARNING_AS_ERROR ON)
 endif()
 
 install(TARGETS TIMLE RUNTIME DESTINATION .)

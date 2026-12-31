@@ -43,7 +43,7 @@ TEST_CASE("A patrol cannot cross a gap or climb through a ceiling or wall")
     const sf::FloatRect body(40, 50, 40, 30);
     std::vector<sf::FloatRect> ground{{0, 80, 80, 16}};
     CHECK_FALSE(reactions::nextFeet(body, 41, 80, 16, ground));
-    ground.emplace_back(81, 64, 50, 16);
+    ground.emplace_back(81.f, 64.f, 50.f, 16.f);
     CHECK_FALSE(reactions::nextFeet(body, 42, 80, 16, ground));
     CHECK_FALSE(reactions::nextFeet({41, 50, 40, 30}, 42, 80, 16, ground));
     ground.back().left = 80;

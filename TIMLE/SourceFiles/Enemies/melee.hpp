@@ -15,7 +15,7 @@ namespace melee
 
     inline int damage(const Player& hero, const Entity& attacker)
     {
-        return damage(static_cast<int>(attacker.mDamage), hero.mState,
+        return damage(attacker.mDamage, hero.mState,
                       hero.getCenter().x, attacker.getCenter().x);
     }
 }

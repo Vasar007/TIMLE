@@ -17,7 +17,6 @@
 ChanginState::ChanginState(StateStack& stack, Context context)
 : State(stack, context)
 , _textNumber(0)
-, _playerInfo(*context.mPlayerInfo)
 , _currentSettings(context.mCurrentSettings)
 {
     // Define some variables for convenience.

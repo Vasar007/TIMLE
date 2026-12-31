@@ -2049,7 +2049,7 @@ void World::handleCollisions(const float dt)
             missile->mTypeID == Type::ID::MagicArrow && _playerHero->mHitpoints > 0)
         {
 #ifdef TIMLE_DEVELOPER
-            _playerInfo.noteContact(*missile, static_cast<int>(missile->mDamage));
+            _playerInfo.noteContact(*missile, missile->mDamage);
 #endif
             _playerHero->mHitpoints -= missile->mDamage;
             missile->mLife = false;
@@ -2106,7 +2106,7 @@ void World::teleportPlayer(const Entity& soldier)
     }
     else
     {
-        _playerHero->mHitpoints -= static_cast<int>(soldier.mDamage);
+        _playerHero->mHitpoints -= soldier.mDamage;
     }
 }
 

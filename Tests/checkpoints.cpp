@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -407,5 +408,16 @@ TEST_CASE("Damage and incomplete writes never replace a playable checkpoint")
 TEST_CASE("Developer launches never select a player file")
 {
     CHECK(checkpoints::playerFile().empty());
+}
+#else
+TEST_CASE("The regular game saves in the player data folder")
+{
+    Slot slot;
+#ifdef _WIN32
+    REQUIRE(_wputenv_s(L"LOCALAPPDATA", slot.home.c_str()) == 0);
+#else
+    REQUIRE(setenv("XDG_DATA_HOME", slot.home.c_str(), 1) == 0);
+#endif
+    CHECK(checkpoints::playerFile() == slot.file);
 }
 #endif

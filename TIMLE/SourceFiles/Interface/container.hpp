@@ -57,7 +57,7 @@ class Container final : public Component
          * \brief           Change focus on the element with given parameter.
          * \param[in] index Number of the element that we select.
          */
-        void select(const std::size_t index);
+        void selectChild(const std::size_t index);
 
         /**
          * \brief Change focus on the next element in the list.
