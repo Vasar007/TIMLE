@@ -292,6 +292,32 @@ void WorldContext::processGolemDarkEvents(sf::View& view,
     }
 }
 
+void WorldContext::cancelArenaEntry(int gateId, PlayerInfo& player, AudioManager& audio)
+{
+    auto* hero = player.getPlayer();
+    if (gateId == PlayerInfo::ShadowEntrance && _shadowBoss.mIsActive && !_shadowBoss.mIsFinished)
+    {
+        _shadowBoss.mIsActive = false;
+        _shadowBoss.mShadow->mIsStarted = false;
+        hero->mHasStartedFirstMainBoss = false;
+        player.mQuests.at(PlayerInfo::Quest::FightShadow) = false;
+    }
+    else if (gateId == PlayerInfo::GolemEntrance && _golemBoss.mIsActive && !_golemBoss.mIsFinished)
+    {
+        _golemBoss.mIsActive = false;
+        _golemBoss.mGolem->mIsStarted = false;
+        hero->mHasStartedFirstMiniBoss = false;
+        player.mQuests.at(PlayerInfo::Quest::FightGolemDark) = false;
+    }
+    else
+    {
+        return;
+    }
+
+    hero->cancelBossDelay();
+    audio.setMusic(Music::ID::FirstMainMusic);
+}
+
 void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audioManager)
 {
     auto playerHero = playerInfo.getPlayer();

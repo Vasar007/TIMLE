@@ -1269,6 +1269,7 @@ void World::handleCollisions(const float dt)
                 (gate.mMapId == PlayerInfo::GolemEntrance && playerRect.left >= gate.x + gate.mWidth))
             {
                 gate.raise();
+                _worldContext.cancelArenaEntry(gate.mMapId, _playerInfo, _audioManager);
             }
         }
         else if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
@@ -1377,24 +1378,15 @@ void World::handleCollisions(const float dt)
             }
         }
 
-        /// Closing the gates.
-        if (_currentLevelNumber != 2 && (*it)->mTypeID == Type::ID::ClosingGate && !(*it)->mIsAttacked)
+        if (_currentLevelNumber == 1 && (*it)->mTypeID == Type::ID::ClosingGate &&
+            !(*it)->mIsAttacked && _playerHero->mLife)
         {
-            sf::FloatRect findPlayer((*it)->x, (*it)->y, static_cast<float>((*it)->mWidth), 
-                                     static_cast<float>((*it)->mHeight));
-
-            size_t distance = 0;
-            while (distance < 10)
+            auto& gate = static_cast<Gate&>(**it);
+            auto doorway = gate.getRect();
+            doorway.top = gate.mWaySizeDown;
+            if (doorway.intersects(playerRect))
             {
-                if (findPlayer.intersects(playerRect) && _playerHero->mLife)
-                {
-                    (*it)->mIsAttacked = true;
-                    break;
-                }
-
-                findPlayer.top += 30.f;
-
-                ++distance;
+                gate.close();
             }
         }
 

@@ -528,7 +528,8 @@ class ReplayTests(unittest.TestCase):
                 run = self.play_moves(f"turn-{steps}", "1:at:11890,1170",
                                       (steps, "Right"), (steps, "Left"), (112, "-"), (180, "Right"))
                 outside = state(run, 112)
-                self.assertEqual(outside["quests"][5], triggered)
+                self.assertEqual(state(run, steps + 2)["quests"][5], triggered)
+                self.assertEqual(outside["quests"][5], "0")
                 self.assertLess(float(outside["x"]), 11900)
                 self.assertIn("23@11920,1040:100,", outside["actors"])
                 inside = state(run, 220)
@@ -543,6 +544,32 @@ class ReplayTests(unittest.TestCase):
         self.assertGreater(float(outside["x"]), 8864)
         self.assertIn("23@8848,2288:100,", outside["actors"])
         self.assertLess(float(state(run, 184)["x"]), 8848)
+        self.assertIn("23@8848,2368.", state(run, 290)["actors"])
+
+    def test_a_retreat_cancels_the_golem_fight_until_reentry(self):
+        script = self.root / "outside.input"
+        script.write_text("timle.input 1 42\n2 - -\n1 Left,Up -\n15 Left -\n14 Right -\n112 - -\n" +
+                          "1 - Return\n1 - -\n" * 9 + "1 Left -\n1250 Space -\n300 - -\n"
+                          "1 Left,Up -\n70 Left -\n150 - -\n")
+        run = self.play("outside", "--play", script, "--scene", "1:at:8870,2434")
+        self.assertEqual(state(run, 18)["quests"][3], "1")
+        outside = state(run, 112)
+        self.assertGreater(float(outside["x"]), 8864)
+        self.assertEqual(outside["quests"][3], "0")
+        # A long volley from outside used to kill the boss without costing any health.
+        self.assertIn("15@", state(run, 225)["actors"])
+        health, _, _, active = state(run, 1400)["golem"].split(",")
+        self.assertEqual((health, active), ("400", "0"))
+        self.assertEqual(state(run, 1900)["quests"][3:5], "10")
+
+    def test_jump_below_the_golem_entrance_leaves_it_open(self):
+        run = self.play_moves("lower", "1:at:8818,2722", (12, "Right,Up"), (28, "Up"),
+                              (23, "Left"), (130, "-"))
+        jump = state(run, 42)
+        self.assertGreater(float(jump["y"]), 2448)
+        self.assertLess(float(jump["x"]), 8848)
+        self.assertGreater(float(jump["x"]) + 20, 8848)
+        self.assertIn("23@8848,2288:100,", state(run, 145)["actors"])
 
     def test_falling_after_the_shadow_keeps_the_exit_reachable(self):
         # Play from the title until the exit opens. Fall off the high platform twice.
