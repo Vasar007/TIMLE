@@ -12,6 +12,7 @@
 
 #include "Interface/level.hpp"
 #include "Mechanics/resource_holder.hpp"
+#include "Utils/utility.hpp"
 
 
 namespace
@@ -83,16 +84,16 @@ namespace
         return {
             [data, path]
             {
-                std::ifstream input(path, std::ios::binary | std::ios::ate);
+                std::ifstream input(utils::dataPath(path), std::ios::binary | std::ios::ate);
                 const auto size = input.tellg();
                 if (size <= 0)
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(path));
                 }
                 data->resize(static_cast<std::size_t>(size));
                 if (!input.seekg(0).read(data->data(), size))
                 {
-                    throw std::runtime_error(std::string("Failed to read ") + path);
+                    throw std::runtime_error(std::string("Failed to read ") + utils::dataPath(path));
                 }
             },
             [data, path, number, &destination]
@@ -103,7 +104,7 @@ namespace
                 std::string{}.swap(*data);
                 auto result = std::make_unique<level>();
                 if (document.Error() || !document.FirstChildElement("map") ||
-                    !result->load_from_document(document, "Levels/"))
+                    !result->load_from_document(document, utils::dataPath("Levels/")))
                 {
                     throw std::runtime_error(std::string("Failed to build ") + path);
                 }
@@ -119,9 +120,9 @@ namespace
         return {
             [image, file]
             {
-                if (!image->loadFromFile(file.path))
+                if (!image->loadFromFile(utils::dataPath(file.path)))
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + file.path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(file.path));
                 }
             },
             [image, file, &textures]
@@ -129,7 +130,7 @@ namespace
                 auto texture = std::make_unique<sf::Texture>();
                 if (!texture->loadFromImage(*image))
                 {
-                    throw std::runtime_error(std::string("Failed to upload ") + file.path);
+                    throw std::runtime_error(std::string("Failed to upload ") + utils::dataPath(file.path));
                 }
                 textures.insertResource(file.id, std::move(texture));
             }
@@ -151,16 +152,16 @@ namespace
             [data]
             {
                 sf::InputSoundFile input;
-                if (!input.openFromFile(path) || !input.getSampleCount())
+                if (!input.openFromFile(utils::dataPath(path)) || !input.getSampleCount())
                 {
-                    throw std::runtime_error(std::string("Failed to load ") + path);
+                    throw std::runtime_error(std::string("Failed to load ") + utils::dataPath(path));
                 }
                 data->channels = input.getChannelCount();
                 data->rate = input.getSampleRate();
                 data->samples.resize(input.getSampleCount());
                 if (input.read(data->samples.data(), data->samples.size()) != data->samples.size())
                 {
-                    throw std::runtime_error(std::string("Failed to read ") + path);
+                    throw std::runtime_error(std::string("Failed to read ") + utils::dataPath(path));
                 }
             },
             [data, &sounds]
@@ -169,7 +170,7 @@ namespace
                 if (!buffer->loadFromSamples(data->samples.data(), data->samples.size(),
                                              data->channels, data->rate))
                 {
-                    throw std::runtime_error(std::string("Failed to upload ") + path);
+                    throw std::runtime_error(std::string("Failed to upload ") + utils::dataPath(path));
                 }
                 sounds.insertResource(Sounds::ID::Bullet, std::move(buffer));
             }

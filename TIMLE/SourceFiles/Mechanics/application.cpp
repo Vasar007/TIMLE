@@ -42,9 +42,9 @@ Application::Application()
     const auto desktop = sf::VideoMode::getDesktopMode();
     _currentSettings.mDesktopSize = {desktop.width, desktop.height};
 
-    _fonts.load(Fonts::ID::Main,                 "Media/Other/Noto Serif.ttf");
+    _fonts.load(Fonts::ID::Main, utils::dataPath("Media/Other/Noto Serif.ttf"));
 
-    _textures.load(Textures::ID::TitleScreen,    "Media/Textures/Menu/Back.png");
+    _textures.load(Textures::ID::TitleScreen,    utils::dataPath("Media/Textures/Menu/Back.png"));
     const sf::IntRect rider(1086, 675, 240, 240);
     const auto& title = _textures.get(Textures::ID::TitleScreen);
     if (title.getSize().x >= static_cast<unsigned>(rider.left + rider.width) &&
@@ -55,12 +55,12 @@ Application::Application()
     }
     configureWindow();
 
-    _textures.load(Textures::ID::ButtonNormal,   "Media/Textures/Menu/ButtonNormal.png");
-    _textures.load(Textures::ID::ButtonSelected, "Media/Textures/Menu/ButtonSelected.png");
-    _textures.load(Textures::ID::ButtonPressed,  "Media/Textures/Menu/ButtonPressed.png");
-    _textures.load(Textures::ID::DialogBox,      "Media/Textures/Interface/DialogBox.png");
+    _textures.load(Textures::ID::ButtonNormal,   utils::dataPath("Media/Textures/Menu/ButtonNormal.png"));
+    _textures.load(Textures::ID::ButtonSelected, utils::dataPath("Media/Textures/Menu/ButtonSelected.png"));
+    _textures.load(Textures::ID::ButtonPressed,  utils::dataPath("Media/Textures/Menu/ButtonPressed.png"));
+    _textures.load(Textures::ID::DialogBox,      utils::dataPath("Media/Textures/Interface/DialogBox.png"));
 
-    _sounds.load(Sounds::ID::ButtonCLick,        "Media/Sounds/MenuSelectionClick.wav");
+    _sounds.load(Sounds::ID::ButtonCLick, utils::dataPath("Media/Sounds/MenuSelectionClick.wav"));
 
     _statisticsText.setFont(_fonts.get(Fonts::ID::Main));
     _statisticsText.setPosition(5.f, 5.f);

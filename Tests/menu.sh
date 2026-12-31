@@ -4,6 +4,7 @@ set -euo pipefail
 
 icon_test="$(realpath "$(dirname "$0")/window_icon.py")"
 cd "${1:?pass the game install directory}"
+client=$PWD/TIMLE
 
 # The ordinary client reads the save on entry to the menu.
 export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
@@ -12,7 +13,7 @@ export HOME="$test_home" XDG_DATA_HOME="$test_home/data"
 trap 'rm -rf -- "$test_home"' EXIT
 
 start_game() {
-    timeout -k 2s 30s ./TIMLE &
+    timeout -k 2s 30s "$client" &
     game=$!
     trap 'kill "$game" 2>/dev/null || true; wait "$game" 2>/dev/null || true; rm -rf -- "$test_home"' EXIT
     window=$(timeout 15s xdotool search --sync --onlyvisible --classname '^TIMLE$')
@@ -59,10 +60,14 @@ click_at() {
     timeout 5s xdotool mousemove --window "$window" "$1" "$2" click 1
 }
 
+install_dir=$PWD
+mkdir "$test_home/empty"
+cd "$test_home/empty"
+echo "Start the installed game from an empty directory and choose Quit."
 start_game
-echo "Open the menu and choose Quit."
 timeout 5s xdotool key --window "$window" space Up Return
 wait_for_quit "the keyboard shortcut"
+cd "$install_dir"
 
 start_game
 echo "In the regular build the grave key leaves the title like any other key."

@@ -1,6 +1,7 @@
 ﻿#include <cassert>
 #include <cmath>
 #include <ctime>
+#include <filesystem>
 #include <limits>
 #include <random>
 #include <stdexcept>
@@ -11,12 +12,50 @@
 
 #include "Utils/utility.hpp"
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 
 namespace utils
 {
 
 namespace
 {
+    std::filesystem::path dataDirectory()
+    {
+        namespace fs = std::filesystem;
+        // Even a broken link selects the local data set for the whole run.
+        if (fs::exists(fs::symlink_status("Levels")) || fs::exists(fs::symlink_status("Media")))
+        {
+            return {};
+        }
+#ifdef _WIN32
+        std::wstring path(MAX_PATH, L'\0');
+        for (;;)
+        {
+            const auto size = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+            if (!size)
+            {
+                throw std::runtime_error("Cannot locate the TIMLE executable.");
+            }
+            if (size < path.size())
+            {
+                path.resize(size);
+                return fs::path(path).parent_path();
+            }
+            path.resize(path.size() * 2);
+        }
+#elif defined(__linux__)
+        return fs::read_symlink("/proc/self/exe").parent_path();
+#else
+        return {};
+#endif
+    }
+
     std::default_random_engine createRandomEngine()
     {
         const auto seed = static_cast<unsigned long>(std::time(nullptr));
@@ -24,6 +63,12 @@ namespace
     }
 
     auto RandomEngine = createRandomEngine();
+}
+
+std::string dataPath(const std::string& path)
+{
+    static const auto directory = dataDirectory();
+    return (directory / path).string();
 }
 
 std::string toString(const sf::Keyboard::Key key)

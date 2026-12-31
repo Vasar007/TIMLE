@@ -133,10 +133,10 @@ namespace
         std::ostringstream result;
         for (const auto* path : {"Levels/Level1.tmx", "Levels/Level2.tmx", "Levels/Level3.tmx"})
         {
-            std::ifstream file(path, std::ios::binary);
+            std::ifstream file(utils::dataPath(path), std::ios::binary);
             if (!file)
             {
-                throw std::runtime_error(std::string("Cannot open ") + path);
+                throw std::runtime_error(std::string("Cannot open ") + utils::dataPath(path));
             }
 
             // FNV-1a identifies the raw map bytes, including line endings.
