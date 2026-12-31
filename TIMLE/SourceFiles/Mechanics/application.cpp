@@ -41,11 +41,20 @@ Application::Application()
 {
     const auto desktop = sf::VideoMode::getDesktopMode();
     _currentSettings.mDesktopSize = {desktop.width, desktop.height};
-    configureWindow();
 
     _fonts.load(Fonts::ID::Main,                 "Media/Other/Noto Serif.ttf");
 
     _textures.load(Textures::ID::TitleScreen,    "Media/Textures/Menu/Back.png");
+    const sf::IntRect rider(1086, 675, 240, 240);
+    const auto& title = _textures.get(Textures::ID::TitleScreen);
+    if (title.getSize().x >= static_cast<unsigned>(rider.left + rider.width) &&
+        title.getSize().y >= static_cast<unsigned>(rider.top + rider.height))
+    {
+        _windowIcon.create(rider.width, rider.height);
+        _windowIcon.copy(title.copyToImage(), 0, 0, rider);
+    }
+    configureWindow();
+
     _textures.load(Textures::ID::ButtonNormal,   "Media/Textures/Menu/ButtonNormal.png");
     _textures.load(Textures::ID::ButtonSelected, "Media/Textures/Menu/ButtonSelected.png");
     _textures.load(Textures::ID::ButtonPressed,  "Media/Textures/Menu/ButtonPressed.png");
@@ -101,6 +110,11 @@ void Application::run()
 void Application::configureWindow()
 {
     _pressedKeys.reset();
+    const auto size = _windowIcon.getSize();
+    if (size.x && size.y)
+    {
+        _window.setIcon(size.x, size.y, _windowIcon.getPixelsPtr());
+    }
     _window.setKeyRepeatEnabled(false);
     _window.setVerticalSyncEnabled(_verticalSync);
     _window.setView(GUI::uiView(_window.getSize()));
