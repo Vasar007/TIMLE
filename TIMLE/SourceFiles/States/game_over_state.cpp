@@ -2,7 +2,6 @@
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Graphics/View.hpp>
 
-#include "Player/player.hpp"
 #include "Interface/layout.hpp"
 #include "Mechanics/resource_holder.hpp"
 #include "Mechanics/texts.hpp"
@@ -56,11 +55,6 @@ bool GameOverState::update(const sf::Time dt)
     {
         _opacity += 5;
     }
-
-    _playerInfo.getPlayer()->dx = 0.f;
-    _playerInfo.getPlayer()->dy = 0.f;
-    _playerInfo.getPlayer()->mState = Player::State::Right;
-    _playerInfo.getPlayer()->update(static_cast<float>(_elapsedTime.asMilliseconds()));
 
     if (_elapsedTime > sf::seconds(5))
     {
