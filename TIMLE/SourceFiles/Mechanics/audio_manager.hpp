@@ -1,102 +1,64 @@
 ﻿#pragma once
 
+#include <array>
+#include <cstdint>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
 #include <SFML/Audio/Music.hpp>
+#include <SFML/Audio/Sound.hpp>
+#include <SFML/Audio/SoundBuffer.hpp>
 
 #include "Mechanics/resource_holder.hpp"
 #include "Mechanics/resource_identifiers.hpp"
 
 
-/**
- * \brief Class for manipulation with musics in this app.
- */
 class AudioManager
 {
     private:
-        /**
-         * \brief Array of music's states.
-         */
-        enum class CurrentState
+        MusicHolder _musics;
+        struct Loop
         {
-            Play,
-            Pause,
-            Stop
-        };      
+            // SFML rounds the duration to a float and the loop points to samples.
+            sf::Music::TimeSpan whole;
+            sf::Music::TimeSpan requested;
+        };
+        std::map<Music::ID, Loop> _loops;
 
+        struct Voice
+        {
+            sf::Sound sound;
+            std::uint64_t order = 0;
+        };
+        std::array<Voice, 7> _sounds;
+        std::uint64_t _playOrder = 0;
 
-    private:
-        /**
-         * \brief Current playing music types array.
-         */
-        std::vector<Music::ID> _currentMusicID;
-
-        /**
-         * \brief Current loaded music types array.
-         */
-        std::vector<Music::ID> _availableMusicID;
-
-        /**
-         * \brief Current music's state.
-         */
-        CurrentState           _currentState;
-
-        /**
-        * \brief Main array with all musics.
-        */
-        MusicHolder            _musics;
-
-
-    private:
-        /**
-         * \brief Initialization available musics.
-         */
-        void buildMusic();
-
-        /**
-         * \brief               Load music file from disk.
-         * \param[in] musicType New music type to load.
-         * \param[in] path      File name to load.
-         */
-        void loadMusic(const Music::ID musicType, const std::string& path);
-
+        void loadMusic(Music::ID musicType, const std::string& path);
 
     public:
-        /**
-         * \brief Default constructor.
-         */
-                  AudioManager();
+        AudioManager();
 
-        /**
-         * \brief               Changes playing music for another.
-         * \param[in] musicType New music type to play.
-         */
-        void      setMusic(const Music::ID musicType);
-
-        /**
-         * \brief Stops all tracks even they aren't playing now.
-         */
-        void      stopAllMusics();
-
-        /**
-         * \brief  Gets current music type.
-         * \return Current playing music type.
-         */
+        // Select one theme without restarting it if it already plays.
+        void setMusic(Music::ID musicType);
+        // Keep other tracks playing. The manager owns the track. A missing track returns nullptr.
+        const sf::Music* playMusic(Music::ID musicType);
+        // Changing or resetting a playing loop restarts its track from the beginning.
+        // After the intro, repeat the interval at offset for length, rounded to samples.
+        // The interval must fit in the track and span at least one sample frame.
+        // A missing track or an invalid interval leaves the loop unchanged and returns false.
+        bool setMusicLoop(Music::ID musicType, sf::Time offset, sf::Time length);
+        // Restore the whole track. Return false if the track is missing.
+        bool resetMusicLoop(Music::ID musicType);
+        void stopMusic(Music::ID musicType);
+        void stopAllMusics();
         std::vector<Music::ID> getPlayingMusicType() const;
+        bool isPlaying() const;
+        void setMusicVolume(float volume);
 
-        /**
-         * \brief  Gets information about current state.
-         * \return True, if music is playing, else – false.
-         */
-        bool      isPlaying() const;
-
-        /**
-         * \brief            Set music volume.
-         * \param[in] volume New value to set.
-         */
-        void      setMusicVolume(const float volume);
-
-
+        // The manager owns the voices. The buffers must outlive it.
+        // Use a free voice or restart the oldest one. A missing buffer returns nullptr.
+        const sf::Sound* playSound(const SoundBufferHolder& buffers, Sounds::ID sound);
+        void stopSounds();
 };

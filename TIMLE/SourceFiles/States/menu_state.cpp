@@ -18,10 +18,8 @@ MenuState::MenuState(StateStack& stack, Context context)
     const auto& windowSize = GUI::logicalSize;
     const auto& windowCenter = GUI::logicalCenter;
 
-    if (getContext().mAudio->isPlaying())
-    {
-        getContext().mAudio->stopAllMusics();
-    }
+    getContext().mAudio->stopSounds();
+    getContext().mAudio->stopMusic(Music::ID::MainMenuTheme);
     getContext().mAudio->setMusic(Music::ID::MainMenuTheme);
     
     _backgroundSprite.setTexture(context.mTextures->get(Textures::ID::TitleScreen));

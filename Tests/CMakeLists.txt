@@ -6,7 +6,7 @@ FetchContent_Declare(Catch2
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(timle_tests checkpoints.cpp player_progress.cpp level_exits.cpp steps.cpp window_layout.cpp loading.cpp tile_bounds.cpp texts.cpp)
-target_sources(timle_tests PRIVATE teleport.cpp enemy_reactions.cpp melee.cpp)
+target_sources(timle_tests PRIVATE teleport.cpp enemy_reactions.cpp melee.cpp audio.cpp)
 target_link_libraries(timle_tests PRIVATE timle_core timle_warnings Catch2::Catch2WithMain)
 target_compile_definitions(timle_tests PRIVATE
     TIMLE_LEVELS_DIR="${PROJECT_SOURCE_DIR}/TIMLE/Levels"
@@ -19,7 +19,13 @@ if(OPENAL_DLL)
 endif()
 
 include("${catch2_SOURCE_DIR}/extras/Catch.cmake")
-catch_discover_tests(timle_tests)
+catch_discover_tests(timle_tests TEST_SPEC "~[audio]")
+catch_discover_tests(timle_tests TEST_SPEC "[audio]~[missing]"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/TIMLE"
+    PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
+catch_discover_tests(timle_tests TEST_SPEC "[audio][missing]"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/Tests"
+    PROPERTIES ENVIRONMENT "ALSOFT_DRIVERS=null")
 
 if(TIMLE_DEVELOPER)
     target_sources(timle_tests PRIVATE console.cpp tape.cpp)

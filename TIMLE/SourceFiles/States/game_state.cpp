@@ -29,10 +29,8 @@ bool GameState::update(const sf::Time dt)
     {
         if (_playerInfo.mLivesCount == 0 || _playerInfo.isFigthWithBoss())
         {
-            if (getContext().mAudio->isPlaying())
-            {
-                getContext().mAudio->stopAllMusics();
-            }
+            getContext().mAudio->stopSounds();
+            getContext().mAudio->stopAllMusics();
             _playerInfo.setGameStatus(PlayerInfo::GameStatus::GameOver);
 #ifdef TIMLE_DEVELOPER
             _checkpointAtEnd = checkpoint();
@@ -47,10 +45,8 @@ bool GameState::update(const sf::Time dt)
     }
     else if(_world.hasPlayerReachedEnd())
     {
-        if (getContext().mAudio->isPlaying())
-        {
-            getContext().mAudio->stopAllMusics();
-        }
+        getContext().mAudio->stopSounds();
+        getContext().mAudio->stopAllMusics();
 
         if (_world.getLevelNumber() == 3)
         {
