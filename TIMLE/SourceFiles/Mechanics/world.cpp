@@ -1231,7 +1231,6 @@ void World::updateArcher(Entity& archer)
     }
     _audioManager.playSound(_sounds, Sounds::ID::Bullet);
     archer.mIsHitted = false;
-    std::cout << "Shoot\n";
 }
 
 void World::handleCollisions(const float dt)
@@ -1346,7 +1345,6 @@ void World::handleCollisions(const float dt)
                     _entities.emplace_back(std::move(flamestrike));
 
                     (*it)->mIsHitted = false;
-                    std::cout << "Hit\n";
                 }
             }
         }
@@ -1446,7 +1444,6 @@ void World::handleCollisions(const float dt)
                         //p.mSpeed = 0.5f * (*it)->dx;
                         //(*it)->isBack = false;
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1475,7 +1472,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1521,7 +1517,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1538,7 +1533,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= (*it)->mDamage;
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1568,7 +1562,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1648,7 +1641,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1669,7 +1661,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= melee::damage(*_playerHero, **it);
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }
@@ -1685,7 +1676,6 @@ void World::handleCollisions(const float dt)
                     {
                         _playerHero->mHitpoints -= (*it)->mDamage;
                         (*it)->mIsHitted = false;
-                        std::cout << "Hit\n";
                     }
                 }
             }

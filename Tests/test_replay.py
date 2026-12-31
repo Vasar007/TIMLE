@@ -617,6 +617,8 @@ class ReplayTests(unittest.TestCase):
         args = ("--expect-level", "2", "--capture", str(dungeon))
         script = SCRIPTS / "level-one.input"
         run = self.play("first", "--play", script, *args)
+        self.assertEqual((self.root / "first.stdout").read_text().splitlines(),
+                         [f"Finished {dungeon} ticks at level 2."])
         self.assertEqual([state(run, tick)["scenes"] for tick in range(1, 5)],
                          ["/Title", "/Menu", "/Loading", "/Game"])
         self.assertLess(float(state(run, jump)["dy"]), 0)

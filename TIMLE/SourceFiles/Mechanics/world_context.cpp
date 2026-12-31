@@ -391,7 +391,6 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                                                                 _fonts, _level, playerHero->x + 50.f,
                                                                 _shadowBoss.mShadow->y - 10.f, 13, 45, "1");
                             _shadowBoss.mShadow->mIsHitted = false;
-                            std::cout << "Shadow ATTACK\n";
                         }
                     }
                 }
@@ -433,10 +432,7 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                     if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                     {
                         tentacle.mIsAttacked = true;
-                        if (applyMeleeHit(tentacle))
-                        {
-                            std::cout << "Hit\n";
-                        }
+                        applyMeleeHit(tentacle);
                     }
                 }
 
@@ -454,10 +450,7 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                         if (tentacle.getRect().intersects(playerRect) && playerHero->mHitpoints > 0)
                         {
                             tentacle.mIsAttacked = true;
-                            if (applyMeleeHit(tentacle))
-                            {
-                                std::cout << "Hit\n";
-                            }
+                            applyMeleeHit(tentacle);
                         }
                     }
                 }
@@ -509,7 +502,6 @@ void WorldContext::processMainEvents(PlayerInfo& playerInfo, AudioManager& audio
                             if (applyMeleeHit(*_golemBoss.mGolem))
                             {
                                 _golemBoss.mIsShaked = true;
-                                std::cout << "GolemDark ATTACK\n";
                             }
                         }
                     }
