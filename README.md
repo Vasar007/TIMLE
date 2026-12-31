@@ -72,6 +72,23 @@ available on your system. To build without tests, add `-DBUILD_TESTING=OFF`.
 The game in `out/game` rejects replay commands. The [developer build][build]
 uses separate folders for the build and the installed game.
 
+The Linux job runs [clang-tidy](.clang-tidy) on both game builds
+and their tests. The analyzer reads assertions even in Release
+builds. The compiler still uses the normal Release flags.
+Clang diagnostics can also stop the build.
+
+To run the same checks, install clang-tidy and use a new build
+folder with Ninja or Makefiles. If the tool has a version suffix,
+add `-DTIMLE_CLANG_TIDY_EXECUTABLE=/path/to/clang-tidy` to the
+first command.
+
+```sh
+cmake -S . -B out/tidy -DCMAKE_BUILD_TYPE=Release -DTIMLE_CLANG_TIDY=ON
+cmake --build out/tidy --parallel 2
+cmake -S . -B out/tidy -DTIMLE_DEVELOPER=ON
+cmake --build out/tidy --parallel 2
+```
+
 To test each TMX file in `TIMLE/Levels` without a game build, use
 Python 3 with no extra packages. Run `python3 -B Tests/test_campaign_maps.py -v`
 on Linux or `py -3 -B Tests/test_campaign_maps.py -v` on Windows.

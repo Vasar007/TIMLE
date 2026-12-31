@@ -27,7 +27,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev libxrandr-dev libxcursor-dev libgl-dev \
+          sudo apt-get install -y clang-tidy libx11-dev libxrandr-dev libxcursor-dev libgl-dev \
             libudev-dev libfreetype-dev libopenal-dev libflac-dev libvorbis-dev \
             xvfb xauth xdotool x11-utils libgl1-mesa-dri python3-pil
 
@@ -36,7 +36,9 @@ jobs:
         run: python3 -B Tests/test_campaign_maps.py -v
 
       - name: Configure
-        run: cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
+        run: >-
+          cmake -S . -B out/build -DCMAKE_BUILD_TYPE=Release -DTIMLE_DEVELOPER=OFF
+          -DTIMLE_CLANG_TIDY=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}
 
       - name: Build
         run: cmake --build out/build --config Release --parallel 2
