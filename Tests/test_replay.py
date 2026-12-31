@@ -676,21 +676,23 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual((retry["hp"], retry["lives"], retry["quests"][5:7]), ("1000", "1", "11"))
         self.assertEqual(state(run, 13210)["level"], "2")
 
-    def assert_completion_holds_the_exit_pose(self, run, start, level):
+    def assert_overlay_holds_pose(self, run, start, status, next_scene, next_level):
+        # The overlay ends after the first 16,666 us update past five seconds.
+        overlay_ticks = 301
         with (run / "trace.txt").open() as trace:
             for index, line in enumerate(trace, 1):
                 if index < start:
                     continue
                 row = parse_state(line)
-                if index == start + 301:
-                    self.assertEqual((row["scenes"], row["level"]), ("/Loading", str(level + 1)))
+                if index == start + overlay_ticks:
+                    self.assertEqual((row["scenes"], row["level"]), (next_scene, str(next_level)))
                     return
-                self.assertEqual((row["scenes"], row["status"]), ("/Game/GameOver", "1"), index)
+                self.assertEqual((row["scenes"], row["status"]), ("/Game/GameOver", status), index)
                 pose = tuple(row[key] for key in ("x", "y", "heroPose", "hp", "lives"))
                 if index == start:
                     initial = pose
                 self.assertEqual(pose, initial, index)
-        self.fail("The run stopped before the next level loaded")
+        self.fail("The run stopped before the overlay closed")
 
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 5068, 5069, 12253, 12638
@@ -726,7 +728,7 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(hits, [(11272, 125), (11320, 100), (11368, 75),
                                 (11416, 50), (11464, 25), (11512, 0)])
         self.assertEqual(state(run, exit_gate)["end"], "1")
-        self.assert_completion_holds_the_exit_pose(run, exit_gate, 1)
+        self.assert_overlay_holds_pose(run, exit_gate, "1", "/Loading", 2)
         arrival = state(run, dungeon)
         self.assertEqual(arrival["level"], "2")
         self.assertEqual(arrival["dialog"], "10")
@@ -757,6 +759,7 @@ class ReplayTests(unittest.TestCase):
         no_shots = self.root / "no-shots.input"
         no_shots.write_text(script.read_text().replace("\n1 Space -\n", "\n1 - -\n"))
         failed = self.play("failed", "--play", no_shots, *args, failure="requested tick or level")
+        self.assert_overlay_holds_pose(failed, 11937, "2", "/Menu", 1)
         stopped = state(failed, dungeon)
         self.assertEqual(stopped["scenes"], "/Menu")
         self.assertEqual(stopped["level"], "1")
@@ -1950,7 +1953,7 @@ class ReplayTests(unittest.TestCase):
                         self.assertEqual(row["quests"][11:13], "10")
                 last_dialog = row["dialog"]
         self.assertEqual(doors, ["3988", "3990", "3994", "3997", "3999"])
-        self.assert_completion_holds_the_exit_pose(run, 33672, 2)
+        self.assert_overlay_holds_pose(run, 33672, "1", "/Loading", 3)
         self.assertEqual([d for d in dialogs if d in ("10", "15", "16", "21", "22", "24", "27", "26")],
                          ["10", "15", "21", "22", "24", "27", "26"])
         self.assertEqual((row["level"], row["scenes"], row["lives"]), ("3", "/Game", "3"))
