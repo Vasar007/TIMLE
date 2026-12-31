@@ -522,6 +522,34 @@ class ReplayTests(unittest.TestCase):
         run = self.play("restart", "--record", "42", drive=restart, cwd=root)
         self.play("repeat", "--replay", run)
 
+    def test_falling_after_the_shadow_keeps_the_exit_reachable(self):
+        # Play from the title until the exit opens. Fall off the high platform twice.
+        lines = (SCRIPTS / "level-one.input").read_text().splitlines()
+        remaining = 11950
+        moves = [lines[0]]
+        for line in lines[1:]:
+            ticks, keys = line.split(" ", 1)
+            take = min(remaining, int(ticks))
+            moves.append(f"{take} {keys}")
+            remaining -= take
+            if not remaining:
+                break
+        self.assertEqual(remaining, 0)
+        script = self.root / "fall.input"
+        script.write_text("\n".join(moves) + "\n" +
+                          "32 Right,Up -\n35 - -\n28 Left -\n36 Left,Up -\n22 - -\n"
+                          "13 Left -\n20 - -\n23 Up -\n25 Right,Up -\n22 - -\n"
+                          "34 Right,Up -\n350 - -\n620 Right -\n")
+        run = self.play("fall", "--play", script)
+        self.assertEqual(state(run, 11881)["quests"][5:7], "11")
+        self.assertLessEqual(int(state(run, 12283)["hp"]), 0)
+        self.assertEqual(state(run, 12448)["retry"], "1")
+        retry = state(run, 12449)
+        self.assertGreaterEqual(float(retry["x"]), 11936)  # Inside the closed entrance.
+        self.assertLess(float(retry["x"]), 12464)  # Still before the exit gates.
+        self.assertEqual((retry["hp"], retry["lives"], retry["quests"][5:7]), ("1000", "1", "11"))
+        self.assertEqual(state(run, 13210)["level"], "2")
+
     def test_title_to_dungeon(self):
         jump, hit, death, checkpoint, exit_gate, dungeon = 110, 348, 5068, 5069, 12253, 12638
         args = ("--expect-level", "2", "--capture", str(dungeon))

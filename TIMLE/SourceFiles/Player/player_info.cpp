@@ -405,6 +405,13 @@ void PlayerInfo::ressurectPlayer()
         return;
     }
 
+    if (mQuests.at(Quest::KillShadow))
+    {
+        // Gate 350 stays shut. Retry on the arena floor before the two exit gates.
+        mLastSavePoint = {12400.f, 1170.f};
+        return;
+    }
+
     // Save after finishing first quest with knights.
     if (mQuests.at(Quest::TalkWithHeinrich))
     {
