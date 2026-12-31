@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <texts>
   <!-- Edit the text between the tags. Keep the IDs. Save as UTF-8 and restart the game. -->
-  <text id="window.title">TIMLE</text>
+  <text id="window.title">TIMLE Legacy</text>
   <text id="fps">FPS:</text>
   <text id="continue">Нажмите любую кнопку для продолжения</text>
   <text id="menu.play">Играть</text>

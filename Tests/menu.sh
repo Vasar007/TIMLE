@@ -20,6 +20,20 @@ start_game() {
     timeout 5s xdotool windowfocus --sync "$window"
 }
 
+check_window() {
+    local title
+    /usr/bin/python3 -B "$icon_test" "$PWD" "$window"
+    title=$(timeout 2s xdotool getwindowname "$window")
+    if [[ $title != "TIMLE Legacy" ]]; then
+        echo "Expected TIMLE Legacy on window $window, got '$title'." >&2
+        return 1
+    fi
+    if [[ $(timeout 2s xdotool search --onlyvisible --class '^TIMLE$') != "$window" ]]; then
+        echo "Expected X11 class TIMLE on window $window." >&2
+        return 1
+    fi
+}
+
 wait_for_quit() {
     local status=0
     wait "$game" || status=$?
@@ -46,7 +60,7 @@ wait_for_replacement() {
            [[ $geometry == *"WIDTH=$width"$'\n'"HEIGHT=$height"$'\n'* ]] &&
            [[ $geometry == *"$position"* ]]; then
             window=$candidate
-            /usr/bin/python3 -B "$icon_test" "$PWD" "$window"
+            check_window
             return
         fi
         sleep 0.05
@@ -75,7 +89,7 @@ timeout 5s xdotool key --window "$window" grave Up Return
 wait_for_quit "the grave key on the title"
 
 start_game
-/usr/bin/python3 -B "$icon_test" "$PWD" "$window"
+check_window
 desktop=$(timeout 5s xdotool getdisplaygeometry)
 read -r width height <<< "$desktop"
 echo "Resize the menu and switch to fullscreen and back with F11."

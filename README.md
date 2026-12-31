@@ -1,11 +1,23 @@
-# TIMLE
+# TIMLE Legacy
 
 [![Build and test](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Vasar007/TIMLE/actions/workflows/build.yml)
 [![CodeQL](https://github.com/Vasar007/TIMLE/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/Vasar007/TIMLE/actions/workflows/codeql.yml?query=branch%3Amaster)
 
-This Is My Last Escapade (TIMLE) is a 2D platform game in C++17.
-[Build the game and run the tests](#build-and-test) on Linux or Windows.
-See [how to record and replay the game](Docs/TIMLE%20-%20Replays.md).
+TIMLE Legacy is the original C++17 and SFML version of This Is My Last
+Escapade, a 2D platform game. Follow Arantir through the Eastern Valley,
+the castle and the mountains to face the king. The story is in Russian.
+
+- [Build and test](#build-and-test) on Linux or Windows, then
+  [play the game](#controls-and-saves). The executable is `TIMLE`.
+- [Build the developer client][build] or [download it for Windows][download].
+- Try [one castle door][door], [replay both routes from the title][routes]
+  or open the [developer console][console].
+
+[build]: Docs/TIMLE%20-%20Replays.md#build-the-developer-client
+[download]: Docs/TIMLE%20-%20Replays.md#download-the-windows-developer-client
+[door]: Docs/TIMLE%20-%20Replays.md#start-near-a-fault
+[routes]: Docs/TIMLE%20-%20Replays.md#finish-and-restart
+[console]: Docs/TIMLE%20-%20Replays.md#use-the-developer-console
 
 ## Screenshots
 
@@ -53,8 +65,11 @@ ctest --test-dir out/build -C Release --no-tests=error --output-on-failure
 cmake --install out/build --config Release --prefix out/game
 ```
 
-The game in `out/game` rejects replay commands. The
-[developer build](Docs/TIMLE%20-%20Replays.md#build-the-developer-client)
+To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
+to the CMake configuration command. Make its runtime libraries
+available on your system. To build without tests, add `-DBUILD_TESTING=OFF`.
+
+The game in `out/game` rejects replay commands. The [developer build][build]
 uses separate folders for the build and the installed game.
 
 To test each TMX file in `TIMLE/Levels` without a game build, use
@@ -63,6 +78,8 @@ on Linux or `py -3 -B Tests/test_campaign_maps.py -v` on Windows.
 The Linux job in GitHub Actions runs this test.
 It compares each layer with the map size and makes sure that
 its tile IDs fit the PNG tile sheet.
+
+## Controls and saves
 
 In `out/game`, run `./TIMLE` on Linux or `.\TIMLE.exe` on Windows.
 You can also start the game by its full path from an empty folder.
@@ -78,6 +95,7 @@ Press Space or click the title screen to open the menu. Use the arrow
 keys to select an item and Enter to choose it. To click a button, press
 and release the left mouse button on it.
 
+Press Up to jump, Space to shoot and E to use a door or pull the lever.
 Hold Left or Right to walk. Hold either Shift key as you walk to run
 on the ground. Release Shift to walk again. If you assign a Shift key
 to another action in Settings, that key only performs that action.
@@ -113,20 +131,18 @@ key labels or `Media/Texts/dialogs.xml` for speakers, lines, choices and
 triggers. Follow the comments in each file. Save your changes as UTF-8
 and restart the game.
 
+## Runtime and window tests
+
 The Windows build needs the Microsoft Visual C++ Redistributable
 for the target architecture. The Linux build uses the system libraries
 for X11, Xrandr, Xcursor, OpenGL, udev, FreeType, OpenAL, FLAC,
 Ogg and Vorbis. The Ubuntu command above installs them.
 
-To use an installed copy of SFML 2.6.2, add `-DTIMLE_SYSTEM_SFML=ON`
-to the first command. Make its runtime libraries available on your
-system. To build without tests, add `-DBUILD_TESTING=OFF`.
-
 On Ubuntu 24.04, run the installed game on a virtual display from the
 repository root. Use a private display without a window manager. The test
 focuses the game window before it sends keys. It tests keyboard navigation,
 resizing, F11, fullscreen in Settings and a click on Quit. Each new window
-must have focus and show the rider from the title picture as its icon.
+must have focus, the title `TIMLE Legacy` and the rider icon.
 
 ```sh
 sudo apt-get install xvfb xauth xdotool x11-utils python3-pil libgl1-mesa-dri

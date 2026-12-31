@@ -39,6 +39,8 @@ class Application
          */
         static const std::vector<sf::Color> mColorConstants;
     
+        const sf::String                    _windowTitle;
+
         /**
          * \brief Active window to using.
          */

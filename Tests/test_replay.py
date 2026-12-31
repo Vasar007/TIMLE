@@ -209,6 +209,7 @@ class ReplayTests(unittest.TestCase):
             window = xdotool("search", "--sync", "--onlyvisible", "--classname", "^TIMLE$")
             xdotool("windowfocus", "--sync", window)
             wait_for(process, run, "title", lambda s: s["scenes"] == "/Title")
+            self.assertEqual(xdotool("getwindowname", window), "TIMLE Legacy")
             # A recording must ignore the console key and still accept game input.
             xdotool("key", "grave")
             self.enter_game(process, run)

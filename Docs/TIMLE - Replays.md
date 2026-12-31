@@ -1,4 +1,4 @@
-# Record and replay the game
+# Record and replay TIMLE Legacy
 
 Use a developer build to reproduce a fault with the real SFML client.
 The default build rejects replay commands. Each run needs a display,
@@ -7,6 +7,8 @@ a working OpenGL driver and a new output directory.
 - [Download the Windows developer client](#download-the-windows-developer-client)
 - [Build the developer client](#build-the-developer-client)
 - [Follow the campaign](#follow-the-campaign)
+- [Play through the castle](#play-through-the-castle)
+- [Finish and restart](#finish-and-restart)
 - [Record keys and watch a run](#record-keys-and-watch-a-run)
 - [Use the developer console](#use-the-developer-console)
 - [Rebuild an input tape](#rebuild-an-input-tape)
@@ -26,10 +28,12 @@ archive into a separate folder. Open PowerShell in the folder that contains
 `TIMLE.exe` and run `.\TIMLE.exe`. Press the key left of 1 to open the
 [developer console](#use-the-developer-console).
 
-The download contains the game and its data. For the input examples,
-get [Tests/Replays](../Tests/Replays) from the same commit. In the
-commands below, replace `../../Tests/Replays` with the path to that
-folder. You can record your own input without these examples.
+For the input examples, open the commit link in the workflow run.
+Browse the files at that revision and download the source ZIP.
+Extract the [Tests/Replays](../Tests/Replays) folder beside `TIMLE.exe`.
+Open Git Bash in the folder that contains `TIMLE.exe`. Replace
+`../../Tests/Replays` with `./Replays` in the commands.
+You can record your own input without the example files.
 
 ## Build the developer client
 
@@ -43,9 +47,10 @@ ctest --test-dir out/developer-build -C Release --no-tests=error --output-on-fai
 cmake --install out/developer-build --config Release --prefix out/developer-game
 ```
 
-On Linux, install Python 3, Pillow and the virtual display packages in the
-[build instructions](../README.md#build-and-test). Run the test from the
-repository root. It uses `xdotool` to send keys to a private Xvfb display.
+For the full Linux test, install Python 3, Pillow and the
+[virtual display packages](../README.md#runtime-and-window-tests).
+Run the test from the repository root. It uses `xdotool` to send keys
+to a private Xvfb display.
 Test discovery skips these tests without a client.
 
 ```sh
@@ -57,8 +62,11 @@ LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null xvfb-run -a /usr/bin/python3 -B Test
 By default, the test removes its files at the end. To keep the runs
 and logs, add `--output out/developer-build/replay-evidence`.
 
-For the remaining examples, change to `out/developer-game`.
-On Windows, use `.\TIMLE.exe` in place of `./TIMLE`.
+After installation, run `cd out/developer-game` from the repository root.
+For a download, stay in the folder with `TIMLE.exe`. Use Bash on Linux
+or Git Bash on Windows for the shell examples. In PowerShell, use
+`.\TIMLE.exe` in place of `./TIMLE` for individual game commands.
+Try [one door](#start-near-a-fault) or [both full routes](#finish-and-restart).
 
 ## Follow the campaign
 
@@ -85,7 +93,7 @@ line 1 holds the header. Each line after it can cover many ticks.
 | 168 to 173 | 7396 to 7402 | The hero reaches the next dialog and makes a choice. |
 | 267 | 11512 and 11881 | The sixth hit defeats the Shadow. The game then marks the quest complete. |
 | 272 | 12253 | The hero finishes level 1. |
-| 273 to 275 | 12554 to 12638 | Level 2 opens and the hero reaches dialog 10. |
+| 273 to 275 | 12554 to 12638 | Level 2 starts loading at 12554. Dialog 10 is open at 12638. |
 
 The six hits at ticks 11272, 11320, 11368, 11416, 11464 and 11512
 each take 25 health points. To test the other boss, run the
@@ -115,39 +123,57 @@ cat ../../Tests/Replays/level-one.input ../../Tests/Replays/castle.moves > castl
 
 The hero crosses the first cellar, climbs the west tower and defeats
 the guards. At the east tower, hold Down with each direction to descend.
-The recording takes the second cellar route, collects the other rune
+The recording takes the second cellar route, collects the golem rune
 and clears the fire hall. The last scene is the mountain entrance.
 The visit to Heinrich in the first cellar is optional.
 
 To take the dark golem route, find the consecutive lines
 `12 - Return` and `138 Right -` in a copy of the first level input.
 Replace both lines with the [detour](../Tests/Replays/golem-detour.moves).
-Then append the castle moves. The hero now carries the first rune
-into the castle, so the second rune bearer does not appear.
+Then append the castle moves. The hero brings the golem rune from
+the valley, so the archer who carries it near the fire hall is absent.
 
 ## Finish and restart
 
-For both runs, start with the castle input without the golem detour.
+Both routes passed on Linux. For another platform, see the
+[replay limits](#rebuild-an-input-tape).
+
+Run these commands in `out/developer-game` or the
+[download folder](#download-the-windows-developer-client) with its scripts.
+Both runs use the original level 1 and castle scripts without the
+[golem detour](#play-through-the-castle).
 The [direct route](../Tests/Replays/mountain.moves) climbs from
 the gray halls into the blue caves. The [lever route](../Tests/Replays/lever.moves)
-goes right, opens the return door and rejoins the climb. Press E at
-the lever. Release E before you use the door.
+goes right, opens the return door and rejoins the climb. If you play
+by hand, press E at the lever. Release E before you use the door.
 
 ```sh
-cat castle.input ../../Tests/Replays/mountain.moves > direct.input
-cat castle.input ../../Tests/Replays/lever.moves > lever.input
+scripts=../../Tests/Replays
+cat "$scripts/level-one.input" "$scripts/castle.moves" \
+  "$scripts/mountain.moves" > direct.input
+cat "$scripts/level-one.input" "$scripts/castle.moves" \
+  "$scripts/lever.moves" > lever.input
 ./TIMLE --play direct.input direct
 ./TIMLE --replay direct direct-repeat
 ./TIMLE --play lever.input lever
 ./TIMLE --replay lever lever-repeat
 ```
 
-Both runs start at the title, defeat the king and reach dialog 33.
-The direct route pauses and reads all four lines. The lever route
-skips to the menu. Both start a fresh game on level 1, so the final
-level alone cannot prove a win. In the trace, find `status=3`,
-`rune=1` and `kingDefeated=1` on the same update. Only the lever
-route has `lever=1`. The next game starts with all quest flags clear.
+After the king falls, Arantir climbs to the upper terrace. In the
+ending he takes the crown and sits on the throne. The direct route
+pauses and shows all four lines. The lever route skips to the menu.
+Both scripts then start a new game, so the final level alone cannot
+prove a win. To watch the direct route, run `./TIMLE --watch direct view`.
+
+In each run folder, look for these signs in order.
+
+1. For a start from the title, `run.txt` has an empty `scene=` line.
+   The first row of `trace.txt` shows `scenes=/Title`.
+2. At victory, one row of `trace.txt` shows `level=3`, `dialog=33`,
+   `status=3`, `rune=1` and `kingDefeated=1`. Look for `lever=0` on the
+   direct route and `lever=1` on the lever route.
+3. After `scenes=/Menu`, the last row shows `level=1`, `scenes=/Game`,
+   `status=0`, `lives=3`, `hp=1000` and only zeros in `quests=`.
 
 ## Record keys and watch a run
 
@@ -230,7 +256,7 @@ For example, retry the input from `live` and compare the new run.
 
 ```sh
 ./TIMLE --play live/input.txt retry
-./TIMLE --replay retry repeat
+./TIMLE --replay retry retry-repeat
 ```
 
 To replace a section of the campaign, record the route from the title
@@ -252,7 +278,9 @@ Shift key works in both directions. Shift has no effect on jump speed.
 
 ## Start near a fault
 
-The first command starts next to door 3987 on level 2.
+Run these two commands in `out/developer-game` or the
+[download folder](#download-the-windows-developer-client) with its scripts.
+The first starts next to door 3987 on level 2.
 It presses E and saves a frame after arrival at door 3988.
 A replay uses the same starting scene. An isolated run cannot
 satisfy `--expect-level`. It changes no map or player save.
@@ -260,6 +288,13 @@ satisfy `--expect-level`. It changes no map or player save.
 ```sh
 ./TIMLE --play ../../Tests/Replays/door.input door --scene 2:object:3987 --capture 85
 ./TIMLE --replay door door-repeat --capture 85
+```
+
+Look for `door=3988` on the last line of `door/trace.txt` and open
+`door/frame-85.png`. To record your own input, choose one of these
+starting points. Press F10 to finish.
+
+```sh
 ./TIMLE --record 42 start --scene 2
 ./TIMLE --record 42 checkpoint --scene 1:heinrich
 ./TIMLE --record 42 key --scene 1:start+commander
