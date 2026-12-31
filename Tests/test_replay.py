@@ -522,6 +522,28 @@ class ReplayTests(unittest.TestCase):
         run = self.play("restart", "--record", "42", drive=restart, cwd=root)
         self.play("repeat", "--replay", run)
 
+    def test_shadow_entrance_allows_a_second_approach(self):
+        for steps, triggered in ((10, "0"), (22, "1")):
+            with self.subTest(steps=steps):
+                run = self.play_moves(f"turn-{steps}", "1:at:11890,1170",
+                                      (steps, "Right"), (steps, "Left"), (112, "-"), (180, "Right"))
+                outside = state(run, 112)
+                self.assertEqual(outside["quests"][5], triggered)
+                self.assertLess(float(outside["x"]), 11900)
+                self.assertIn("23@11920,1040:100,", outside["actors"])
+                inside = state(run, 220)
+                self.assertGreater(float(inside["x"]), 11936)
+                self.assertEqual(inside["quests"][5], "1")
+                self.assertIn("23@11920,1120.", state(run, 290)["actors"])
+
+    def test_golem_entrance_allows_a_second_approach(self):
+        run = self.play_moves("cavern", "1:at:8870,2434", (1, "Left,Up"), (10, "Left"),
+                              (12, "Right"), (112, "-"), (1, "Left,Up"), (180, "Left"))
+        outside = state(run, 112)
+        self.assertGreater(float(outside["x"]), 8864)
+        self.assertIn("23@8848,2288:100,", outside["actors"])
+        self.assertLess(float(state(run, 184)["x"]), 8848)
+
     def test_falling_after_the_shadow_keeps_the_exit_reachable(self):
         # Play from the title until the exit opens. Fall off the high platform twice.
         lines = (SCRIPTS / "level-one.input").read_text().splitlines()

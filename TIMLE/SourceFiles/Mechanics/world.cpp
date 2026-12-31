@@ -985,7 +985,7 @@ void World::addObjects()
         auto gate = std::make_unique<Gate>(Type::ID::ClosingGate, _textures, _fonts, *_level,
                                            object.rect.left, object.rect.top, 16, object.type);
         gate->mMapId = object.id;
-        if (_currentLevelNumber == 1 && object.id == 678 && _playerHero->mHasTeleported)
+        if (_currentLevelNumber == 1 && object.id == PlayerInfo::GolemEntrance && _playerHero->mHasTeleported)
         {
             gate->close();
             gate->y = gate->mWaySizeDown;
@@ -1260,7 +1260,18 @@ void World::handleCollisions(const float dt)
     std::vector<Enemy*> wounded;
     for (auto it = _entities.begin(); it != _entities.end(); ++it)
     {
-        if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
+        if (_currentLevelNumber == 1 && (*it)->mTypeID == Type::ID::ClosingGate &&
+            (*it)->mIsAttacked && !(*it)->mIsSpawn)
+        {
+            // The two arenas have opposite entrances. A retreat cancels a falling gate.
+            auto& gate = static_cast<Gate&>(**it);
+            if ((gate.mMapId == PlayerInfo::ShadowEntrance && playerRect.left + playerRect.width <= gate.x) ||
+                (gate.mMapId == PlayerInfo::GolemEntrance && playerRect.left >= gate.x + gate.mWidth))
+            {
+                gate.raise();
+            }
+        }
+        else if (_currentLevelNumber == 2 && (*it)->mTypeID == Type::ID::ClosingGate)
         {
             auto& gate = static_cast<Gate&>(**it);
             // The hero can turn back under a gate before it reaches the floor.

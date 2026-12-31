@@ -379,6 +379,7 @@ bool PlayerInfo::canLeaveLevel() const
 
 const PlayerInfo::SavePoint PlayerInfo::AfterHeinrich{5056.f, 1264.f};
 const PlayerInfo::SavePoint PlayerInfo::AfterGolem{8060.f, 1184.f};
+const PlayerInfo::SavePoint PlayerInfo::AfterShadow{12400.f, 1170.f};
 
 void PlayerInfo::ressurectPlayer()
 {
@@ -408,7 +409,7 @@ void PlayerInfo::ressurectPlayer()
     if (mQuests.at(Quest::KillShadow))
     {
         // Gate 350 stays shut. Retry on the arena floor before the two exit gates.
-        mLastSavePoint = {12400.f, 1170.f};
+        mLastSavePoint = AfterShadow;
         return;
     }
 

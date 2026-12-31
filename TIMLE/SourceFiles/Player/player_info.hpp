@@ -341,6 +341,8 @@ class PlayerInfo final
         void              resetData();
         void              advanceLevel();
 
+        static constexpr int ShadowEntrance = 350;
+        static constexpr int GolemEntrance = 678;
         static constexpr int RuneBearer = 4076;
         static constexpr int FireHallEntrance = 4078;
         static constexpr int FireHallExit = 3711;
@@ -364,6 +366,7 @@ class PlayerInfo final
 
         static const SavePoint AfterHeinrich;
         static const SavePoint AfterGolem;
+        static const SavePoint AfterShadow;
 
         /**
          * \brief  Check if player fight with some of the bosses.
